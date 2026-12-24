@@ -19,6 +19,7 @@ Status is one of: Not started, In progress, Done.
 | 8 | README, screenshots, clean-install test | A fresh clone runs using only the README | Done |
 | 9 | Bonus: chart and Docker | Both work, and required parts still pass every test | Done |
 | 10 | Submit | Reply sent to Kenpath | Not started |
+| Final polish | Security fixes, new design, client and browser tests, CI workflow | All tests, lint, build, audit and the clean-install test pass | Done |
 
 ## The brief from Kenpath
 
@@ -56,30 +57,67 @@ The README has the main ones under Notes.
 
 | Topic | Decision | Why |
 | --- | --- | --- |
-| Database access | Plain SQL through `pg` | Two tables only, so an ORM is not needed |
+| Database access | Plain SQL through `pg` | Three small tables, so an ORM is not needed |
 | Login session | JWT in an httpOnly cookie | Page scripts cannot read the token |
 | Length of a login | The JWT and cookie last 7 days | No need to log in every day |
 | After registering | Go to the Login page with a success message | The brief says register, then log in |
 | Today's date | The server works it out in `APP_TIMEZONE` and sends it to the client | A server on UTC would reject today's date in India before 5:30 AM |
 | Missing value | `null`, `undefined` and an empty string are missing; 0 is not | 0 is a number, but outside 40 to 600 |
 | 4 readings a day | Check the daily count first, then the duplicate slot | With only 4 slots, a full day would otherwise always show the duplicate message |
-| Decimals such as 95.5 | Rejected with the 40 to 600 message | The brief says whole numbers only |
+| Decimals such as 95.5 | Rejected with a message that asks for a whole number | 95.5 is between 40 and 600, so the other message would not help |
 | Report date | Required, and cannot be in the future | Same rule as readings |
+| Numbers of a report | One SQL statement returns them together with the readings | A reading saved between two queries would be in only one of them |
 | Average exactly halfway | Rounded up in SQL, so 100.25 becomes 100.3 | JavaScript rounds some halves down |
 | Another user's reading | Return 404 | Does not reveal that the reading exists |
 | Listing one date | A future `?date=` is rejected | Every date in the API follows one rule |
 | Editing a missing reading | 404 comes before the validation errors | No change to the form can fix a missing reading |
 | Years before 1000 | Rejected as not a real date | PostgreSQL has no year 0, and a date picker sends `0202` while 2026 is typed |
-| Password | At least 8 characters and at most 72 bytes | bcrypt ignores anything after 72 bytes |
-| Logout | Clears the cookie in the browser; a copied token works until it expires | No list of cancelled tokens is needed for an app this size |
-| Open tabs and windows | A log in or log out reloads the others, and returning to a tab asks `/me` again | No tab keeps showing another account, or yesterday's date after midnight. One limit: if two windows change the login within a few milliseconds of each other, or of a save, one can briefly act for the wrong account |
-| Date on the Readings page | Kept in the address as `?date=`; today is left out | A refresh keeps the day, and other pages can link to a date |
+| Password | At least 8 characters and at most 72 bytes. At login, a longer one is a wrong password | bcrypt ignores anything after 72 bytes, so it would accept a longer password that starts with the right one |
+| Logout | Clears the cookie and cancels its token, in a small table that forgets a token when it would expire anyway | A copied token must stop working. Other devices stay logged in |
+| Login limit | 10 failed logins and 20 tries to register (also refused ones) for each internet address in 15 minutes, counted in memory. Both can be changed in `.env` | Stops guessing without an extra service such as Redis |
+| Requests from other websites | Refused when they would change something: first by `Sec-Fetch-Site`, and in old browsers by `Origin` | The cookie is `SameSite=Lax`, but any website could still log a person out |
+| Open tabs and windows | A log in or log out reloads the others, and returning to a tab asks `/me` again. Every request also names the account on the page, and the server refuses it when the cookie belongs to another | No tab keeps showing another account, or yesterday's date after midnight. The message to other tabs can be late or lost, and then the server still saves nothing for the wrong account |
+| Start page | The Dashboard: the 4 slots of one day, the 14 days up to it, and links to the reports. One request brings all 14 days | The day's readings can be added at once, and the parts of the page cannot disagree |
+| Date on the Dashboard, Readings and Reports pages | Kept in the address as `?date=`; today is left out | A refresh keeps the day, and other pages can link to a date |
+| Add, edit and delete | In dialogs, not in a form on the page or the browser's `confirm()`. A dialog cannot be closed while it saves | The day stays in view, and closing would hide whether the reading was saved |
+| Dialogs and menus | Radix UI | Keeping the focus inside, Escape and arrow keys are easy to get wrong |
+| Styles and colours | Tailwind CSS. Each colour is written once, as `light-dark(light, dark)` | One list of colours serves both themes |
+| Theme | Light, dark or as the device, kept in `localStorage`. `public/theme.js` sets it before the page is drawn | No server setting is needed, and the wrong colours never show first |
+| Font | Atkinson Hyperlegible Next, bundled with the app | Made for people with low vision, and nothing is asked from another site |
+| Saved and deleted messages | A small toast of our own, not a package | It is one short component |
+| Animation | CSS only, without an animation package. It is off when the device asks for less movement | CSS is enough, and counting numbers up would show readings that never existed |
+| CSV | Made in the browser from the readings of the report | Every request to the API goes through `api.js`, which a link to a file would not |
 | Report type and date | Kept in the address, as in `/reports/monthly?date=2026-10-15` | A refresh and Back keep the report |
 | Link in an empty report | Goes to the last day of the period, so for Monthly the last day of that month | A reading on the selected date would not count in the Monthly report |
 | Email already used | Register says so | The user needs to know why sign up failed, although it shows that the email has an account |
-| Month chart | One small line chart for each slot, all on the same scale | After breakfast, lunch and dinner lie close together, so 4 lines in one chart would cover each other |
+| Month chart | In the Month-to-date and Monthly reports, one small line chart for each slot, all on the same scale | After breakfast, lunch and dinner lie close together, so 4 lines in one chart would cover each other |
 | A day without a reading | A gap in the line, never 0 | Nobody measured 0 |
+| No answer from the server | After 10 seconds there is a message. Nothing is sent again by itself | The save may have arrived. Trying again by hand is safe, because the same slot cannot be filled twice |
+| Demo user | `db:seed` refuses `NODE_ENV=production` and a database on another computer, unless `ALLOW_DEMO_SEED=true` | Its password is public |
 | The chart's file does not load | The numbers stay, with a message in place of the chart | A report with health data must not turn into an empty page |
+
+## Packages
+
+The server's packages are listed in `CLAUDE.md`. The client uses these:
+
+| Package | Why |
+| --- | --- |
+| react, react-dom, react-router-dom | The pages and their addresses |
+| recharts | The charts |
+| tailwindcss, @tailwindcss/vite | Styles beside the markup |
+| radix-ui | Dialogs and menus |
+| lucide-react | Icons |
+| @fontsource-variable/atkinson-hyperlegible-next | The bundled font |
+
+The buttons and dialogs follow shadcn/ui (MIT), and the dot pattern on the Login picture follows Magic UI (MIT). 21st.dev was used for ideas only. The licences are in `client/THIRD_PARTY.md`.
+
+The tests use these, as dev packages:
+
+| Where | Packages | Why |
+| --- | --- | --- |
+| `server` | vitest, supertest | Tests of the API and the rules |
+| `client` | vitest, jsdom, @testing-library/react, /dom, /user-event and /jest-dom | Tests of parts of the client, without a browser |
+| `e2e` | @playwright/test, @axe-core/playwright | Tests of the whole app in Chromium, with accessibility checks |
 
 ## Folder structure
 
@@ -90,7 +128,9 @@ sweety/
   README.md
   .gitignore
   docker-compose.yml    PostgreSQL for people with Docker
+  .github/workflows/ci.yml    server, client and browser tests for every pull request
   docs/screenshots/
+  docs/demo-script.md   what to show and say in a short recording
   server/
     .env.example
     vitest.config.js
@@ -99,28 +139,47 @@ sweety/
     db/createTestDatabase.sql   used by docker-compose.yml only
     db/setup.js
     db/seedDemoUser.js
+    db/checkDemoSeed.js   refuses a real database
     db/seed.js
     src/app.js            Express app, no listen()
     src/server.js         starts the app
     src/config.js         reads and checks env variables
     src/db.js             pg pool
-    src/middleware/       requireAuth.js, errorHandler.js
+    src/middleware/       requireAuth.js, rateLimit.js, refuseOtherSites.js, errorHandler.js
     src/routes/           auth.js, readings.js, reports.js
-    src/services/         SQL and business rules: users.js, readings.js, reports.js
+    src/services/         SQL and business rules: users.js, logins.js, readings.js,
+                          reports.js
     src/utils/            dates.js, httpError.js, loginCookie.js,
                           validateUser.js, validateReading.js, slots.js
     tests/
   client/
-    vite.config.js        proxies /api to the server
+    vite.config.js        proxies /api to the server, and sets up the client tests
+    THIRD_PARTY.md        sources and licences of borrowed designs and the font
+    tests/                client tests, with only the network faked
     public/favicon.svg    the page icon
+    public/theme.js       sets the saved theme before the page is drawn
+    src/index.css         colours, font, motion and print
     src/api.js            one fetch helper
-    src/slots.js          slot names, in the order of the day
-    src/formatDate.js     writes a date as 15 Oct 2026 or 15 Oct
+    src/slots.js          slot names and icons, in the order of the day
+    src/reports.js        the 3 report types
+    src/dates.js          date texts and day arithmetic
+    src/chartData.js      the days and axis numbers of a chart
+    src/downloadCsv.js    saves a report as a CSV file
     src/context/          AuthContext.jsx, useAuth.js
-    src/pages/            Login, Register, Readings, Reports, NotFound
-    src/components/       FormField, Header, ProtectedRoute,
-                          ReadingForm, ReadingList, DatePicker,
-                          ReportDetails, ReportCard, ReadingsChart
+    src/hooks/            useApi.js, useSelectedDate.js, useOnScreen.js
+    src/pages/            Login, Register, Dashboard, Readings, Reports, NotFound
+    src/components/       the frame:  Layout, ProtectedRoute, AuthLayout, PageHeader,
+                                      Panel, Menu, ThemeMenu, UserMenu, Toast
+                          a day:      DayReadings, SlotCard, ReadingDialog, DeleteDialog,
+                                      DateNav, DatePicker, MonthCalendar
+                          a report:   ReportDetails, SlotCharts, TrendChart, ChartTip,
+                                      ChartMissing, Logbook
+                          drawings:   DayArc, DayArt, dayCurve, SlotNode, Logo
+                          fields:     FormField, PasswordField, Modal, ErrorMessage,
+                                      LoadError, buttonClass
+  e2e/
+    playwright.config.js  starts the API on the test database and a build of the client
+    tests/                browser tests
 ```
 
 ## Database
@@ -145,6 +204,11 @@ CREATE TABLE IF NOT EXISTS readings (
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (user_id, reading_date, slot)
 );
+
+CREATE TABLE IF NOT EXISTS cancelled_logins (
+  login_id   UUID PRIMARY KEY,
+  expires_at TIMESTAMPTZ NOT NULL
+);
 ```
 
 Save emails in lowercase, so the same address cannot register twice.
@@ -154,18 +218,20 @@ Save emails in lowercase, so the same address cannot register twice.
 | Method and path | Purpose | Success | Main errors |
 | --- | --- | --- | --- |
 | GET /api/health | Check that the server is running | 200 | None |
-| POST /api/auth/register | Create account | 201 | 400, 409 |
-| POST /api/auth/login | Log in | 200 | 400, 401 |
-| POST /api/auth/logout | Clear the cookie | 204 | None |
+| POST /api/auth/register | Create account | 201 | 400, 409, 429 |
+| POST /api/auth/login | Log in | 200 | 400, 401, 429 |
+| POST /api/auth/logout | Cancel the login and clear the cookie | 204 | None |
 | GET /api/auth/me | Current user and today's date | 200 | 401 |
 | GET /api/readings?date=2026-10-15 | List own readings, date optional | 200 | 400, 401 |
 | GET /api/readings?from=2026-10-01&to=2026-10-15 | List own readings in a range. Both dates are needed, unless `?date=` is also sent to fill in the missing one | 200 | 400, 401 |
 | POST /api/readings | Add a reading | 201 | 400, 401, 409 |
 | PUT /api/readings/:id | Edit a reading | 200 | 400, 401, 404, 409 |
 | DELETE /api/readings/:id | Delete a reading | 204 | 401, 404 |
-| GET /api/reports/daily?date= | Selected date, with its readings | 200 | 400, 401 |
+| GET /api/reports/daily?date= | Selected date | 200 | 400, 401 |
 | GET /api/reports/month-to-date?date= | 1st of the month to the selected date | 200 | 400, 401 |
 | GET /api/reports/monthly?date= | Whole previous month | 200 | 400, 401 |
+
+Every address that needs a login also answers 409 when the page shows another account. Every POST, PUT and DELETE answers 403 to another website.
 
 Each report answers with this shape:
 
@@ -174,7 +240,7 @@ Each report answers with this shape:
   "readings": [{ "id": 3, "date": "2026-10-15", "slot": "morning_fasting", "value": 100 }] } }
 ```
 
-Only the daily report has `readings` (one of the 3 is shown). For a month, the client asks `GET /api/readings` for the report's own `from` and `to`. With no readings, `highest`, `lowest` and `average` are `null` and `count` is 0.
+One of the 3 readings is shown. They come newest day first, and each day in slot order. With no readings, `highest`, `lowest` and `average` are `null`, `count` is 0 and `readings` is empty.
 
 ---
 
@@ -347,10 +413,10 @@ Start only when Phase 8 is done. Lucky chose the first two:
 
 **Commits:** `feat: list readings by date range`, `feat: add a chart of the month's readings`, `chore: start PostgreSQL with docker compose`
 
-Left open on purpose. The README has both under "With more time":
+Left open on purpose:
 
 - [ ] Pagination: `GET /api/readings?page=1&limit=20`
-- [ ] React Testing Library tests for the reading form
+- [x] React Testing Library tests for the reading form (done in the final polish)
 
 ## Phase 10: Submit
 

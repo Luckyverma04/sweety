@@ -6,7 +6,7 @@ Read this file first, then `PLAN.md`. This file holds the summary and the rules.
 
 Sweety is a small web app where a diabetes patient records up to 4 blood glucose readings a day and views daily, month-to-date and monthly reports.
 
-It is a take-home assignment for Kenpath. Choose simple, readable code over clever code. A simple UI is fine.
+It is a take-home assignment for Kenpath. Choose simple, readable code over clever code.
 
 ## Which model does what
 
@@ -48,10 +48,10 @@ While waiting, continue with work that does not depend on the answer. Never put 
 
 ## Stack
 
-- **Client:** React with Vite, React Router, Recharts for the month chart, plain CSS
-- **Server:** Node.js, Express, `pg` with plain SQL (no ORM), bcrypt, jsonwebtoken, cookie-parser, dotenv
+- **Client:** React with Vite, React Router, Recharts for the charts, Tailwind CSS, Radix UI for dialogs and menus, Lucide icons, and the Atkinson Hyperlegible Next font, bundled with the app
+- **Server:** Node.js, Express, `pg` with plain SQL (no ORM), bcrypt, jsonwebtoken, cookie-parser, dotenv, helmet, express-rate-limit
 - **Database:** PostgreSQL
-- **Tests:** Vitest and Supertest
+- **Tests:** Vitest and Supertest for the server, Vitest and Testing Library for the client, Playwright and axe for the whole app in a browser
 - **Language:** JavaScript with ES modules, no TypeScript
 
 Do not add any other package, except the ones named in `PLAN.md`.
@@ -63,7 +63,8 @@ Do not add any other package, except the ones named in `PLAN.md`.
 | Rule | Status | Field | Message |
 | --- | --- | --- | --- |
 | Value is missing | 400 | `value` | Please enter a glucose value. |
-| Not a whole number from 40 to 600 | 400 | `value` | Value must be between 40 and 600 mg/dl. |
+| Not a whole number, such as 95.5 or text | 400 | `value` | Value must be a whole number between 40 and 600 mg/dl. |
+| Whole number outside 40 to 600 | 400 | `value` | Value must be between 40 and 600 mg/dl. |
 | Slot is not one of the 4 allowed | 400 | `slot` | Please choose a valid slot. |
 | Date is not a real date | 400 | `date` | Please enter a valid date. |
 | Slot already used that day | 409 | `slot` | You already have an After lunch reading for this date. |
@@ -88,9 +89,13 @@ In the slot message, use the real slot name and the right article: "an After din
 
 - Hash passwords with bcrypt. Never store, log or return a plain password or `password_hash`.
 - Keep the JWT in an httpOnly cookie, not in localStorage.
-- The JWT and its cookie both last 7 days.
+- The JWT and its cookie both last 7 days. Log out cancels the JWT on the server too, in `cancelled_logins`.
 - Return 401 when the logged-in user no longer exists.
 - Take the user from `req.userId` only, never from the request body or URL.
+- The client sends every request through `api.js`, which names the account on the page in `X-Account-Id`. The server uses it only to refuse a request, never to choose the user.
+- Refuse a request that changes something when another website sends it. Never let an answer be cached.
+- Limit failed logins, and registration tries (also refused ones), for each internet address. The tests set high limits in `vitest.config.js`.
+- Never add the demo user to a production database or one on another computer, unless `ALLOW_DEMO_SEED=true`.
 - Every readings and reports query must filter by `user_id`.
 - Use `$1, $2` parameters in all SQL.
 - Never commit `.env` or a real secret.
@@ -124,12 +129,25 @@ In the slot message, use the real slot name and the right article: "an After din
 | Password under 8 characters | 400 | `password` | Password must be at least 8 characters. |
 | Password over 72 bytes | 400 | `password` | Password must be 72 characters or fewer. Emoji and accents count as more than one. |
 | Email already used | 409 | `email` | This email is already registered. |
-| Wrong email or password | 401 | `null` | Invalid email or password. |
+| Wrong email or password, also a password over 72 bytes | 401 | `null` | Invalid email or password. |
+| Too many failed logins, or registrations | 429 | `null` | Too many attempts. Please try again in a few minutes. |
 | Not logged in | 401 | `null` | Please log in to continue. |
+| The page shows another account than the one logged in | 409 | `null` | Another account is logged in now. Please reload the page. |
+| Another website sent the request | 403 | `null` | This request came from another website. |
 | Body cannot be read | 400 (413 over 100 KB, 415 for an unknown encoding) | `null` | The request could not be read. Please send valid JSON. |
 | Unknown address | 404 | `null` | This address does not exist. |
 | Any other error | 500 | `null` | Something went wrong. Please try again. |
 | Server cannot be reached (shown by the client) | none | `null` | Cannot reach the server. Please try again in a moment. |
+| No answer within 10 seconds (shown by the client) | none | `null` | The server took too long to answer. Please try again. |
+
+The client loads the page again on a 409 without a field, so no other error may use that.
+
+## User interface
+
+- Use only the colours in `client/src/index.css`. Each has a light and a dark value.
+- Never judge a reading by a colour or a word. Slots differ by icon, name and position.
+- The running app asks no other site for fonts, images or icons.
+- The space on the sides of a button goes into the second argument of `buttonClass`, not beside it.
 
 ## Code style
 
@@ -165,6 +183,15 @@ Create these scripts during Phases 0 and 1, and keep this list correct.
 | `client` | `npm run dev` | Start React |
 | `client` | `npm run build` | Check that the client builds |
 | `client` | `npm run lint` | Lint the client |
+| `client` | `npm test` | Run the client tests |
+| `e2e` | `npm test` | Run the browser tests. Ports 4000 and 5173 must be free |
+
+## Test rules
+
+- Server and browser tests use only the database in `TEST_DATABASE_URL`, and cannot run at the same time. Browser tests never use a server that is already running.
+- Client tests fake only the network, never our own files. Find things by role and name, as a person would.
+- Every browser test registers its own user with a new `example.com` address, and changes nothing of the demo user.
+- Wait for what the page shows, never for a fixed time.
 
 ## If something is unclear
 

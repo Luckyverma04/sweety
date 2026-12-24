@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../context/useAuth.js';
-import FormField from './FormField.jsx';
 
 // Calls onPick with every finished date, also with one after today: the server refuses that one.
 export default function DatePicker({ label, date, onPick }) {
@@ -23,9 +22,9 @@ export default function DatePicker({ label, date, onPick }) {
   }
 
   return (
-    <FormField
-      label={label}
-      name="day"
+    <input
+      className="h-11 min-w-fit flex-1 rounded-lg border border-line-strong bg-surface px-3"
+      aria-label={label}
       type="date"
       max={today}
       value={typedDate ?? date}

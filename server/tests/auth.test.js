@@ -121,6 +121,22 @@ test('a wrong password and an unknown email give the same answer', async () => {
   expect(unknownEmail.body).toEqual(wrongPassword.body);
 });
 
+// bcrypt reads only 72 bytes, so without a check the longer password would match too.
+test.each([
+  ['72 letters', 'a'.repeat(72), 'a'.repeat(73)],
+  ['18 emoji, which are 72 bytes', '😀'.repeat(18), `${'😀'.repeat(18)}a`],
+])('login refuses a password that only starts with the right one: %s', async (name, password, longer) => {
+  await register({ ...TEST_USER, password });
+
+  const response = await login({ ...TEST_USER, password: longer });
+
+  expect(response.status).toBe(401);
+  expect(response.body).toEqual({
+    error: { field: null, message: 'Invalid email or password.' },
+  });
+  expect((await login({ ...TEST_USER, password })).status).toBe(200);
+});
+
 test('/me returns the user and today in APP_TIMEZONE', async () => {
   // Midnight in India, still 14 October in UTC.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-14T18:30:00Z') });

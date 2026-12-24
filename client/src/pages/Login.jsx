@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
+import AuthLayout from '../components/AuthLayout.jsx';
+import { buttonClass } from '../components/buttonClass.js';
+import ErrorMessage from '../components/ErrorMessage.jsx';
 import FormField from '../components/FormField.jsx';
+import PasswordField from '../components/PasswordField.jsx';
 import { useAuth } from '../context/useAuth.js';
 
 export default function Login() {
@@ -24,38 +28,32 @@ export default function Login() {
   }
 
   // True after a login, and also when a logged-in user opens this address.
-  if (user) return <Navigate to={from ?? '/readings'} replace />;
+  if (user) return <Navigate to={from ?? '/dashboard'} replace />;
 
   return (
-    <div className="auth">
-      <p className="brand">Sweety</p>
-      <h1>Log in</h1>
-      {message && !error && (
-        <p className="message" role="status">
-          {message}
-        </p>
-      )}
-      {error && !error.field && (
-        <p className="message message-error" role="alert">
-          {error.message}
-        </p>
-      )}
-      <form onSubmit={handleSubmit} noValidate>
+    <AuthLayout title="Log in">
+      <form className="grid gap-5" onSubmit={handleSubmit} noValidate>
+        {message && !error && (
+          <p className="rounded-lg bg-accent-soft px-4 py-3" role="status">
+            {message}
+          </p>
+        )}
+        {error && !error.field && <ErrorMessage>{error.message}</ErrorMessage>}
         <FormField label="Email" name="email" type="email" autoComplete="username" error={error} />
-        <FormField
-          label="Password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          error={error}
-        />
-        <button className="button" type="submit" disabled={isSending}>
+        <PasswordField label="Password" autoComplete="current-password" error={error} />
+        <button className={buttonClass('primary')} type="submit" disabled={isSending}>
           {isSending ? 'Logging in…' : 'Log in'}
         </button>
       </form>
-      <p>
-        New here? <Link to="/register">Create an account</Link>
+      <p className="mt-3">
+        New here?{' '}
+        <Link
+          className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4"
+          to="/register"
+        >
+          Create an account
+        </Link>
       </p>
-    </div>
+    </AuthLayout>
   );
 }

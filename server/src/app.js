@@ -1,6 +1,9 @@
 import cookieParser from 'cookie-parser';
 import express from 'express';
+import helmet from 'helmet';
+import { config } from './config.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { refuseOtherSites } from './middleware/refuseOtherSites.js';
 import { authRouter } from './routes/auth.js';
 import { readingsRouter } from './routes/readings.js';
 import { reportsRouter } from './routes/reports.js';
@@ -8,6 +11,17 @@ import { HttpError } from './utils/httpError.js';
 
 export const app = express();
 
+// Behind a proxy, the address of the visitor is in a header. The limits in rateLimit.js count by it.
+app.set('trust proxy', config.proxyCount);
+
+// Safe default headers, and no header that names Express.
+app.use(helmet());
+// The browser must not keep health data on the disk, where it would still be after a log out.
+app.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+app.use(refuseOtherSites);
 app.use(express.json());
 app.use(cookieParser());
 

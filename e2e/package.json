@@ -1,0 +1,21 @@
+{
+  "name": "sweety-e2e",
+  "version": "1.0.0",
+  "description": "Browser tests for Sweety, a blood glucose diary",
+  "author": "Lucky Verma",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.63.0"
+  },
+  "overrides": {
+    "playwright-core": "1.63.0"
+  }
+}

@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import { pool, UNIQUE_VIOLATION } from '../db.js';
 import { HttpError } from '../utils/httpError.js';
+import { isTooLongForBcrypt } from '../utils/validateUser.js';
 
 export const BCRYPT_COST = 10;
 
@@ -27,7 +28,11 @@ export async function checkLogin({ email, password }) {
     [email]
   );
   const user = rows[0];
-  const isCorrect = user && (await bcrypt.compare(password, user.password_hash));
+  // Nobody can register a longer password, but bcrypt would accept it if its first 72 bytes match.
+  const isCorrect =
+    user &&
+    !isTooLongForBcrypt(password) &&
+    (await bcrypt.compare(password, user.password_hash));
   if (!isCorrect) {
     throw new HttpError(401, 'Invalid email or password.');
   }

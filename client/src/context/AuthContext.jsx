@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { api, LOGIN_NEEDED } from '../api.js';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { ACCOUNT_CHANGED, api, LOGIN_NEEDED, setAccountId } from '../api.js';
 import { AuthContext } from './useAuth.js';
 
 const NOBODY = { user: null, today: null, hasLoggedOut: false };
@@ -15,6 +15,12 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(NOBODY);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const userId = profile.user?.id;
+
+  // A layout effect runs before the other effects, so also the first request of a new page has the id.
+  useLayoutEffect(() => {
+    setAccountId(userId);
+  }, [userId]);
 
   useEffect(() => {
     // React runs this twice in development. A late first answer must not undo a later log out.
@@ -42,8 +48,9 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(LOGIN_NEEDED, forgetUser);
   }, []);
 
-  // Back can restore a page from the browser's memory, and another tab can log in or out. Either
-  // way this page may show the wrong person, so load it again.
+  // Back can restore a page from the browser's memory, and another tab can log in or out. The message
+  // of that tab can be late or missing, but then the server refuses the next request of this page.
+  // Each time this page may show the wrong person, so load it again.
   useEffect(() => {
     function reload() {
       // The old page stays visible until the server answers the reload, so hide it at once.
@@ -58,15 +65,16 @@ export function AuthProvider({ children }) {
     }
     window.addEventListener('pageshow', reloadIfRestored);
     window.addEventListener('storage', reloadIfLoginChanged);
+    window.addEventListener(ACCOUNT_CHANGED, reload);
     return () => {
       window.removeEventListener('pageshow', reloadIfRestored);
       window.removeEventListener('storage', reloadIfLoginChanged);
+      window.removeEventListener(ACCOUNT_CHANGED, reload);
     };
   }, []);
 
   // A tab can stay open past midnight. Only the server knows the new date, so ask it again when
   // the person comes back to the tab.
-  const userId = profile.user?.id;
   useEffect(() => {
     if (!userId) return undefined;
     // An answer that arrives after a log out or another login is about the wrong person.

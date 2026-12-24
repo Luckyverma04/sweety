@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
+import AuthLayout from '../components/AuthLayout.jsx';
+import { buttonClass } from '../components/buttonClass.js';
+import ErrorMessage from '../components/ErrorMessage.jsx';
 import FormField from '../components/FormField.jsx';
+import PasswordField from '../components/PasswordField.jsx';
 import { useAuth } from '../context/useAuth.js';
 
 export default function Register() {
@@ -24,34 +28,32 @@ export default function Register() {
     }
   }
 
-  if (user) return <Navigate to="/readings" replace />;
+  if (user) return <Navigate to="/dashboard" replace />;
 
   return (
-    <div className="auth">
-      <p className="brand">Sweety</p>
-      <h1>Create your account</h1>
-      {error && !error.field && (
-        <p className="message message-error" role="alert">
-          {error.message}
-        </p>
-      )}
-      <form onSubmit={handleSubmit} noValidate>
+    <AuthLayout title="Create your account">
+      <form className="grid gap-5" onSubmit={handleSubmit} noValidate>
+        {error && !error.field && <ErrorMessage>{error.message}</ErrorMessage>}
         <FormField label="Name" name="name" autoComplete="name" error={error} />
         <FormField label="Email" name="email" type="email" autoComplete="email" error={error} />
-        <FormField
+        <PasswordField
           label="Password (at least 8 characters)"
-          name="password"
-          type="password"
           autoComplete="new-password"
           error={error}
         />
-        <button className="button" type="submit" disabled={isSending}>
+        <button className={buttonClass('primary')} type="submit" disabled={isSending}>
           {isSending ? 'Creating account…' : 'Create account'}
         </button>
       </form>
-      <p>
-        Already have an account? <Link to="/login">Log in</Link>
+      <p className="mt-3">
+        Already have an account?{' '}
+        <Link
+          className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4"
+          to="/login"
+        >
+          Log in
+        </Link>
       </p>
-    </div>
+    </AuthLayout>
   );
 }

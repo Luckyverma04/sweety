@@ -17,3 +17,9 @@ CREATE TABLE IF NOT EXISTS readings (
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (user_id, reading_date, slot)
 );
+
+-- Logins that were ended with Log out. A row is needed only until the token would expire by itself.
+CREATE TABLE IF NOT EXISTS cancelled_logins (
+  login_id   UUID PRIMARY KEY,
+  expires_at TIMESTAMPTZ NOT NULL
+);

@@ -65,3 +65,37 @@ test('refuses the JWT secret written in .env.example in production', async () =>
 
   await expect(import('../src/config.js')).rejects.toThrow('JWT_SECRET is still the example');
 });
+
+function loadWithSecret(nodeEnv, secret) {
+  vi.stubEnv('NODE_ENV', nodeEnv);
+  vi.stubEnv('JWT_SECRET', secret);
+  return import('../src/config.js');
+}
+
+test.each(['secret', 'a'.repeat(31)])('refuses the short JWT secret %s in production', async (secret) => {
+  await expect(loadWithSecret('production', secret)).rejects.toThrow(
+    'JWT_SECRET must have at least 32 characters'
+  );
+});
+
+test('starts with 32 characters in production, and with fewer in development', async () => {
+  expect((await loadWithSecret('production', 'a'.repeat(32))).config.isProduction).toBe(true);
+  vi.resetModules();
+  expect((await loadWithSecret('development', 'secret')).config.isProduction).toBe(false);
+});
+
+test.each(['ten', '-1', '2.5'])('refuses %s as a login limit', async (limit) => {
+  vi.stubEnv('LOGIN_LIMIT', limit);
+
+  await expect(loadConfig('postgresql://user:password@localhost:5432/app_test')).rejects.toThrow(
+    'LOGIN_LIMIT must be a whole number'
+  );
+});
+
+test('has limits for logins and registrations without any setting', async () => {
+  for (const name of ['LOGIN_LIMIT', 'REGISTER_LIMIT', 'TRUST_PROXY']) vi.stubEnv(name, '');
+
+  const { config } = await loadConfig('postgresql://user:password@localhost:5432/app_test');
+
+  expect(config).toMatchObject({ loginLimit: 10, registerLimit: 20, proxyCount: 0 });
+});

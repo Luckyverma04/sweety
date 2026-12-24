@@ -1,6 +1,10 @@
+import { config } from '../src/config.js';
 import { pool } from '../src/db.js';
 import { getToday } from '../src/utils/dates.js';
+import { checkDemoSeed } from './checkDemoSeed.js';
 import { DEMO_USER, seedDemoUser } from './seedDemoUser.js';
+
+checkDemoSeed(config);
 
 try {
   const today = getToday();

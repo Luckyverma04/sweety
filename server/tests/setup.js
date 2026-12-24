@@ -4,12 +4,12 @@ import { pool } from '../src/db.js';
 
 // CREATE TABLE IF NOT EXISTS keeps old tables, so drop them to test the current schema.sql.
 beforeAll(async () => {
-  await pool.query('DROP TABLE IF EXISTS readings, users');
+  await pool.query('DROP TABLE IF EXISTS readings, users, cancelled_logins');
   await createTables();
 });
 
 beforeEach(async () => {
-  await pool.query('TRUNCATE users, readings RESTART IDENTITY');
+  await pool.query('TRUNCATE users, readings, cancelled_logins RESTART IDENTITY');
 });
 
 afterAll(() => pool.end());

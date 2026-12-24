@@ -18,6 +18,11 @@ function checkPasswordIsFilled(password) {
   check(isFilled, 'password', 'Please enter your password.');
 }
 
+// bcrypt ignores everything after 72 bytes.
+export function isTooLongForBcrypt(password) {
+  return Buffer.byteLength(password) > 72;
+}
+
 export function validateRegistration(body = {}) {
   const name = cleanText(body.name);
   check(name !== '', 'name', 'Please enter your name.');
@@ -31,9 +36,8 @@ export function validateRegistration(body = {}) {
   const { password } = body;
   checkPasswordIsFilled(password);
   check(password.length >= 8, 'password', 'Password must be at least 8 characters.');
-  // bcrypt ignores everything after 72 bytes.
   check(
-    Buffer.byteLength(password) <= 72,
+    !isTooLongForBcrypt(password),
     'password',
     'Password must be 72 characters or fewer. Emoji and accents count as more than one.'
   );

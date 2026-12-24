@@ -5,6 +5,7 @@ const TODAY = '2026-10-15';
 const READING = { date: TODAY, slot: 'after_lunch', value: 120 };
 
 const NO_VALUE = 'Please enter a glucose value.';
+const NOT_WHOLE = 'Value must be a whole number between 40 and 600 mg/dl.';
 const WRONG_VALUE = 'Value must be between 40 and 600 mg/dl.';
 const WRONG_SLOT = 'Please choose a valid slot.';
 const WRONG_DATE = 'Please enter a valid date.';
@@ -27,12 +28,16 @@ test.each([undefined, null, ''])('%j is a missing value', (value) => {
   expectError({ ...READING, value }, 'value', NO_VALUE);
 });
 
-test.each([0, 39, 601, 95.5, -120, 1e21, Infinity, NaN, '120', ' ', 'NaN', true, [], [120], {}])(
-  'refuses the value %j',
+test.each([95.5, 39.9, 600.1, Infinity, NaN, '120', '95.5', ' ', 'NaN', true, [], [120], {}])(
+  'asks for a whole number instead of %j',
   (value) => {
-    expectError({ ...READING, value }, 'value', WRONG_VALUE);
+    expectError({ ...READING, value }, 'value', NOT_WHOLE);
   }
 );
+
+test.each([0, 39, 601, -120, 1e21])('refuses the whole number %j', (value) => {
+  expectError({ ...READING, value }, 'value', WRONG_VALUE);
+});
 
 test.each([undefined, null, '', 'midnight', 'After lunch', 'constructor', 1, ['after_lunch']])(
   'refuses the slot %j',
@@ -61,6 +66,7 @@ test.each(['2026-10-16', '2027-01-01', '9999-12-31'])('refuses the future date %
 test('reports only the first problem, in the order value, slot, date', () => {
   expectError(undefined, 'value', NO_VALUE);
   expectError({}, 'value', NO_VALUE);
+  expectError({ value: 95.5 }, 'value', NOT_WHOLE);
   expectError({ value: 0 }, 'value', WRONG_VALUE);
   expectError({ value: 120 }, 'slot', WRONG_SLOT);
   expectError({ value: 120, slot: 'after_lunch' }, 'date', WRONG_DATE);
