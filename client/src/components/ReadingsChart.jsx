@@ -41,7 +41,7 @@ function SlotChart({ slot, days, ticks }) {
     <LineChart
       responsive
       style={{ width: '100%', height: 170 }}
-      margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+      margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
       data={days}
       aria-label={SLOT_LABELS[slot]}
     >
