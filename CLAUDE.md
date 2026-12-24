@@ -103,7 +103,7 @@ In the slot message, use the real slot name and the right article: "an After din
 - The server sends today in the `/api/auth/me` response. The client uses that date and never sets the time zone itself.
 - The Monthly report is the whole month **before** the selected date.
 
-**Errors.** Every error response has this shape:
+**Errors.** Every error response from the API has this shape:
 
 ```json
 { "error": { "field": "value", "message": "Value must be between 40 and 600 mg/dl." } }
@@ -129,6 +129,7 @@ In the slot message, use the real slot name and the right article: "an After din
 | Body cannot be read | 400 (413 over 100 KB, 415 for an unknown encoding) | `null` | The request could not be read. Please send valid JSON. |
 | Unknown address | 404 | `null` | This address does not exist. |
 | Any other error | 500 | `null` | Something went wrong. Please try again. |
+| Server cannot be reached (shown by the client) | none | `null` | Cannot reach the server. Please try again in a moment. |
 
 ## Code style
 
@@ -163,6 +164,7 @@ Create these scripts during Phases 0 and 1, and keep this list correct.
 | `server` | `npm test` | Run the tests on the test database |
 | `client` | `npm run dev` | Start React |
 | `client` | `npm run build` | Check that the client builds |
+| `client` | `npm run lint` | Lint the client |
 
 ## If something is unclear
 
