@@ -34,9 +34,15 @@ export default function ReportDetails({ type, covers, date, onRetry }) {
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    // In development React asks twice. Only the second answer counts, so an error from one
+    // request never shows above the report from the other.
+    let isCurrent = true;
     api(`/api/reports/${type}?date=${encodeURIComponent(date)}`)
-      .then((data) => setReport(data.report))
-      .catch(setError);
+      .then((data) => isCurrent && setReport(data.report))
+      .catch((failure) => isCurrent && setError(failure));
+    return () => {
+      isCurrent = false;
+    };
   }, [type, date]);
 
   return (
