@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterEach, expect, test, vi } from 'vitest';
 import { app } from '../src/app.js';
+import { config } from '../src/config.js';
 import { pool } from '../src/db.js';
 
 const ASHA = { name: 'Asha', email: 'asha@example.com', password: 'long-enough' };
@@ -18,6 +19,10 @@ function register(body = ASHA) {
 
 function login(body = ASHA) {
   return request(app).post('/api/auth/login').send(body);
+}
+
+function getMe(token) {
+  return request(app).get('/api/auth/me').set('Cookie', `token=${token}`);
 }
 
 // An agent keeps its cookies, like a browser.
@@ -134,6 +139,26 @@ test('/me without a cookie gives 401', async () => {
   expect(response.body).toEqual(NOT_LOGGED_IN);
 });
 
+test('/me accepts only a token signed by this server that has not expired', async () => {
+  await register();
+  const payload = { userId: 1 };
+  const goodToken = jwt.sign(payload, config.jwtSecret);
+  const badTokens = {
+    broken: 'abc',
+    expired: jwt.sign(payload, config.jwtSecret, { expiresIn: -1 }),
+    'wrong secret': jwt.sign(payload, 'another secret'),
+    'wrong algorithm': jwt.sign(payload, config.jwtSecret, { algorithm: 'HS512' }),
+    unsigned: jwt.sign(payload, '', { algorithm: 'none' }),
+  };
+
+  expect((await getMe(goodToken)).status).toBe(200);
+  for (const [problem, token] of Object.entries(badTokens)) {
+    const response = await getMe(token);
+    expect(response.status, problem).toBe(401);
+    expect(response.body).toEqual(NOT_LOGGED_IN);
+  }
+});
+
 test('/me gives 401 when the user was deleted', async () => {
   const agent = await logInAgent();
   await pool.query('DELETE FROM users');
@@ -154,4 +179,15 @@ test('logout clears the cookie', async () => {
     'token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax'
   );
   expect((await agent.get('/api/auth/me')).status).toBe(401);
+});
+
+test('no response contains the password hash', async () => {
+  const registered = await register();
+  const agent = await logInAgent();
+  const loggedIn = await login();
+  const me = await agent.get('/api/auth/me');
+
+  for (const { text } of [registered, loggedIn, me]) {
+    expect(text).not.toMatch(/password_hash|\$2b\$/);
+  }
 });
