@@ -40,5 +40,6 @@ test('an unexpected error gives 500 and hides the details', async () => {
   expect(response.body).toEqual({
     error: { field: null, message: 'Something went wrong. Please try again.' },
   });
-  expect(log).toHaveBeenCalledOnce();
+  // Text only: a PostgreSQL error object can hold a password hash.
+  expect(log).toHaveBeenCalledExactlyOnceWith(expect.any(String));
 });

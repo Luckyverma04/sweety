@@ -125,7 +125,7 @@ In the slot message, use the real slot name and the right article: "an After din
 | Email already used | 409 | `email` | This email is already registered. |
 | Wrong email or password | 401 | `null` | Invalid email or password. |
 | Not logged in | 401 | `null` | Please log in to continue. |
-| Body cannot be read | 400 (413 over 100 KB) | `null` | The request could not be read. Please send valid JSON. |
+| Body cannot be read | 400 (413 over 100 KB, 415 for an unknown encoding) | `null` | The request could not be read. Please send valid JSON. |
 | Unknown address | 404 | `null` | This address does not exist. |
 | Any other error | 500 | `null` | Something went wrong. Please try again. |
 
