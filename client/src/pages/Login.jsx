@@ -50,6 +50,9 @@ export default function Login() {
         </button>
       </form>
       <p className="mt-3">
+        <TextLink to="/forgot-password">Forgot password?</TextLink>
+      </p>
+      <p>
         New here? <TextLink to="/register">Create an account</TextLink>
       </p>
     </AuthLayout>

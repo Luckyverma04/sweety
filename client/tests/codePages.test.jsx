@@ -107,3 +107,50 @@ test('the code page without an email leads to Login', async () => {
 
   expect(await findHeading('Log in')).toBeVisible();
 });
+
+test('a forgotten password is replaced with a code, then Login says so', async () => {
+  const { user, fetch } = await visit('/login', {
+    answers: [reply(202, { resendInSeconds: 60 }), reply(204)],
+  });
+  await user.click(screen.getByRole('link', { name: 'Forgot password?' }));
+  await user.type(field('Email'), EMAIL);
+  await user.click(button('Send a code'));
+
+  expect(await findHeading('New password')).toBeVisible();
+  await user.type(field('6-digit code'), '123456');
+  await user.type(field(/^New password/), 'another-password');
+  await user.click(screen.getByRole('button', { name: 'Show password' }));
+  expect(field(/^New password/)).toHaveAttribute('type', 'text');
+  await user.click(button('Change password'));
+
+  expect(await findHeading('Log in')).toBeVisible();
+  expect(screen.getByRole('status')).toHaveTextContent('Your password was changed. Please log in.');
+  expect(sentBody(fetch, 1)).toEqual({ email: EMAIL });
+  expect(sentBody(fetch, 2)).toEqual({ email: EMAIL, code: '123456', password: 'another-password' });
+});
+
+test('a new reset code is asked for with the email only', async () => {
+  const { user, fetch } = await visit('/reset-password', {
+    state: { email: EMAIL, resendAt: 0 },
+    answers: [reply(202, { resendInSeconds: 60 })],
+  });
+  await user.click(button('Send a new code'));
+
+  expect(await screen.findByText(/Only the newest code works/)).toBeVisible();
+  expect(fetch.mock.calls[1][0]).toBe('/api/auth/forgot-password');
+  expect(sentBody(fetch, 1)).toEqual({ email: EMAIL });
+});
+
+test('a server without emails says so', async () => {
+  const message = 'This server does not send emails, so it cannot reset a password.';
+  const { user } = await visit('/forgot-password', { answers: [refusal(503, message)] });
+  await user.click(button('Send a code'));
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(message);
+});
+
+test('the new password page without an email leads to Forgot password', async () => {
+  await visit('/reset-password');
+
+  expect(await findHeading('Forgot password?')).toBeVisible();
+});
