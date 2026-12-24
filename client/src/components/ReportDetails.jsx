@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { formatRange } from '../formatDate.js';
+import { formatDate, formatRange } from '../formatDate.js';
 import { SLOT_LABELS } from '../slots.js';
 import ReportCard from './ReportCard.jsx';
 
@@ -14,6 +15,16 @@ function ReportNumbers({ report }) {
       <ReportCard label="Average" value={report.average.toFixed(1)} unit="mg/dl" />
       <ReportCard label="Readings" value={report.count} />
     </dl>
+  );
+}
+
+function EmptyReport({ to }) {
+  return (
+    <>
+      <p>No readings for this period yet.</p>
+      {/* The last day of the period. For Monthly, the selected date would be a month too late. */}
+      <Link to={`/readings?date=${to}`}>Add a reading for {formatDate(to)}</Link>
+    </>
   );
 }
 
@@ -46,7 +57,7 @@ export default function ReportDetails({ type, covers, date, onRetry }) {
         <>
           <h2>{formatRange(report.from, report.to)}</h2>
           <p className="covers">{covers}</p>
-          {report.count > 0 && <ReportNumbers report={report} />}
+          {report.count > 0 ? <ReportNumbers report={report} /> : <EmptyReport to={report.to} />}
           {/* Only the daily report has a list of readings. */}
           {report.readings?.length > 0 && (
             <>
