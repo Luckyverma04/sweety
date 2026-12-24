@@ -1,107 +1,103 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Download, Printer } from 'lucide-react';
+import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api.js';
 import { formatDate, formatRange } from '../dates.js';
-import { SLOT_LABELS } from '../slots.js';
-import ReportCard from './ReportCard.jsx';
-
-// The report is still useful without its chart, so a chart file that does not arrive must not
-// empty the page. The browser asks for the file again only after a refresh.
-function ChartMissing() {
-  return (
-    <p className="message message-error" role="alert">
-      The chart could not be loaded. Refresh the page to try again.
-    </p>
-  );
-}
+import { downloadCsv } from '../downloadCsv.js';
+import { buttonClass } from './buttonClass.js';
+import ChartMissing from './ChartMissing.jsx';
+import DayArc from './DayArc.jsx';
+import Logbook from './Logbook.jsx';
+import Panel from './Panel.jsx';
 
 // Recharts is bigger than the rest of the app, so it loads with the first chart and not before.
-const ReadingsChart = lazy(() =>
-  import('./ReadingsChart.jsx').catch(() => ({ default: ChartMissing }))
-);
+const SlotCharts = lazy(() => import('./SlotCharts.jsx').catch(() => ({ default: ChartMissing })));
+
+function ReportNumber({ label, value, unit }) {
+  return (
+    <div className="bg-surface p-4 sm:p-6">
+      <dt className="text-ink-soft">{label}</dt>
+      <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
+        <strong className="text-4xl leading-tight font-bold tracking-tight sm:text-5xl lg:text-6xl">
+          {value}
+        </strong>
+        {unit && <span className="text-ink-soft">{unit}</span>}
+      </dd>
+    </div>
+  );
+}
 
 // Only for a report with readings. Without them, the highest, lowest and average are null.
 function ReportNumbers({ report }) {
   return (
-    <dl className="cards">
-      <ReportCard label="Highest" value={report.highest} unit="mg/dl" />
-      <ReportCard label="Lowest" value={report.lowest} unit="mg/dl" />
+    // The lines between the numbers are the background, seen through gaps of 1 pixel.
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
+      <ReportNumber label="Highest" value={report.highest} unit="mg/dl" />
+      <ReportNumber label="Lowest" value={report.lowest} unit="mg/dl" />
       {/* The server has already rounded it. This only turns 110 into 110.0. */}
-      <ReportCard label="Average" value={report.average.toFixed(1)} unit="mg/dl" />
-      <ReportCard label="Readings" value={report.count} />
+      <ReportNumber label="Average" value={report.average.toFixed(1)} unit="mg/dl" />
+      <ReportNumber label="Readings" value={report.count} />
     </dl>
+  );
+}
+
+function ReportButtons({ report }) {
+  return (
+    <div className="flex gap-2 print:hidden">
+      <button className={buttonClass('outline')} type="button" onClick={() => downloadCsv(report)}>
+        <Download className="size-4" />
+        Save as CSV
+      </button>
+      <button className={buttonClass('outline')} type="button" onClick={() => window.print()}>
+        <Printer className="size-4" />
+        Print
+      </button>
+    </div>
   );
 }
 
 function EmptyReport({ to }) {
   return (
-    <>
-      <p>No readings for this period yet.</p>
+    <section className="rounded-2xl border border-line bg-surface px-4 py-12 text-center">
+      <DayArc className="mx-auto h-24 max-w-sm" />
+      <p className="mt-8 mb-5 text-lg">No readings for this period yet.</p>
       {/* The last day of the period. For Monthly, the selected date would be a month too late. */}
-      <Link to={`/readings?date=${to}`}>Add a reading for {formatDate(to)}</Link>
-    </>
+      <Link className={buttonClass('primary')} to={`/readings?date=${to}`}>
+        Add a reading for {formatDate(to)}
+      </Link>
+    </section>
   );
 }
 
-// One report. A new type or date needs a new one, so its parent gives it a new key.
-export default function ReportDetails({ type, covers, date, onRetry }) {
-  const [report, setReport] = useState(null);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    // In development React asks twice. Only the second answer counts, so an error from one
-    // request never shows above the report from the other.
-    let isCurrent = true;
-    api(`/api/reports/${type}?date=${encodeURIComponent(date)}`)
-      .then((data) => isCurrent && setReport(data.report))
-      .catch((failure) => isCurrent && setError(failure));
-    return () => {
-      isCurrent = false;
-    };
-  }, [type, date]);
+export default function ReportDetails({ type, covers, report }) {
+  const { from, to, count, readings } = report;
 
   return (
-    <section className="panel report">
-      {!report && !error && <p>Loading…</p>}
-      {error && (
-        <p className="message message-error" role="alert">
-          {error.message}
-        </p>
-      )}
-      {/* When the date is wrong, trying again cannot help. */}
-      {error && !error.field && (
-        <button className="button" type="button" onClick={onRetry}>
-          Try again
-        </button>
-      )}
-      {report && (
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold">{formatRange(from, to)}</h2>
+          <p className="text-ink-soft">{covers}</p>
+        </div>
+        {count > 0 && <ReportButtons report={report} />}
+      </div>
+      {count === 0 ? (
+        <EmptyReport to={to} />
+      ) : (
         <>
-          <h2>{formatRange(report.from, report.to)}</h2>
-          <p className="covers">{covers}</p>
-          {report.count > 0 ? <ReportNumbers report={report} /> : <EmptyReport to={report.to} />}
-          {type !== 'daily' && report.count > 0 && (
-            <Suspense fallback={<p>Loading…</p>}>
-              <ReadingsChart report={report} />
-            </Suspense>
+          <ReportNumbers report={report} />
+          {/* The table has room on paper. The charts are as wide as the screen, so they stay off it. */}
+          {type !== 'daily' && (
+            <Panel title="Readings by day, in mg/dl" className="print:hidden">
+              <Suspense fallback={<div className="h-112 animate-pulse rounded-lg bg-quiet" />}>
+                <SlotCharts from={from} to={to} readings={readings} />
+              </Suspense>
+            </Panel>
           )}
-          {/* A month has its readings in the chart. Only the daily report lists them. */}
-          {type === 'daily' && report.readings.length > 0 && (
-            <>
-              <h3>Readings by slot</h3>
-              <ul>
-                {report.readings.map(({ id, slot, value }) => (
-                  <li key={id}>
-                    <span className="slot-text">{SLOT_LABELS[slot]}</span>
-                    <span>
-                      <strong>{value}</strong> mg/dl
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
+          <Panel title="Readings by slot, in mg/dl">
+            <Logbook caption="Readings by slot, in mg/dl" readings={readings} />
+          </Panel>
         </>
       )}
-    </section>
+    </div>
   );
 }
