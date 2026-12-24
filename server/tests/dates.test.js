@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { getPreviousMonthStart, getToday } from '../src/utils/dates.js';
 
 test('a new day starts at midnight in the given time zone', () => {
@@ -8,6 +8,19 @@ test('a new day starts at midnight in the given time zone', () => {
   expect(getToday(beforeMidnight, 'Asia/Kolkata')).toBe('2026-10-14');
   expect(getToday(midnight, 'Asia/Kolkata')).toBe('2026-10-15');
   expect(getToday(midnight, 'UTC')).toBe('2026-10-14');
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+test('uses Asia/Kolkata when no time zone is given or configured', async () => {
+  // Empty, so the developer's own .env cannot change the result.
+  vi.stubEnv('APP_TIMEZONE', '');
+  vi.resetModules();
+  const dates = await import('../src/utils/dates.js');
+
+  expect(dates.getToday(new Date('2026-10-14T18:30:00Z'))).toBe('2026-10-15');
 });
 
 test.each([

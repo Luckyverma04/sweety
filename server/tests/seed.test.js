@@ -39,7 +39,7 @@ test("keeps another user's readings", async () => {
     "INSERT INTO users (name, email, password_hash) VALUES ('A', 'a@example.com', 'x') RETURNING id"
   );
   await pool.query(
-    "INSERT INTO readings (user_id, reading_date, slot, value) VALUES ($1, $2, 'after_lunch', 120)",
+    "INSERT INTO readings (user_id, reading_date, slot, value) VALUES ($1, $2, 'morning_fasting', 120)",
     [rows[0].id, TODAY]
   );
 

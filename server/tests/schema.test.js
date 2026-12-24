@@ -29,6 +29,12 @@ test('refuses a second reading in the same slot', async () => {
   await expect(addReading()).rejects.toMatchObject({ code: '23505' });
 });
 
+test.each([40, 600])('accepts the value %i', async (value) => {
+  const { rows } = await addReading({ value });
+
+  expect(rows[0].value).toBe(value);
+});
+
 test.each([{ value: 39 }, { value: 601 }, { slot: 'midnight' }])(
   'refuses a reading with %o',
   async (reading) => {
