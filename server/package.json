@@ -8,6 +8,10 @@
   "engines": {
     "node": ">=22.12"
   },
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "test": "vitest run"
+  },
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
