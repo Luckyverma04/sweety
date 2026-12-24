@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { useAuth } from './context/useAuth.js';
 import Login from './pages/Login.jsx';
+import NotFound from './pages/NotFound.jsx';
 import Readings from './pages/Readings.jsx';
 import Register from './pages/Register.jsx';
 import Reports from './pages/Reports.jsx';
@@ -38,8 +40,11 @@ export default function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
-        <Route path="/readings" element={<Readings />} />
-        <Route path="/reports" element={<Reports />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="/readings" element={<Readings />} />
+          <Route path="/reports" element={<Reports />} />
+        </Route>
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </main>
   );

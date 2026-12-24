@@ -5,8 +5,8 @@ import { useAuth } from '../context/useAuth.js';
 
 export default function Login() {
   const { user, logIn } = useAuth();
-  // Sent by the page that led here.
-  const { message } = useLocation().state ?? {};
+  // Sent by the page that led here: where to go after the login, and a message to show.
+  const { from, message } = useLocation().state ?? {};
   const [error, setError] = useState(null);
   const [isSending, setIsSending] = useState(false);
 
@@ -24,7 +24,7 @@ export default function Login() {
   }
 
   // True after a login, and also when a logged-in user opens this address.
-  if (user) return <Navigate to="/readings" replace />;
+  if (user) return <Navigate to={from ?? '/readings'} replace />;
 
   return (
     <div className="auth">
