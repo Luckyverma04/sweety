@@ -5,19 +5,19 @@ import { app } from '../src/app.js';
 import { config } from '../src/config.js';
 import { pool } from '../src/db.js';
 
-const ASHA = { name: 'Asha', email: 'asha@example.com', password: 'long-enough' };
-const PUBLIC_ASHA = { id: 1, name: 'Asha', email: 'asha@example.com' };
+const TEST_USER = { name: 'Test User', email: 'test@example.com', password: 'long-enough' };
+const PUBLIC_TEST_USER = { id: 1, name: 'Test User', email: 'test@example.com' };
 const NOT_LOGGED_IN = { error: { field: null, message: 'Please log in to continue.' } };
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-function register(body = ASHA) {
+function register(body = TEST_USER) {
   return request(app).post('/api/auth/register').send(body);
 }
 
-function login(body = ASHA) {
+function login(body = TEST_USER) {
   return request(app).post('/api/auth/login').send(body);
 }
 
@@ -29,7 +29,7 @@ function getMe(token) {
 async function logInAgent() {
   await register();
   const agent = request.agent(app);
-  await agent.post('/api/auth/login').send(ASHA);
+  await agent.post('/api/auth/login').send(TEST_USER);
   return agent;
 }
 
@@ -37,7 +37,7 @@ test('register returns the user and does not log in', async () => {
   const response = await register();
 
   expect(response.status).toBe(201);
-  expect(response.body).toEqual({ user: PUBLIC_ASHA });
+  expect(response.body).toEqual({ user: PUBLIC_TEST_USER });
   expect(response.headers['set-cookie']).toBeUndefined();
 });
 
@@ -51,7 +51,7 @@ test('register saves a bcrypt hash, not the password', async () => {
 test('register refuses an email that is already used, in any letter case', async () => {
   await register();
 
-  const response = await register({ ...ASHA, email: 'ASHA@example.com' });
+  const response = await register({ ...TEST_USER, email: 'TEST@example.com' });
 
   expect(response.status).toBe(409);
   expect(response.body).toEqual({
@@ -66,17 +66,17 @@ test('two registrations at the same moment create one user', async () => {
 });
 
 test('register removes a \\0, which PostgreSQL refuses', async () => {
-  const response = await register({ ...ASHA, name: 'As\0ha' });
+  const response = await register({ ...TEST_USER, name: 'Te\0st User' });
 
   expect(response.status).toBe(201);
-  expect(response.body.user.name).toBe('Asha');
+  expect(response.body.user.name).toBe('Test User');
 });
 
 test.each([
   ['name', 'a'.repeat(101)],
   ['email', `${'a'.repeat(244)}@example.com`],
 ])('register gives 400 for a %s that is too long', async (field, value) => {
-  const response = await register({ ...ASHA, [field]: value });
+  const response = await register({ ...TEST_USER, [field]: value });
 
   expect(response.status).toBe(400);
   expect(response.body.error.field).toBe(field);
@@ -95,10 +95,10 @@ test.each([
 test('login returns the user and sets a safe cookie for 7 days', async () => {
   await register();
 
-  const response = await login({ email: ' ASHA@example.com ', password: ASHA.password });
+  const response = await login({ email: ' TEST@example.com ', password: TEST_USER.password });
 
   expect(response.status).toBe(200);
-  expect(response.body).toEqual({ user: PUBLIC_ASHA });
+  expect(response.body).toEqual({ user: PUBLIC_TEST_USER });
   const cookie = response.headers['set-cookie'][0];
   expect(cookie).toContain('Max-Age=604800; Path=/;');
   expect(cookie).toContain('HttpOnly; SameSite=Lax');
@@ -110,8 +110,8 @@ test('login returns the user and sets a safe cookie for 7 days', async () => {
 test('a wrong password and an unknown email give the same answer', async () => {
   await register();
 
-  const wrongPassword = await login({ ...ASHA, password: 'not-the-password' });
-  const unknownEmail = await login({ ...ASHA, email: 'nobody@example.com' });
+  const wrongPassword = await login({ ...TEST_USER, password: 'not-the-password' });
+  const unknownEmail = await login({ ...TEST_USER, email: 'nobody@example.com' });
 
   expect(wrongPassword.status).toBe(401);
   expect(wrongPassword.body).toEqual({
@@ -129,7 +129,7 @@ test('/me returns the user and today in APP_TIMEZONE', async () => {
   const response = await agent.get('/api/auth/me');
 
   expect(response.status).toBe(200);
-  expect(response.body).toEqual({ user: PUBLIC_ASHA, today: '2026-10-15' });
+  expect(response.body).toEqual({ user: PUBLIC_TEST_USER, today: '2026-10-15' });
 });
 
 test('/me without a cookie gives 401', async () => {

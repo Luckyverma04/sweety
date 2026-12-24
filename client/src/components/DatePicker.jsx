@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/useAuth.js';
 import FormField from './FormField.jsx';
 
@@ -7,6 +7,13 @@ export default function DatePicker({ label, date, onPick }) {
   const { today } = useAuth();
   // What the picker holds while the person is using it. It can be unfinished.
   const [typedDate, setTypedDate] = useState(null);
+
+  // Back and Forward change the date while the picker keeps the focus, so onBlur never runs.
+  useEffect(() => {
+    const forgetTypedDate = () => setTypedDate(null);
+    window.addEventListener('popstate', forgetTypedDate);
+    return () => window.removeEventListener('popstate', forgetTypedDate);
+  }, []);
 
   function handleChange(event) {
     const { value } = event.target;

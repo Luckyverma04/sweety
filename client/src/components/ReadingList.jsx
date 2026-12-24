@@ -52,9 +52,15 @@ export default function ReadingList({ date, focusSlot, message, showDate }) {
   }, []);
 
   useEffect(() => {
+    // In development React asks twice. Only the second answer counts, so an error from one
+    // request never shows above the readings from the other.
+    let isCurrent = true;
     api(`/api/readings?date=${encodeURIComponent(date)}`)
-      .then((data) => setReadings(data.readings))
-      .catch(setError);
+      .then((data) => isCurrent && setReadings(data.readings))
+      .catch((failure) => isCurrent && setError(failure));
+    return () => {
+      isCurrent = false;
+    };
   }, [date]);
 
   // A slow save or delete must not pull the person back from another day or page.

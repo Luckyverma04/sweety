@@ -45,8 +45,7 @@ export default function Reports() {
           </Link>
         ))}
       </nav>
-      {/* Back can change the tab while the picker has the focus. A new picker drops what was typed. */}
-      <DatePicker key={type} label="Selected date" date={date} onPick={showDate} />
+      <DatePicker label="Selected date" date={date} onPick={showDate} />
       {/* The router makes a new key for every link and showDate. A new key starts a new report,
           so a slow answer for an old one has nowhere to go. */}
       <ReportDetails
