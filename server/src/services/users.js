@@ -1,9 +1,19 @@
+import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { pool, UNIQUE_VIOLATION } from '../db.js';
 import { HttpError } from '../utils/httpError.js';
 import { isTooLongForBcrypt } from '../utils/validateUser.js';
 
 export const BCRYPT_COST = 10;
+
+// The hash of a password that nobody knows.
+const NOBODYS_HASH = bcrypt.hashSync(randomUUID(), BCRYPT_COST);
+
+// Also without a hash it compares, because a faster answer would tell that nobody uses the email.
+async function isRightPassword(password, hash = NOBODYS_HASH) {
+  // Nobody can register a longer password, but bcrypt would accept it if its first 72 bytes match.
+  return !isTooLongForBcrypt(password) && bcrypt.compare(password, hash);
+}
 
 export async function createUser({ name, email, password }) {
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
@@ -28,12 +38,7 @@ export async function checkLogin({ email, password }) {
     [email]
   );
   const user = rows[0];
-  // Nobody can register a longer password, but bcrypt would accept it if its first 72 bytes match.
-  const isCorrect =
-    user &&
-    !isTooLongForBcrypt(password) &&
-    (await bcrypt.compare(password, user.password_hash));
-  if (!isCorrect) {
+  if (!(await isRightPassword(password, user?.password_hash))) {
     throw new HttpError(401, 'Invalid email or password.');
   }
   return { id: user.id, name: user.name, email: user.email };

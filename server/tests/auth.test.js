@@ -1,3 +1,4 @@
+import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -11,6 +12,7 @@ const NOT_LOGGED_IN = { error: { field: null, message: 'Please log in to continu
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 function register(body = TEST_USER) {
@@ -119,6 +121,16 @@ test('a wrong password and an unknown email give the same answer', async () => {
   });
   expect(unknownEmail.status).toBe(401);
   expect(unknownEmail.body).toEqual(wrongPassword.body);
+});
+
+test('an unknown email costs the same password work as a wrong password', async () => {
+  await register();
+  const compare = vi.spyOn(bcrypt, 'compare');
+
+  await login({ ...TEST_USER, password: 'not-the-password' });
+  await login({ ...TEST_USER, email: 'nobody@example.com' });
+
+  expect(compare).toHaveBeenCalledTimes(2);
 });
 
 // bcrypt reads only 72 bytes, so without a check the longer password would match too.
