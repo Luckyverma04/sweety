@@ -194,3 +194,37 @@ for (const colorScheme of ['light', 'dark']) {
     });
   });
 }
+
+test('nothing on the Dashboard jumps when the readings arrive', async ({ page }) => {
+  await page.setViewportSize({ width: 1350, height: 940 });
+  await logInByApi(page, DEMO);
+  // Adds up how far things that are on the screen move, as Core Web Vitals does.
+  await page.addInitScript(() => {
+    window.shift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) window.shift += entry.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/readings?**', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/dashboard');
+  await expect(heading(page, 'Hello, Demo User')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+
+  release();
+  await expect(page.getByRole('application')).toBeVisible();
+  // The browser reports a shift after it has drawn the next picture.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+  );
+
+  // This browser draws no scrollbar, so it counts less than a real one. Without a jump it is
+  // close to 0.
+  expect(await page.evaluate(() => window.shift)).toBeLessThan(0.01);
+});

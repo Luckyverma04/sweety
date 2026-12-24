@@ -136,8 +136,13 @@ export default function Dashboard() {
               showDate={showDate}
             />
           </section>
-          {data && <LastReadings from={from} to={date} readings={data.readings} />}
-          <ReportLinks search={search} />
+          {/* Together, so that the links are not drawn first and then pushed down the page. */}
+          {data && (
+            <>
+              <LastReadings from={from} to={date} readings={data.readings} />
+              <ReportLinks search={search} />
+            </>
+          )}
         </div>
       )}
     </>
