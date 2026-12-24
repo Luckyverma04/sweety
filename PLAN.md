@@ -72,7 +72,7 @@ Copy these into the README under Notes.
 | Years before 1000 | Rejected as not a real date | PostgreSQL has no year 0, and a date picker sends `0202` while 2026 is typed |
 | Password | At least 8 characters and at most 72 bytes | bcrypt ignores anything after 72 bytes |
 | Logout | Clears the cookie in the browser; a copied token works until it expires | No list of cancelled tokens is needed for an app this size |
-| Return to the tab or window | The client asks `/me` again for the user and today's date, and another account gets fresh pages | A tab can stay open past midnight, and someone can log in from a second tab |
+| Open tabs and windows | A log in or log out reloads the others, and returning to a tab asks `/me` again | No tab keeps showing another account, or yesterday's date after midnight |
 | Date on the Readings page | Kept in the address as `?date=`; today is left out | A refresh keeps the day, and other pages can link to a date |
 | Email already used | Register says so | The user needs to know why sign up failed, although it shows that the email has an account |
 

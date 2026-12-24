@@ -3,6 +3,13 @@ import { api, LOGIN_NEEDED } from '../api.js';
 import { AuthContext } from './useAuth.js';
 
 const NOBODY = { user: null, today: null, hasLoggedOut: false };
+const LOGIN_CHANGED = 'login-changed';
+
+// The browser sends a "storage" event to every other tab and window of the app. Only the time is
+// stored, never anything about the login.
+function tellOtherTabs() {
+  localStorage.setItem(LOGIN_CHANGED, Date.now());
+}
 
 export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(NOBODY);
@@ -35,21 +42,30 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(LOGIN_NEEDED, forgetUser);
   }, []);
 
-  // Back can restore a page from the browser's memory, with the user who was logged in then.
+  // Back can restore a page from the browser's memory, and another tab can log in or out. Either
+  // way this page may show the wrong person, so load it again.
   useEffect(() => {
-    const reloadIfRestored = (event) => {
-      if (!event.persisted) return;
+    function reload() {
       // The old page stays visible until the server answers the reload, so hide it at once.
       setIsLoading(true);
       window.location.reload();
-    };
+    }
+    function reloadIfRestored(event) {
+      if (event.persisted) reload();
+    }
+    function reloadIfLoginChanged(event) {
+      if (event.key === LOGIN_CHANGED) reload();
+    }
     window.addEventListener('pageshow', reloadIfRestored);
-    return () => window.removeEventListener('pageshow', reloadIfRestored);
+    window.addEventListener('storage', reloadIfLoginChanged);
+    return () => {
+      window.removeEventListener('pageshow', reloadIfRestored);
+      window.removeEventListener('storage', reloadIfLoginChanged);
+    };
   }, []);
 
-  // A tab can stay open past midnight, or someone else can log in from another tab or window. Only
-  // the server knows, so ask it again when the person comes back. Both events are needed: a window
-  // beside another one only moves the focus, and a phone may only report a change of visibility.
+  // A tab can stay open past midnight. Only the server knows the new date, so ask it again when
+  // the person comes back to the tab.
   const userId = profile.user?.id;
   useEffect(() => {
     if (!userId) return undefined;
@@ -61,25 +77,25 @@ export function AuthProvider({ children }) {
         const fresh = await api('/api/auth/me');
         if (isCurrent) setProfile(fresh);
       } catch {
-        // Nobody asked for this, so it stays silent. The next thing the person does shows the error.
+        // Nobody asked for this, so it shows no message. A 401 still leads to Login, through api().
       }
     }
-    window.addEventListener('focus', refreshProfile);
     document.addEventListener('visibilitychange', refreshProfile);
     return () => {
       isCurrent = false;
-      window.removeEventListener('focus', refreshProfile);
       document.removeEventListener('visibilitychange', refreshProfile);
     };
   }, [userId]);
 
   async function logIn(details) {
     await api('/api/auth/login', { method: 'POST', body: details });
+    tellOtherTabs();
     setProfile(await api('/api/auth/me'));
   }
 
   async function logOut() {
     await api('/api/auth/logout', { method: 'POST' });
+    tellOtherTabs();
     setProfile({ ...NOBODY, hasLoggedOut: true });
   }
 
