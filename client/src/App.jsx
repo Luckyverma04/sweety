@@ -1,4 +1,9 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from './context/useAuth.js';
+import Login from './pages/Login.jsx';
+import Readings from './pages/Readings.jsx';
+import Register from './pages/Register.jsx';
+import Reports from './pages/Reports.jsx';
 
 export default function App() {
   const { isLoading, loadError } = useAuth();
@@ -28,8 +33,14 @@ export default function App() {
 
   return (
     <main>
-      <h1>Sweety</h1>
-      <p>Record your blood glucose readings and see your reports.</p>
+      <Routes>
+        {/* Login sends a logged-in user on to Readings. */}
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/readings" element={<Readings />} />
+        <Route path="/reports" element={<Reports />} />
+      </Routes>
     </main>
   );
 }
