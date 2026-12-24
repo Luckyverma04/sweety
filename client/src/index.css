@@ -165,7 +165,8 @@ main {
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field select {
   width: 100%;
   padding: 10px 12px;
   color: inherit;
@@ -175,7 +176,8 @@ main {
   font: inherit;
 }
 
-.field input[aria-invalid='true'] {
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'] {
   border-color: var(--error);
   box-shadow: inset 0 0 0 1px var(--error);
 }
@@ -251,6 +253,24 @@ main {
 /* The number is what people look for. */
 .day strong {
   font-size: 1.25rem;
+}
+
+/* Small enough for the slot and both buttons to share one line on a phone. */
+.day .button {
+  padding: 8px 12px;
+}
+
+.slot-text {
+  flex: 1;
+}
+
+.reading-form {
+  width: 100%;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-s);
 }
 
 @media (max-width: 560px) {

@@ -12,8 +12,11 @@ export default function Readings() {
   const date = searchParams.get('date') || today;
   // What the date picker holds while the person is using it. It can be unfinished.
   const [typedDate, setTypedDate] = useState(null);
+  // What the person just did: the message to show, and the slot that gets the focus back.
+  const [lastAction, setLastAction] = useState({});
 
-  function showDate(newDate) {
+  function showDate(newDate, action = {}) {
+    setLastAction(action);
     // Today stays out of the address, so a page left open overnight moves on to the new day.
     setSearchParams(newDate === today ? {} : { date: newDate }, { replace: true });
   }
@@ -39,7 +42,13 @@ export default function Readings() {
       />
       {/* The router makes a new key for every showDate. A new key starts a new list, so a slow
           answer for an old date has nowhere to go. */}
-      <ReadingList key={`${date} ${key}`} date={date} showDate={showDate} />
+      <ReadingList
+        key={`${date} ${key}`}
+        date={date}
+        focusSlot={lastAction.slot}
+        message={lastAction.message}
+        showDate={showDate}
+      />
     </>
   );
 }

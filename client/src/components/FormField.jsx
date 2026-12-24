@@ -1,21 +1,22 @@
 import { useEffect, useRef } from 'react';
 
 // error is the last error of the whole form. It shows here only when this field is to blame.
-export default function FormField({ label, name, error, ...inputProps }) {
-  const inputRef = useRef(null);
+// as is the kind of field: 'input' or 'select'.
+export default function FormField({ label, name, error, as: Field = 'input', ...fieldProps }) {
+  const fieldRef = useRef(null);
   const hasError = error?.field === name;
   const messageId = `${name}-message`;
 
   useEffect(() => {
-    if (hasError) inputRef.current.focus();
+    if (hasError) fieldRef.current.focus();
   }, [hasError]);
 
   return (
     <div className="field">
       <label htmlFor={name}>{label}</label>
-      <input
-        {...inputProps}
-        ref={inputRef}
+      <Field
+        {...fieldProps}
+        ref={fieldRef}
         id={name}
         name={name}
         aria-invalid={hasError}
