@@ -1,5 +1,5 @@
 import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from 'recharts';
-import { formatDay } from '../formatDate.js';
+import { formatDay } from '../dates.js';
 import { SLOT_LABELS, SLOTS } from '../slots.js';
 
 // One entry for each day from the 1st to the last day of the report, such as

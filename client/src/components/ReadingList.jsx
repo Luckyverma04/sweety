@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
-import { formatDate } from '../formatDate.js';
+import { formatDate } from '../dates.js';
 import { SLOT_LABELS, SLOTS } from '../slots.js';
 import ReadingForm from './ReadingForm.jsx';
 

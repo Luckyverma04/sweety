@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { formatDate, formatRange } from '../formatDate.js';
+import { formatDate, formatRange } from '../dates.js';
 import { SLOT_LABELS } from '../slots.js';
 import ReportCard from './ReportCard.jsx';
 
