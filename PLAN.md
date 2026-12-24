@@ -155,7 +155,7 @@ Save emails in lowercase, so the same address cannot register twice.
 - [x] Add `GET /api/health`, which returns `{ "ok": true }`, with one test
 - [x] Create `client` with `npm create vite@latest client -- --template react`, then install `react-router-dom`
 - [x] Proxy `/api` to `http://localhost:4000` in `vite.config.js`, so CORS is not needed
-- [ ] Ask before the first push, then push at the end of each phase
+- [x] Push Phase 0 to `main`, then use a branch and a pull request for each phase
 
 **Check:** `/api/health` opens through the client address.
 

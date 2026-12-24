@@ -10,23 +10,40 @@ It is a take-home assignment for Kenpath. Choose simple, readable code over clev
 
 ## Which model does what
 
-| Work | Model | Mode |
-| --- | --- | --- |
-| Thinking, planning a phase, reviewing a finished phase | Opus 5.6 | Plan mode |
-| Writing code, tests and docs | Sonnet 5.6 | Normal mode |
+| Work | Model |
+| --- | --- |
+| Planning a phase | An Opus 5.6 subagent |
+| Writing code, tests and docs | Sonnet 5.6 |
+| Reviewing a finished phase | A new Opus 5.6 subagent |
 
-You cannot change the model from this file. If the current model is wrong for the step, say so in one line and ask Lucky to switch.
+If a model is not available, tell Lucky.
 
 ## How to work
 
-1. Find the first unfinished phase in the progress table in `PLAN.md`.
-2. **Plan (Opus 5.6, plan mode):** list the files to create or change, the order of work, the tests, and any risk. Wait for approval.
-3. **Build (Sonnet 5.6):** follow the approved plan in small steps. Run the tests after each step and commit each working step.
-4. **Check:** run the phase's Check from `PLAN.md`. Show the real output. Never say something passes without running it.
-5. **Update** the phase's task boxes and the progress table in `PLAN.md`.
-6. **Explain and stop:** explain what was built in simple English, then stop. Start the next phase only when Lucky says so.
+Build Phases 0 to 8 without stopping between them. Plans, normal pushes, pull requests and merges do not need approval. Do the Phase 9 chart and `docker-compose.yml` only if every required test passes. Phase 10 is Lucky's.
 
-Do one phase at a time. Do not start bonus work before Phase 8 is finished.
+For each phase:
+
+1. **Plan:** Opus lists the files, the order of work, the tests and any risk.
+2. **Branch:** create one, such as `phase-1-database`.
+3. **Build:** work in small commits and run the tests after each step.
+4. **Check:** run the phase's Check from `PLAN.md` and keep the real output. Never say something passes without running it.
+5. **Review:** open a pull request. Opus reviews it against `PLAN.md`, the brief, security and the tests, then says MERGE or FIX.
+6. **Fix:** on FIX, fix it and review again. After 3 failed reviews, ask Lucky.
+7. **Merge:** on MERGE, use a merge commit, never squash.
+8. **Update:** update the task boxes and the progress table in `PLAN.md`, send Lucky an update, then start the next phase.
+
+Never merge with failing tests. Never remove or weaken a test to make it pass.
+
+**Ask Lucky only for:**
+
+- a login, permission or secret that is missing
+- anything that costs money
+- a force push, or deleting a repo, branch history or data that is not test data
+- changing or dropping a required feature
+- being stuck after 3 real attempts
+
+While waiting, continue with work that does not depend on the answer. Never put passwords, tokens or `.env` values in messages, commits or pull requests.
 
 ## Stack
 
@@ -36,7 +53,7 @@ Do one phase at a time. Do not start bonus work before Phase 8 is finished.
 - **Tests:** Vitest and Supertest
 - **Language:** JavaScript with ES modules, no TypeScript
 
-Ask before adding any other package.
+Do not add any other package, except the ones named in `PLAN.md`.
 
 ## Rules that must not break
 
@@ -104,7 +121,8 @@ In the slot message, use the real slot name and the right article: "an After din
 - The commit author is Lucky Verma, with the GitHub no-reply address. Keep the `Co-Authored-By: Claude` line and leave out the session link.
 - Never squash the work into one commit, and never change commit dates.
 - Run the tests before every push.
-- Ask before the first push and before any force push. After the first push, push at the end of each phase.
+- Never commit straight to `main` after Phase 0. Merge pull requests with a merge commit.
+- Ask before any force push.
 
 ## Out of scope
 
