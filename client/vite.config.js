@@ -4,6 +4,8 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // For `npm test`. jsdom is a browser page without a screen.
+  test: { environment: 'jsdom', setupFiles: ['./tests/setup.js'] },
   server: {
     // The browser sees one address for the client and the API, so CORS is not needed.
     proxy: {
