@@ -1,7 +1,4 @@
-/* The old styles win over Tailwind's reset, and every class in a new component wins over them. */
-@layer theme, base, old, components, utilities;
 @import 'tailwindcss';
-@import './old.css' layer(old);
 @import '@fontsource-variable/atkinson-hyperlegible-next';
 
 /* The colours of Sweety: first the light value, then the dark one. Tailwind makes a class for
