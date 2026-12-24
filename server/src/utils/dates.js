@@ -15,6 +15,20 @@ export function getPreviousMonthStart(date) {
   return new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10);
 }
 
+function getPreviousMonthEnd(date) {
+  const [year, month] = date.split('-').map(Number);
+  // Day 0 of a month is the last day of the month before it.
+  return new Date(Date.UTC(year, month - 1, 0)).toISOString().slice(0, 10);
+}
+
+// The type is the report's name in the web address.
+export function getReportRange(type, date) {
+  if (type === 'daily') return { from: date, to: date };
+  if (type === 'month-to-date') return { from: `${date.slice(0, 7)}-01`, to: date };
+  // Monthly is the whole month before the selected date.
+  return { from: getPreviousMonthStart(date), to: getPreviousMonthEnd(date) };
+}
+
 function isRealDate(value) {
   if (typeof value !== 'string' || !DATE_PATTERN.test(value)) return false;
   const day = new Date(value);
