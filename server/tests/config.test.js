@@ -99,3 +99,61 @@ test('has limits for logins and registrations without any setting', async () => 
 
   expect(config).toMatchObject({ loginLimit: 10, registerLimit: 20, proxyCount: 0 });
 });
+
+const BREVO = {
+  BREVO_API_KEY: 'key',
+  BREVO_SENDER_EMAIL: 'sweety@example.com',
+  BREVO_SENDER_NAME: 'Sweety',
+};
+
+function loadWithEmail(settings) {
+  vi.stubEnv('JWT_SECRET', 'a'.repeat(32));
+  for (const [name, value] of Object.entries(settings)) vi.stubEnv(name, value);
+  return import('../src/config.js');
+}
+
+test('needs no email settings, except in production, where the choice must be written out', async () => {
+  const settings = { EMAIL_VERIFICATION: '', BREVO_API_KEY: '' };
+
+  expect((await loadWithEmail({ ...settings, NODE_ENV: 'development' })).config.isEmailOn).toBe(false);
+  vi.resetModules();
+  await expect(loadWithEmail({ ...settings, NODE_ENV: 'production' })).rejects.toThrow(
+    'EMAIL_VERIFICATION must be true or false'
+  );
+});
+
+test.each(['yes', 'TRUE', '1', 'false '])('refuses %j as EMAIL_VERIFICATION', async (value) => {
+  await expect(loadWithEmail({ ...BREVO, EMAIL_VERIFICATION: value })).rejects.toThrow(
+    'EMAIL_VERIFICATION must be true or false'
+  );
+});
+
+test.each(Object.keys(BREVO))('does not start with emails on and without %s', async (name) => {
+  const settings = { ...BREVO, NODE_ENV: 'production', EMAIL_VERIFICATION: 'true' };
+
+  expect((await loadWithEmail(settings)).config.isEmailOn).toBe(true);
+  vi.resetModules();
+  await expect(loadWithEmail({ ...settings, [name]: '' })).rejects.toThrow(
+    `Missing environment variables: ${name}`
+  );
+});
+
+test.each(['key\nsecret', 'key secret', 'key…'])(
+  'refuses the key %j without repeating it',
+  async (key) => {
+    const settings = { ...BREVO, EMAIL_VERIFICATION: 'true', BREVO_API_KEY: key };
+
+    const error = await loadWithEmail(settings).catch((failure) => failure);
+
+    expect(error.message).toContain('BREVO_API_KEY has a space');
+    expect(error.message).not.toContain('secret');
+  }
+);
+
+test('has rules for the codes without any setting', async () => {
+  const names = ['OTP_EXPIRY_MINUTES', 'OTP_RESEND_COOLDOWN_SECONDS', 'OTP_MAX_ATTEMPTS'];
+
+  const { config } = await loadWithEmail(Object.fromEntries(names.map((name) => [name, ''])));
+
+  expect(config).toMatchObject({ codeMinutes: 5, resendSeconds: 60, codeAttempts: 5 });
+});
