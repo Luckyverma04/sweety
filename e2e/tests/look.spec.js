@@ -1,0 +1,196 @@
+import AxeBuilder from '@axe-core/playwright';
+import {
+  DEMO,
+  addReading,
+  expect,
+  heading,
+  listReadings,
+  logInByApi,
+  saveButton,
+  test,
+  valueField,
+} from './helpers.js';
+
+const TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'];
+
+async function expectNoViolations(page, name) {
+  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
+  const found = violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target)}`);
+  expect(found, name).toEqual([]);
+}
+
+// Presses Tab until the element has the focus, as a person without a mouse would.
+async function tabTo(page, target, key = 'Tab') {
+  for (let step = 0; step < 40; step += 1) {
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+    await page.keyboard.press(key);
+  }
+  await expect(target).toBeFocused();
+}
+
+test('with only the keyboard: log in, add a reading and delete it', async ({ page, user }) => {
+  await page.context().clearCookies();
+  await page.goto('/login');
+  await tabTo(page, page.getByLabel('Email'));
+  await page.keyboard.type(user.email);
+  await tabTo(page, page.getByLabel('Password', { exact: true }));
+  await page.keyboard.type(user.password);
+  await page.keyboard.press('Enter');
+  await expect(heading(page, `Hello, ${user.name}`)).toBeVisible();
+
+  await tabTo(page, page.getByRole('button', { name: 'Add After lunch' }));
+  await page.keyboard.press('Enter');
+  await expect(valueField(page)).toBeFocused();
+  await page.keyboard.type('140');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Edit After lunch' })).toBeFocused();
+
+  await tabTo(page, page.getByRole('button', { name: 'Delete After lunch' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Delete After lunch' })).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await tabTo(page, page.getByRole('button', { name: 'Delete', exact: true }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Add After lunch' })).toBeFocused();
+  expect(await listReadings(page)).toEqual([]);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  async function expectNoSidewaysScrolling(page, name) {
+    const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(extra, name).toBeLessThanOrEqual(0);
+  }
+
+  test('no page scrolls sideways, and a reading can be added', async ({ page }) => {
+    for (const path of ['/login', '/register']) {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expectNoSidewaysScrolling(page, path);
+    }
+    await logInByApi(page, DEMO);
+    for (const [path, ready] of [
+      ['/dashboard', page.getByRole('application')],
+      ['/readings', page.getByRole('region', { name: 'Calendar' })],
+      ['/reports/daily', page.getByRole('table')],
+      ['/reports/month-to-date', page.getByRole('table')],
+      ['/reports/monthly', page.getByRole('application').first()],
+    ]) {
+      await page.goto(path);
+      await expect(ready).toBeVisible();
+      await expectNoSidewaysScrolling(page, path);
+    }
+  });
+
+  test('the navigation is at the bottom, and a dialog fits', async ({ page, user }) => {
+    await page.goto('/dashboard');
+    const navigation = await page.getByRole('navigation', { name: 'Main' }).boundingBox();
+    expect(navigation.y + navigation.height).toBeCloseTo(844, 0);
+
+    await page.getByRole('button', { name: 'Add After lunch' }).tap();
+    const dialog = await page.getByRole('dialog').boundingBox();
+    expect(dialog.x).toBeGreaterThanOrEqual(0);
+    expect(dialog.x + dialog.width).toBeLessThanOrEqual(390);
+    await valueField(page).fill('120');
+    await saveButton(page).tap();
+    await expect(page.getByRole('button', { name: 'Edit After lunch' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Reports' }).first().tap();
+    await expect(heading(page, 'Reports')).toBeVisible();
+  });
+});
+
+// The page colour of each theme, from index.css.
+const PAGE_COLOUR = { light: 'rgb(243, 247, 247)', dark: 'rgb(12, 21, 23)' };
+
+function pageColour(page) {
+  return page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+}
+
+async function chooseTheme(page, label) {
+  await page.getByRole('button', { name: 'Theme' }).click();
+  await page.getByRole('menuitemradio', { name: label }).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+}
+
+test('the theme follows the device until one is chosen, and the choice stays', async ({
+  page,
+  user,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/dashboard');
+  expect(await pageColour(page)).toBe(PAGE_COLOUR.light);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect(await pageColour(page)).toBe(PAGE_COLOUR.dark);
+
+  await chooseTheme(page, 'Light');
+  expect(await pageColour(page)).toBe(PAGE_COLOUR.light);
+  await page.reload();
+  await expect(heading(page, `Hello, ${user.name}`)).toBeVisible();
+  expect(await pageColour(page)).toBe(PAGE_COLOUR.light);
+
+  await chooseTheme(page, 'Same as device');
+  expect(await pageColour(page)).toBe(PAGE_COLOUR.dark);
+});
+
+for (const colorScheme of ['light', 'dark']) {
+  test.describe(`axe, ${colorScheme}`, () => {
+    test.use({ colorScheme });
+
+    test('every page', async ({ page }) => {
+      for (const path of ['/login', '/register', '/nothing']) {
+        await page.goto(path);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await expectNoViolations(page, path);
+      }
+      await logInByApi(page, DEMO);
+      for (const [path, ready] of [
+        ['/dashboard', page.getByRole('application')],
+        ['/readings', page.getByRole('region', { name: 'Calendar' })],
+        ['/reports/daily', page.getByRole('table')],
+        ['/reports/month-to-date', page.getByRole('table')],
+        ['/reports/monthly', page.getByRole('application').first()],
+        ['/reports/daily?date=2020-01-01', page.getByText('No readings for this period yet.')],
+      ]) {
+        await page.goto(path);
+        await expect(ready).toBeVisible();
+        await expectNoViolations(page, path);
+      }
+    });
+
+    test('every dialog and menu', async ({ page, user }) => {
+      await addReading(page, user.today, 'after_lunch', 130);
+      await page.goto('/readings');
+
+      await page.getByRole('button', { name: 'Add After dinner' }).click();
+      await saveButton(page).click();
+      await expect(page.getByText('Please enter a glucose value.')).toBeVisible();
+      await expectNoViolations(page, 'add dialog with an error');
+      await page.keyboard.press('Escape');
+
+      await page.getByRole('button', { name: 'Edit After lunch' }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await expectNoViolations(page, 'edit dialog');
+      await saveButton(page).click();
+      await expect(page.getByRole('status')).toContainText('Saved');
+      await expectNoViolations(page, 'message after saving');
+
+      await page.getByRole('button', { name: 'Delete After lunch' }).click();
+      await expect(page.getByRole('alertdialog')).toBeVisible();
+      await expectNoViolations(page, 'delete dialog');
+      await page.keyboard.press('Escape');
+
+      for (const name of ['Theme', `Account of ${user.name}`]) {
+        await page.getByRole('button', { name }).click();
+        await expect(page.getByRole('menu')).toBeVisible();
+        await expectNoViolations(page, name);
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('menu')).toHaveCount(0);
+      }
+    });
+  });
+}
