@@ -37,15 +37,17 @@ export async function createUser({ name, email, password }) {
   return addUser({ name, email, passwordHash });
 }
 
-// Finds nobody when the email or the password is wrong.
+// Finds nobody when the email or the password is wrong. The version belongs to the password that was
+// compared, so a login cannot outlive a password that is changed at the same moment.
 export async function findUserByLogin({ email, password }) {
   const { rows } = await pool.query(
-    'SELECT id, name, email, password_hash FROM users WHERE email = $1',
+    'SELECT id, name, email, password_hash, password_version FROM users WHERE email = $1',
     [email]
   );
-  const user = rows[0];
-  if (!(await isRightPassword(password, user?.password_hash))) return undefined;
-  return { id: user.id, name: user.name, email: user.email };
+  const found = rows[0];
+  if (!(await isRightPassword(password, found?.password_hash))) return {};
+  const user = { id: found.id, name: found.name, email: found.email };
+  return { user, passwordVersion: found.password_version };
 }
 
 export async function hasAccount(email) {
@@ -56,4 +58,14 @@ export async function hasAccount(email) {
 export async function findUserById(id) {
   const { rows } = await pool.query('SELECT id, name, email FROM users WHERE id = $1', [id]);
   return rows[0];
+}
+
+// Every login with the old password ends, on all devices. False when there is no such account.
+export async function changePassword(email, password) {
+  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+  const { rowCount } = await pool.query(
+    'UPDATE users SET password_hash = $2, password_version = password_version + 1 WHERE email = $1',
+    [email, passwordHash]
+  );
+  return rowCount === 1;
 }

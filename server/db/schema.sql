@@ -6,6 +6,10 @@ CREATE TABLE IF NOT EXISTS users (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Goes up with every new password. A login remembers the number, so a new password ends all old
+-- logins. It has a statement of its own, because CREATE TABLE changes no table that exists already.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_version INTEGER NOT NULL DEFAULT 0;
+
 CREATE TABLE IF NOT EXISTS readings (
   id           SERIAL PRIMARY KEY,
   user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -15,10 +15,12 @@ function limitRequests(options) {
   });
 }
 
-// Only failed logins count, so the limit stops guessing and not people who log in often.
+// Only failed logins count, so the limit stops guessing and not people who log in often. A wrong code
+// from an email counts too.
 export const limitLogins = limitRequests({
   limit: config.loginLimit,
   skipSuccessfulRequests: true,
 });
 
+// Also for a forgotten password: both can send an email.
 export const limitRegistrations = limitRequests({ limit: config.registerLimit });

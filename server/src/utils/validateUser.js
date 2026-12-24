@@ -23,17 +23,15 @@ export function isTooLongForBcrypt(password) {
   return Buffer.byteLength(password) > 72;
 }
 
-export function validateRegistration(body = {}) {
-  const name = cleanText(body.name);
-  check(name !== '', 'name', 'Please enter your name.');
-  check(name.length <= 100, 'name', 'Name must be 100 characters or fewer.');
-
+export function validateEmail(body = {}) {
   const email = cleanEmail(body.email);
   // Before the pattern, which takes seconds on a very long text.
   check(email.length <= 255, 'email', 'Email must be 255 characters or fewer.');
   check(EMAIL_PATTERN.test(email), 'email', 'Please enter a valid email.');
+  return email;
+}
 
-  const { password } = body;
+function checkNewPassword(password) {
   checkPasswordIsFilled(password);
   check(password.length >= 8, 'password', 'Password must be at least 8 characters.');
   check(
@@ -41,7 +39,15 @@ export function validateRegistration(body = {}) {
     'password',
     'Password must be 72 characters or fewer. Emoji and accents count as more than one.'
   );
+}
 
+export function validateRegistration(body = {}) {
+  const name = cleanText(body.name);
+  check(name !== '', 'name', 'Please enter your name.');
+  check(name.length <= 100, 'name', 'Name must be 100 characters or fewer.');
+  const email = validateEmail(body);
+  const { password } = body;
+  checkNewPassword(password);
   return { name, email, password };
 }
 
@@ -61,4 +67,12 @@ function cleanCode(value) {
 
 export function validateVerification(body = {}) {
   return { ...validateLogin(body), code: cleanCode(body.code) };
+}
+
+export function validateNewPassword(body = {}) {
+  const email = cleanEmail(body.email);
+  const code = cleanCode(body.code);
+  const { password } = body;
+  checkNewPassword(password);
+  return { email, code, password };
 }

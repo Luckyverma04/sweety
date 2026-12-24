@@ -14,6 +14,8 @@ const ROUTES_WITH_A_BODY = [
   ['post', '/api/auth/register'],
   ['post', '/api/auth/login'],
   ['post', '/api/auth/verify-email'],
+  ['post', '/api/auth/forgot-password'],
+  ['post', '/api/auth/reset-password'],
   ['post', '/api/readings'],
   ['put', '/api/readings/1'],
 ];
