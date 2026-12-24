@@ -76,15 +76,39 @@ The README has the main ones under Notes.
 | Login limit | 10 failed logins and 20 registrations for each internet address in 15 minutes, counted in memory. Both can be changed in `.env` | Stops guessing without an extra service such as Redis |
 | Requests from other websites | Refused when they would change something: first by `Sec-Fetch-Site`, and in old browsers by `Origin` | The cookie is `SameSite=Lax`, but any website could still log a person out |
 | Open tabs and windows | A log in or log out reloads the others, and returning to a tab asks `/me` again. Every request also names the account on the page, and the server refuses it when the cookie belongs to another | No tab keeps showing another account, or yesterday's date after midnight. The message to other tabs can be late or lost, and then the server still saves nothing for the wrong account |
-| Date on the Readings page | Kept in the address as `?date=`; today is left out | A refresh keeps the day, and other pages can link to a date |
+| Start page | The Dashboard: the 4 slots of one day, the 14 days up to it, and links to the reports. One request brings all 14 days | The day's readings can be added at once, and the parts of the page cannot disagree |
+| Date on the Dashboard, Readings and Reports pages | Kept in the address as `?date=`; today is left out | A refresh keeps the day, and other pages can link to a date |
+| Add, edit and delete | In dialogs, not in a form on the page or the browser's `confirm()`. A dialog cannot be closed while it saves | The day stays in view, and closing would hide whether the reading was saved |
+| Dialogs and menus | Radix UI | Keeping the focus inside, Escape and arrow keys are easy to get wrong |
+| Styles and colours | Tailwind CSS. Each colour is written once, as `light-dark(light, dark)` | One list of colours serves both themes |
+| Theme | Light, dark or as the device, kept in `localStorage`. `public/theme.js` sets it before the page is drawn | No server setting is needed, and the wrong colours never show first |
+| Font | Atkinson Hyperlegible Next, bundled with the app | Made for people with low vision, and nothing is asked from another site |
+| Saved and deleted messages | A small toast of our own, not a package | It is one short component |
+| Animation | CSS only, without an animation package. It is off when the device asks for less movement | CSS is enough, and counting numbers up would show readings that never existed |
+| CSV | Made in the browser from the readings of the report | Every request to the API goes through `api.js`, which a link to a file would not |
 | Report type and date | Kept in the address, as in `/reports/monthly?date=2026-10-15` | A refresh and Back keep the report |
 | Link in an empty report | Goes to the last day of the period, so for Monthly the last day of that month | A reading on the selected date would not count in the Monthly report |
 | Email already used | Register says so | The user needs to know why sign up failed, although it shows that the email has an account |
-| Month chart | One small line chart for each slot, all on the same scale | After breakfast, lunch and dinner lie close together, so 4 lines in one chart would cover each other |
+| Month chart | In the Month-to-date and Monthly reports, one small line chart for each slot, all on the same scale | After breakfast, lunch and dinner lie close together, so 4 lines in one chart would cover each other |
 | A day without a reading | A gap in the line, never 0 | Nobody measured 0 |
 | No answer from the server | After 10 seconds there is a message. Nothing is sent again by itself | The save may have arrived. Trying again by hand is safe, because the same slot cannot be filled twice |
 | Demo user | `db:seed` refuses `NODE_ENV=production` and a database on another computer, unless `ALLOW_DEMO_SEED=true` | Its password is public |
 | The chart's file does not load | The numbers stay, with a message in place of the chart | A report with health data must not turn into an empty page |
+
+## Packages
+
+The server's packages are listed in `CLAUDE.md`. The client uses these:
+
+| Package | Why |
+| --- | --- |
+| react, react-dom, react-router-dom | The pages and their addresses |
+| recharts | The charts |
+| tailwindcss, @tailwindcss/vite | Styles beside the markup |
+| radix-ui | Dialogs and menus |
+| lucide-react | Icons |
+| @fontsource-variable/atkinson-hyperlegible-next | The bundled font |
+
+The buttons and dialogs follow shadcn/ui (MIT), and the dot pattern on the Login picture follows Magic UI (MIT). 21st.dev was used for ideas only.
 
 ## Folder structure
 
@@ -120,14 +144,26 @@ sweety/
   client/
     vite.config.js        proxies /api to the server
     public/favicon.svg    the page icon
+    public/theme.js       sets the saved theme before the page is drawn
+    src/index.css         colours, font, motion and print
     src/api.js            one fetch helper
-    src/slots.js          slot names, in the order of the day
-    src/formatDate.js     writes a date as 15 Oct 2026 or 15 Oct
+    src/slots.js          slot names and icons, in the order of the day
+    src/reports.js        the 3 report types
+    src/dates.js          date texts and day arithmetic
+    src/chartData.js      the days and axis numbers of a chart
+    src/downloadCsv.js    saves a report as a CSV file
     src/context/          AuthContext.jsx, useAuth.js
-    src/pages/            Login, Register, Readings, Reports, NotFound
-    src/components/       FormField, Header, ProtectedRoute,
-                          ReadingForm, ReadingList, DatePicker,
-                          ReportDetails, ReportCard, ReadingsChart
+    src/hooks/            useApi.js, useSelectedDate.js, useOnScreen.js
+    src/pages/            Login, Register, Dashboard, Readings, Reports, NotFound
+    src/components/       the frame:  Layout, ProtectedRoute, AuthLayout, PageHeader,
+                                      Panel, Menu, ThemeMenu, UserMenu, Toast
+                          a day:      DayReadings, SlotCard, ReadingDialog, DeleteDialog,
+                                      DateNav, DatePicker, MonthCalendar
+                          a report:   ReportDetails, SlotCharts, TrendChart, ChartTip,
+                                      ChartMissing, Logbook
+                          drawings:   DayArc, DayArt, dayCurve, SlotNode, Logo
+                          fields:     FormField, PasswordField, Modal, ErrorMessage,
+                                      LoadError, buttonClass
 ```
 
 ## Database

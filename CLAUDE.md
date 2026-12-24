@@ -6,7 +6,7 @@ Read this file first, then `PLAN.md`. This file holds the summary and the rules.
 
 Sweety is a small web app where a diabetes patient records up to 4 blood glucose readings a day and views daily, month-to-date and monthly reports.
 
-It is a take-home assignment for Kenpath. Choose simple, readable code over clever code. A simple UI is fine.
+It is a take-home assignment for Kenpath. Choose simple, readable code over clever code.
 
 ## Which model does what
 
@@ -48,7 +48,7 @@ While waiting, continue with work that does not depend on the answer. Never put 
 
 ## Stack
 
-- **Client:** React with Vite, React Router, Recharts for the month chart, plain CSS
+- **Client:** React with Vite, React Router, Recharts for the charts, Tailwind CSS, Radix UI for dialogs and menus, Lucide icons, and the Atkinson Hyperlegible Next font, bundled with the app
 - **Server:** Node.js, Express, `pg` with plain SQL (no ORM), bcrypt, jsonwebtoken, cookie-parser, dotenv, helmet, express-rate-limit
 - **Database:** PostgreSQL
 - **Tests:** Vitest and Supertest
@@ -141,6 +141,13 @@ In the slot message, use the real slot name and the right article: "an After din
 | No answer within 10 seconds (shown by the client) | none | `null` | The server took too long to answer. Please try again. |
 
 The client loads the page again on a 409 without a field, so no other error may use that.
+
+## User interface
+
+- Use only the colours in `client/src/index.css`. Each has a light and a dark value.
+- Never judge a reading by a colour or a word. Slots differ by icon, name and position.
+- The running app asks no other site for fonts, images or icons.
+- The space on the sides of a button goes into the second argument of `buttonClass`, not beside it.
 
 ## Code style
 
