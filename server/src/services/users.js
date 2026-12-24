@@ -34,3 +34,8 @@ export async function checkLogin({ email, password }) {
   }
   return { id: user.id, name: user.name, email: user.email };
 }
+
+export async function findUserById(id) {
+  const { rows } = await pool.query('SELECT id, name, email FROM users WHERE id = $1', [id]);
+  return rows[0];
+}

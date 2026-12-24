@@ -1,11 +1,16 @@
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
-import { expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { app } from '../src/app.js';
 import { pool } from '../src/db.js';
 
 const ASHA = { name: 'Asha', email: 'asha@example.com', password: 'long-enough' };
 const PUBLIC_ASHA = { id: 1, name: 'Asha', email: 'asha@example.com' };
+const NOT_LOGGED_IN = { error: { field: null, message: 'Please log in to continue.' } };
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function register(body = ASHA) {
   return request(app).post('/api/auth/register').send(body);
@@ -13,6 +18,14 @@ function register(body = ASHA) {
 
 function login(body = ASHA) {
   return request(app).post('/api/auth/login').send(body);
+}
+
+// An agent keeps its cookies, like a browser.
+async function logInAgent() {
+  await register();
+  const agent = request.agent(app);
+  await agent.post('/api/auth/login').send(ASHA);
+  return agent;
 }
 
 test('register returns the user and does not log in', async () => {
@@ -101,4 +114,44 @@ test('a wrong password and an unknown email give the same answer', async () => {
   });
   expect(unknownEmail.status).toBe(401);
   expect(unknownEmail.body).toEqual(wrongPassword.body);
+});
+
+test('/me returns the user and today in APP_TIMEZONE', async () => {
+  // Midnight in India, still 14 October in UTC.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-14T18:30:00Z') });
+  const agent = await logInAgent();
+
+  const response = await agent.get('/api/auth/me');
+
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual({ user: PUBLIC_ASHA, today: '2026-10-15' });
+});
+
+test('/me without a cookie gives 401', async () => {
+  const response = await request(app).get('/api/auth/me');
+
+  expect(response.status).toBe(401);
+  expect(response.body).toEqual(NOT_LOGGED_IN);
+});
+
+test('/me gives 401 when the user was deleted', async () => {
+  const agent = await logInAgent();
+  await pool.query('DELETE FROM users');
+
+  const response = await agent.get('/api/auth/me');
+
+  expect(response.status).toBe(401);
+  expect(response.body).toEqual(NOT_LOGGED_IN);
+});
+
+test('logout clears the cookie', async () => {
+  const agent = await logInAgent();
+
+  const response = await agent.post('/api/auth/logout');
+
+  expect(response.status).toBe(204);
+  expect(response.headers['set-cookie'][0]).toBe(
+    'token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax'
+  );
+  expect((await agent.get('/api/auth/me')).status).toBe(401);
 });
