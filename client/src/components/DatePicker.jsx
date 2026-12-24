@@ -23,7 +23,7 @@ export default function DatePicker({ label, date, onPick }) {
 
   return (
     <input
-      className="h-11 min-w-0 flex-1 rounded-lg border border-line-strong bg-surface px-3"
+      className="h-11 min-w-fit flex-1 rounded-lg border border-line-strong bg-surface px-3"
       aria-label={label}
       type="date"
       max={today}
