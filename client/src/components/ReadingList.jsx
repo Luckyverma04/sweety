@@ -5,7 +5,7 @@ import { SLOT_LABELS, SLOTS } from '../slots.js';
 import ReadingForm from './ReadingForm.jsx';
 
 // Each button names its slot for screen readers, because a page can hold 4 Edit buttons.
-function SlotButtons({ label, hasReading, hasFocus, onOpen }) {
+function SlotButtons({ label, hasReading, hasFocus, disabled, onOpen, onDelete }) {
   const openText = hasReading ? 'Edit' : 'Add';
 
   return (
@@ -15,20 +15,33 @@ function SlotButtons({ label, hasReading, hasFocus, onOpen }) {
         type="button"
         aria-label={`${openText} ${label}`}
         onClick={onOpen}
+        disabled={disabled}
         autoFocus={hasFocus}
       >
         {openText}
       </button>
+      {hasReading && (
+        <button
+          className="button button-quiet"
+          type="button"
+          aria-label={`Delete ${label}`}
+          onClick={onDelete}
+          disabled={disabled}
+        >
+          Delete
+        </button>
+      )}
     </div>
   );
 }
 
 // The 4 slots of one day. showDate(date, action) starts this list again and loads the readings,
-// so every save and cancel ends with it.
+// so every save, delete and cancel ends with it.
 export default function ReadingList({ date, focusSlot, message, showDate }) {
   const [readings, setReadings] = useState(null);
   const [error, setError] = useState(null);
   const [openSlot, setOpenSlot] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const isOnScreen = useRef(false);
 
   useEffect(() => {
@@ -44,13 +57,32 @@ export default function ReadingList({ date, focusSlot, message, showDate }) {
       .catch(setError);
   }, [date]);
 
-  // A slow save must not pull the person back from another day or page.
+  // A slow save or delete must not pull the person back from another day or page.
   function finish(newDate, slot, result) {
     if (isOnScreen.current) showDate(newDate, { slot, message: result });
   }
 
   function handleSaved({ date: savedDate, slot }) {
     finish(savedDate, slot, `Saved: ${SLOT_LABELS[slot]}, ${formatDate(savedDate)}.`);
+  }
+
+  async function handleDelete({ id, slot, value }) {
+    const label = SLOT_LABELS[slot];
+    if (!window.confirm(`Delete the ${label} reading (${value} mg/dl)?`)) return;
+    setIsDeleting(true);
+    setError(null);
+    try {
+      await api(`/api/readings/${id}`, { method: 'DELETE' });
+      finish(date, slot, `Deleted: ${label}, ${formatDate(date)}.`);
+    } catch (failure) {
+      if (failure.status === 404) {
+        // Another tab deleted it first, so this list is out of date.
+        finish(date, slot, failure.message);
+        return;
+      }
+      setError(failure);
+      setIsDeleting(false);
+    }
   }
 
   return (
@@ -103,7 +135,9 @@ export default function ReadingList({ date, focusSlot, message, showDate }) {
                       label={SLOT_LABELS[slot]}
                       hasReading={Boolean(reading)}
                       hasFocus={slot === focusSlot}
+                      disabled={isDeleting}
                       onOpen={() => setOpenSlot(slot)}
+                      onDelete={() => handleDelete(reading)}
                     />
                   )}
                 </li>
