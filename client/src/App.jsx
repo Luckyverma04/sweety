@@ -9,6 +9,7 @@ import NotFound from './pages/NotFound.jsx';
 import Readings from './pages/Readings.jsx';
 import Register from './pages/Register.jsx';
 import Reports from './pages/Reports.jsx';
+import VerifyEmail from './pages/VerifyEmail.jsx';
 
 export default function App() {
   const { isLoading, loadError } = useAuth();
@@ -36,6 +37,7 @@ export default function App() {
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/readings" element={<Readings />} />

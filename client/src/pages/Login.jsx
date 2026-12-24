@@ -1,16 +1,19 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout.jsx';
 import { buttonClass } from '../components/buttonClass.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import FormField from '../components/FormField.jsx';
 import PasswordField from '../components/PasswordField.jsx';
+import TextLink from '../components/TextLink.jsx';
 import { useAuth } from '../context/useAuth.js';
+import { useCodePage } from '../hooks/useCodePage.js';
 
 export default function Login() {
   const { user, logIn } = useAuth();
   // Sent by the page that led here: where to go after the login, and a message to show.
   const { from, message } = useLocation().state ?? {};
+  const openCodePage = useCodePage();
   const [error, setError] = useState(null);
   const [isSending, setIsSending] = useState(false);
 
@@ -20,7 +23,8 @@ export default function Login() {
     setIsSending(true);
     setError(null);
     try {
-      await logIn(details);
+      const answer = await logIn(details);
+      if (!answer.user) openCodePage(details, answer);
     } catch (failure) {
       setError(failure);
       setIsSending(false);
@@ -46,13 +50,7 @@ export default function Login() {
         </button>
       </form>
       <p className="mt-3">
-        New here?{' '}
-        <Link
-          className="inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4"
-          to="/register"
-        >
-          Create an account
-        </Link>
+        New here? <TextLink to="/register">Create an account</TextLink>
       </p>
     </AuthLayout>
   );

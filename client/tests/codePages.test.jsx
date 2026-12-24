@@ -1,0 +1,109 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { expect, test } from 'vitest';
+import App from '../src/App.jsx';
+import { AuthProvider } from '../src/context/AuthContext.jsx';
+import { fakeFetch, refusal, reply, sentBody } from './fakeFetch.js';
+
+const EMAIL = 'test@example.com';
+const PASSWORD = 'test-password';
+const ACCOUNT = { id: 1, name: 'Test User', email: EMAIL };
+const WRONG_CODE = 'This code is wrong or has expired. Check it, or send a new one.';
+const waiting = () => ({ email: EMAIL, resendAt: Date.now() + 60_000 });
+
+// Opens the app at an address, for a person who is not logged in. answers has what the server says,
+// in order, after the first request, which asks who is logged in.
+async function visit(pathname, { state, answers = [] } = {}) {
+  const queue = [refusal(401, 'Please log in to continue.'), ...answers];
+  const fetch = fakeFetch(() => queue.shift());
+  render(
+    <MemoryRouter initialEntries={[{ pathname, state }]}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>
+  );
+  await screen.findByRole('heading', { level: 1 });
+  return { user: userEvent.setup(), fetch };
+}
+
+const field = (label) => screen.getByLabelText(label, { selector: 'input' });
+const button = (name) => screen.getByRole('button', { name });
+const findHeading = (name) => screen.findByRole('heading', { name });
+
+test('a new account needs the code from the email, but not the password again', async () => {
+  const { user, fetch } = await visit('/register', {
+    answers: [reply(202, { resendInSeconds: 60 }), refusal(400, WRONG_CODE, 'code')],
+  });
+  await user.type(field('Name'), 'Test User');
+  await user.type(field('Email'), EMAIL);
+  await user.type(field(/^Password/), PASSWORD);
+  await user.click(button('Create account'));
+
+  expect(await findHeading('Check your email')).toBeVisible();
+  expect(screen.getByText(EMAIL)).toBeVisible();
+  expect(field('6-digit code')).toHaveFocus();
+  expect(field('6-digit code')).toHaveAttribute('autocomplete', 'one-time-code');
+  expect(field('6-digit code')).toHaveAttribute('inputmode', 'numeric');
+  expect(screen.queryByLabelText('Your password')).not.toBeInTheDocument();
+  await user.type(field('6-digit code'), '123456');
+  await user.click(button('Verify email'));
+
+  expect(await screen.findByText(WRONG_CODE)).toBeVisible();
+  expect(field('6-digit code')).toHaveFocus();
+  expect(fetch.mock.calls[2][0]).toBe('/api/auth/verify-email');
+  expect(sentBody(fetch, 2)).toEqual({ email: EMAIL, password: PASSWORD, code: '123456' });
+});
+
+test('after a refresh the page asks for the password, and the right code logs in', async () => {
+  const { user, fetch } = await visit('/verify-email', {
+    state: waiting(),
+    answers: [reply(201, { user: ACCOUNT }), reply(200, { user: ACCOUNT, today: '2026-10-15' })],
+  });
+  await user.type(field('6-digit code'), '123456');
+  await user.type(field('Your password'), PASSWORD);
+  await user.click(button('Verify email'));
+
+  expect(await screen.findByRole('button', { name: /Account of/ })).toBeVisible();
+  expect(sentBody(fetch, 1)).toEqual({ email: EMAIL, password: PASSWORD, code: '123456' });
+});
+
+test('Login leads to the code page while an account is not finished', async () => {
+  const { user } = await visit('/login', { answers: [reply(202, { resendInSeconds: 41 })] });
+  await user.type(field('Email'), EMAIL);
+  await user.type(field('Password'), PASSWORD);
+  await user.click(button('Log in'));
+
+  expect(await findHeading('Check your email')).toBeVisible();
+  expect(button(/^Send a new code in 4[01] s$/)).toBeVisible();
+});
+
+test('during the wait the button sends nothing', async () => {
+  const { user, fetch } = await visit('/verify-email', { state: waiting() });
+
+  await user.click(button(/^Send a new code in \d+ s$/));
+
+  expect(button(/^Send a new code/)).toHaveAttribute('aria-disabled', 'true');
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+test('after the wait, a new code is asked for and the wait starts again', async () => {
+  const { user, fetch } = await visit('/verify-email', {
+    state: { email: EMAIL, resendAt: 0 },
+    answers: [reply(202, { resendInSeconds: 3600 })],
+  });
+  await user.type(field('Your password'), PASSWORD);
+  await user.click(button('Send a new code'));
+
+  expect(await screen.findByText(/Only the newest code works/)).toBeVisible();
+  expect(await screen.findByRole('button', { name: 'Send a new code in 60 min' })).toBeVisible();
+  expect(fetch.mock.calls[1][0]).toBe('/api/auth/login');
+  expect(sentBody(fetch, 1)).toMatchObject({ email: EMAIL, password: PASSWORD });
+});
+
+test('the code page without an email leads to Login', async () => {
+  await visit('/verify-email');
+
+  expect(await findHeading('Log in')).toBeVisible();
+});
