@@ -29,6 +29,15 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener(LOGIN_NEEDED, forgetUser);
   }, []);
 
+  // Back can restore a page from the browser's memory, with the user who was logged in then.
+  useEffect(() => {
+    const reloadIfRestored = (event) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener('pageshow', reloadIfRestored);
+    return () => window.removeEventListener('pageshow', reloadIfRestored);
+  }, []);
+
   async function logIn(details) {
     await api('/api/auth/login', { method: 'POST', body: details });
     setProfile(await api('/api/auth/me'));
