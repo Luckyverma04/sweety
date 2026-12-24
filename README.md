@@ -286,6 +286,7 @@ The statuses are 400, 401, 403, 404, 409, 413, 415, 429 and 500.
 
 Its limits:
 
+- A login made by an older version of Sweety has no id, so a log out cannot cancel a copy of it. It ends after at most 7 days.
 - The login limit counts in the memory of one server. A restart clears it, people behind one address share it, and someone with many addresses can try more often.
 - Behind a proxy or a hosting service, `TRUST_PROXY` must be the number of proxies. With a wrong number, all visitors share one limit, or can escape it.
 - In production the server refuses a short or example `JWT_SECRET`. It cannot tell if a long one is easy to guess.
