@@ -1,9 +1,8 @@
 import bcrypt from 'bcrypt';
-import { pool } from '../db.js';
+import { pool, UNIQUE_VIOLATION } from '../db.js';
 import { HttpError } from '../utils/httpError.js';
 
 export const BCRYPT_COST = 10;
-const UNIQUE_VIOLATION = '23505';
 
 export async function createUser({ name, email, password }) {
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
