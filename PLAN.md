@@ -17,7 +17,7 @@ Status is one of: Not started, In progress, Done.
 | 6 | Readings screen | Add, view, edit and delete work in the browser | Done |
 | 7 | Reports screen | All 3 reports and the empty state show | Done |
 | 8 | README, screenshots, clean-install test | A fresh clone runs using only the README | Done |
-| 9 | Bonus (optional) | Required parts still pass every test | Not started |
+| 9 | Bonus: chart and Docker | Both work, and required parts still pass every test | Done |
 | 10 | Submit | Reply sent to Kenpath | Not started |
 
 ## The brief from Kenpath
@@ -77,6 +77,9 @@ The README has the main ones under Notes.
 | Report type and date | Kept in the address, as in `/reports/monthly?date=2026-10-15` | A refresh and Back keep the report |
 | Link in an empty report | Goes to the last day of the period, so for Monthly the last day of that month | A reading on the selected date would not count in the Monthly report |
 | Email already used | Register says so | The user needs to know why sign up failed, although it shows that the email has an account |
+| Month chart | One small line chart for each slot, all on the same scale | After breakfast, lunch and dinner lie close together, so 4 lines in one chart would cover each other |
+| A day without a reading | A gap in the line, never 0 | Nobody measured 0 |
+| The chart's file does not load | The numbers stay, with a message in place of the chart | A report with health data must not turn into an empty page |
 
 ## Folder structure
 
@@ -86,12 +89,14 @@ sweety/
   PLAN.md
   README.md
   .gitignore
+  docker-compose.yml    PostgreSQL for people with Docker
   docs/screenshots/
   server/
     .env.example
     vitest.config.js
     db/schema.sql
     db/createTables.js
+    db/createTestDatabase.sql   used by docker-compose.yml only
     db/setup.js
     db/seedDemoUser.js
     db/seed.js
@@ -115,7 +120,7 @@ sweety/
     src/pages/            Login, Register, Readings, Reports, NotFound
     src/components/       FormField, Header, ProtectedRoute,
                           ReadingForm, ReadingList, DatePicker,
-                          ReportDetails, ReportCard
+                          ReportDetails, ReportCard, ReadingsChart
 ```
 
 ## Database
@@ -154,6 +159,7 @@ Save emails in lowercase, so the same address cannot register twice.
 | POST /api/auth/logout | Clear the cookie | 204 | None |
 | GET /api/auth/me | Current user and today's date | 200 | 401 |
 | GET /api/readings?date=2026-10-15 | List own readings, date optional | 200 | 400, 401 |
+| GET /api/readings?from=2026-10-01&to=2026-10-15 | List own readings in a range, both dates needed | 200 | 400, 401 |
 | POST /api/readings | Add a reading | 201 | 400, 401, 409 |
 | PUT /api/readings/:id | Edit a reading | 200 | 400, 401, 404, 409 |
 | DELETE /api/readings/:id | Delete a reading | 204 | 401, 404 |
@@ -168,7 +174,7 @@ Each report answers with this shape:
   "readings": [{ "id": 3, "date": "2026-10-15", "slot": "morning_fasting", "value": 100 }] } }
 ```
 
-Only the daily report has `readings` (one of the 3 is shown). With no readings, `highest`, `lowest` and `average` are `null` and `count` is 0.
+Only the daily report has `readings` (one of the 3 is shown). For a month, the client asks `GET /api/readings` for the report's own `from` and `to`. With no readings, `highest`, `lowest` and `average` are `null` and `count` is 0.
 
 ---
 
@@ -332,10 +338,17 @@ Tasks:
 
 ## Phase 9: Bonus (optional)
 
-Start only when Phase 8 is done. Work in this order. The README lists these under "With more time", so remove each one there when it is built.
+Start only when Phase 8 is done. Lucky chose the first two:
 
-- [ ] Line chart of the month's readings, with Recharts
-- [ ] `docker-compose.yml` that starts PostgreSQL
+- [x] Line chart of the month's readings, with Recharts, in the Month-to-date and Monthly reports
+- [x] `docker-compose.yml` that starts PostgreSQL
+
+**Check:** the points in the charts are the readings in the database, also with gaps, and the README's Docker way gives a working app.
+
+**Commits:** `feat: list readings by date range`, `feat: add a chart of the month's readings`, `chore: start PostgreSQL with docker compose`
+
+Left open on purpose. The README has both under "With more time":
+
 - [ ] Pagination: `GET /api/readings?page=1&limit=20`
 - [ ] React Testing Library tests for the reading form
 

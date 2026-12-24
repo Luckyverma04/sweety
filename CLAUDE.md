@@ -48,7 +48,7 @@ While waiting, continue with work that does not depend on the answer. Never put 
 
 ## Stack
 
-- **Client:** React with Vite, React Router, plain CSS
+- **Client:** React with Vite, React Router, Recharts for the month chart, plain CSS
 - **Server:** Node.js, Express, `pg` with plain SQL (no ORM), bcrypt, jsonwebtoken, cookie-parser, dotenv
 - **Database:** PostgreSQL
 - **Tests:** Vitest and Supertest
