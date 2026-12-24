@@ -83,3 +83,19 @@ test('starts with 32 characters in production, and with fewer in development', a
   vi.resetModules();
   expect((await loadWithSecret('development', 'secret')).config.isProduction).toBe(false);
 });
+
+test.each(['ten', '-1', '2.5'])('refuses %s as a login limit', async (limit) => {
+  vi.stubEnv('LOGIN_LIMIT', limit);
+
+  await expect(loadConfig('postgresql://user:password@localhost:5432/app_test')).rejects.toThrow(
+    'LOGIN_LIMIT must be a whole number'
+  );
+});
+
+test('has limits for logins and registrations without any setting', async () => {
+  for (const name of ['LOGIN_LIMIT', 'REGISTER_LIMIT', 'TRUST_PROXY']) vi.stubEnv(name, '');
+
+  const { config } = await loadConfig('postgresql://user:password@localhost:5432/app_test');
+
+  expect(config).toMatchObject({ loginLimit: 10, registerLimit: 20, proxyCount: 0 });
+});

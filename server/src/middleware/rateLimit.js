@@ -1,0 +1,24 @@
+import { rateLimit } from 'express-rate-limit';
+import { config } from '../config.js';
+import { HttpError } from '../utils/httpError.js';
+
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
+
+// Counts the requests of each internet address, in the memory of this server.
+function limitRequests(options) {
+  return rateLimit({
+    windowMs: FIFTEEN_MINUTES,
+    handler: () => {
+      throw new HttpError(429, 'Too many attempts. Please try again in a few minutes.');
+    },
+    ...options,
+  });
+}
+
+// Only failed logins count, so the limit stops guessing and not people who log in often.
+export const limitLogins = limitRequests({
+  limit: config.loginLimit,
+  skipSuccessfulRequests: true,
+});
+
+export const limitRegistrations = limitRequests({ limit: config.registerLimit });

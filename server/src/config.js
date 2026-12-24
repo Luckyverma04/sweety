@@ -56,11 +56,23 @@ if (isProduction && process.env.JWT_SECRET.length < MIN_SECRET_LENGTH) {
   );
 }
 
+// A limit that is not a number would never be reached, so a typing mistake must stop the server.
+function readWholeNumber(name, standard) {
+  const value = Number(process.env[name] || standard);
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`${name} must be a whole number, or empty for ${standard}.`);
+  }
+  return value;
+}
+
 export const config = {
   isProduction,
   port: Number(process.env.PORT || 4000),
   databaseUrl: isTest ? process.env.TEST_DATABASE_URL : process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET,
   timeZone: process.env.APP_TIMEZONE || 'Asia/Kolkata',
+  loginLimit: readWholeNumber('LOGIN_LIMIT', 10),
+  registerLimit: readWholeNumber('REGISTER_LIMIT', 20),
+  proxyCount: readWholeNumber('TRUST_PROXY', 0),
   isDemoSeedAllowed: process.env.ALLOW_DEMO_SEED === 'true',
 };
