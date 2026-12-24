@@ -97,18 +97,21 @@ main {
   padding: var(--space-s) var(--space-m);
 }
 
-.header nav {
+.header nav,
+.tabs {
   display: flex;
   gap: var(--space-s);
 }
 
-.header nav a {
+.header nav a,
+.tabs a {
   padding: var(--space-s);
   border-bottom: 3px solid transparent;
   text-decoration: none;
 }
 
-.header nav a[aria-current='page'] {
+.header nav a[aria-current='page'],
+.tabs a[aria-current='page'] {
   border-color: var(--accent);
   font-weight: 700;
 }
@@ -235,13 +238,15 @@ main {
   min-height: 360px;
 }
 
-.day ul {
+.day ul,
+.report ul {
   margin: var(--space-s) 0 0;
   padding: 0;
   list-style: none;
 }
 
-.day li {
+.day li,
+.report li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -251,7 +256,8 @@ main {
 }
 
 /* The number is what people look for. */
-.day strong {
+.day strong,
+.report li strong {
   font-size: 1.25rem;
 }
 
@@ -271,6 +277,47 @@ main {
 .buttons {
   display: flex;
   gap: var(--space-s);
+}
+
+/* Reports */
+
+.tabs {
+  margin-bottom: var(--space-m);
+  border-bottom: 1px solid var(--line);
+}
+
+/* As high as the 4 cards, so the page does not jump while another report loads. */
+.report {
+  min-height: 220px;
+}
+
+.covers {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* 4 cards in a row, or 2 on a phone. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--space-m);
+  margin: var(--space-m) 0;
+}
+
+.card {
+  padding: 12px;
+  background: var(--page);
+  border-radius: var(--radius);
+}
+
+.card dd {
+  margin: 0;
+}
+
+.card strong {
+  display: block;
+  font-size: 1.75rem;
+  line-height: 1.2;
 }
 
 @media (max-width: 560px) {
