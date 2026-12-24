@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "db:setup": "node db/setup.js",
+    "db:seed": "node db/seed.js",
     "test": "vitest run"
   },
   "dependencies": {
