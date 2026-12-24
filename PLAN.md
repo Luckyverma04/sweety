@@ -12,7 +12,7 @@ Status is one of: Not started, In progress, Done.
 | 1 | Database and seed data | Demo user and readings are in PostgreSQL | Done |
 | 2 | Sign up and login API | Only a logged-in user gets their profile | Done |
 | 3 | Readings API | All validation rules return the right message | Done |
-| 4 | Reports API | All 3 date ranges are correct | Not started |
+| 4 | Reports API | All 3 date ranges are correct | Done |
 | 5 | React setup, sign up and login pages | Login works and survives a refresh | Not started |
 | 6 | Readings screen | Add, view, edit and delete work in the browser | Not started |
 | 7 | Reports screen | All 3 reports and the empty state show | Not started |
@@ -65,6 +65,7 @@ Copy these into the README under Notes.
 | 4 readings a day | Check the daily count first, then the duplicate slot | With only 4 slots, a full day would otherwise always show the duplicate message |
 | Decimals such as 95.5 | Rejected with the 40 to 600 message | The brief says whole numbers only |
 | Report date | Required, and cannot be in the future | Same rule as readings |
+| Average exactly halfway | Rounded up in SQL, so 100.25 becomes 100.3 | JavaScript rounds some halves down |
 | Another user's reading | Return 404 | Does not reveal that the reading exists |
 | Listing one date | A future `?date=` is rejected | Every date in the API follows one rule |
 | Editing a missing reading | 404 comes before the validation errors | No change to the form can fix a missing reading |
@@ -96,7 +97,7 @@ sweety/
     src/db.js             pg pool
     src/middleware/       requireAuth.js, errorHandler.js
     src/routes/           auth.js, readings.js, reports.js
-    src/services/         SQL and business rules: users.js, readings.js
+    src/services/         SQL and business rules: users.js, readings.js, reports.js
     src/utils/            dates.js, httpError.js, loginCookie.js,
                           validateUser.js, validateReading.js, slots.js
     tests/
@@ -150,6 +151,15 @@ Save emails in lowercase, so the same address cannot register twice.
 | GET /api/reports/daily?date= | Selected date, with its readings | 200 | 400, 401 |
 | GET /api/reports/month-to-date?date= | 1st of the month to the selected date | 200 | 400, 401 |
 | GET /api/reports/monthly?date= | Whole previous month | 200 | 400, 401 |
+
+Each report answers with this shape:
+
+```json
+{ "report": { "from": "2026-10-15", "to": "2026-10-15", "highest": 101, "lowest": 100, "average": 100.7, "count": 3,
+  "readings": [{ "id": 3, "date": "2026-10-15", "slot": "morning_fasting", "value": 100 }] } }
+```
+
+Only the daily report has `readings` (one of the 3 is shown). With no readings, `highest`, `lowest` and `average` are `null` and `count` is 0.
 
 ---
 
@@ -235,13 +245,13 @@ Tasks:
 
 ## Phase 4: Reports API
 
-- [ ] Write `getReportRange(type, date)` in `dates.js`, returning `from` and `to`
-- [ ] Use one query for all 3 reports: `MAX(value)`, `MIN(value)`, `ROUND(AVG(value), 1)`, `COUNT(*)`
-- [ ] Convert the average and count with `Number()`, because `pg` returns them as text
-- [ ] Return 400 with "Please enter a valid date." when `date` is missing or not a real date
-- [ ] For the daily report, also return the readings in slot order, not alphabetical order
-- [ ] With no readings, return `count: 0` and `null` for the other three
-- [ ] Tests: use every range below, an average that needs rounding, an empty report, a missing date, and proof that another user's readings are not counted
+- [x] Write `getReportRange(type, date)` in `dates.js`, returning `from` and `to`
+- [x] Use one query for all 3 reports: `MAX(value)`, `MIN(value)`, `ROUND(AVG(value), 1)`, `COUNT(*)`
+- [x] Convert the average and count with `Number()`, because `pg` returns them as text. Keep an average of `null` as it is, because `Number(null)` is 0
+- [x] Return 400 with "Please enter a valid date." when `date` is missing or not a real date, and "Date cannot be in the future." when it is after today
+- [x] For the daily report, also return the readings in slot order, not alphabetical order
+- [x] With no readings, return `count: 0` and `null` for the other three
+- [x] Tests: use every range below, an average that needs rounding, an empty report, a missing date, and proof that another user's readings are not counted
 
 | Report | Selected date | From | To |
 | --- | --- | --- | --- |

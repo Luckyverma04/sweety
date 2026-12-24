@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import dotenv from 'dotenv';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 // Fake URLs: loading the config never connects to a database.
@@ -53,4 +55,13 @@ test('starts with the example JWT secret in development', async () => {
   const { config } = await loadWithExampleSecret('development');
 
   expect(config.databaseUrl).toBe(REAL_URL);
+});
+
+// The placeholder is written in config.js too, so changing one file alone would switch off the check.
+test('refuses the JWT secret written in .env.example in production', async () => {
+  const example = dotenv.parse(readFileSync(new URL('../.env.example', import.meta.url)));
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('JWT_SECRET', example.JWT_SECRET);
+
+  await expect(import('../src/config.js')).rejects.toThrow('JWT_SECRET is still the example');
 });
