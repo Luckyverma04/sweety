@@ -1,7 +1,9 @@
 import request from 'supertest';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { app } from '../src/app.js';
+import { pool } from '../src/db.js';
 import { addReading } from '../src/services/readings.js';
+import { getReport as buildReport } from '../src/services/reports.js';
 import { SLOTS } from '../src/utils/slots.js';
 import { logInAs } from './helpers.js';
 
@@ -21,6 +23,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 async function getReport(type, date = DATE, user = testUser) {
@@ -61,15 +64,47 @@ const VALUES = {
 };
 
 test.each([
-  ['daily', { highest: 140, lowest: 140, average: 140, count: 1, readings: [{ date: DATE }] }],
-  ['month-to-date', { highest: 140, lowest: 120, average: 130, count: 3 }],
-  ['monthly', { highest: 111, lowest: 100, average: 105.5, count: 2 }],
-])('the %s report counts only the readings in its range', async (type, expected) => {
+  ['daily', { highest: 140, lowest: 140, average: 140, count: 1 }, [DATE]],
+  [
+    'month-to-date',
+    { highest: 140, lowest: 120, average: 130, count: 3 },
+    ['2026-10-15', '2026-10-14', '2026-10-01'],
+  ],
+  [
+    'monthly',
+    { highest: 111, lowest: 100, average: 105.5, count: 2 },
+    ['2026-09-30', '2026-09-01'],
+  ],
+])('the %s report has only the readings in its range', async (type, numbers, dates) => {
   for (const [date, value] of Object.entries(VALUES)) {
     await addReading(TEST_USER_ID, { date, slot: 'after_lunch', value });
   }
 
-  expect(await getReport(type)).toMatchObject(expected);
+  const report = await getReport(type);
+
+  expect(report).toMatchObject(numbers);
+  expect(report.readings).toEqual(
+    dates.map((date) => ({ id: expect.any(Number), date, slot: 'after_lunch', value: VALUES[date] }))
+  );
+});
+
+test('the numbers and the readings of a report are from the same moment', async () => {
+  await addReading(TEST_USER_ID, { date: DATE, slot: 'after_lunch', value: 100 });
+  // Another window changes the reading after every query of the report, also when two queries
+  // are sent at once: each one waits for the change that follows the one before it.
+  const query = pool.query.bind(pool);
+  let turn = Promise.resolve();
+  vi.spyOn(pool, 'query').mockImplementation((...args) => {
+    const result = turn.then(() => query(...args));
+    turn = result.then(() => query('UPDATE readings SET value = value + 1'));
+    return result;
+  });
+
+  for (const type of ['daily', 'month-to-date']) {
+    const { highest, lowest, average, readings } = await buildReport(TEST_USER_ID, type, DATE);
+    const { value } = readings[0];
+    expect({ highest, lowest, average }).toEqual({ highest: value, lowest: value, average: value });
+  }
 });
 
 test('every report needs a login', async () => {
@@ -81,16 +116,17 @@ test('every report needs a login', async () => {
 });
 
 test.each([
-  ['daily', { from: DATE, to: DATE, readings: [] }],
+  ['daily', { from: DATE, to: DATE }],
   ['month-to-date', { from: '2026-10-01', to: DATE }],
   ['monthly', { from: '2026-09-01', to: '2026-09-30' }],
-])('the %s report is empty without readings', async (type, rest) => {
+])('the %s report is empty without readings', async (type, range) => {
   expect(await getReport(type)).toEqual({
     highest: null,
     lowest: null,
     average: null,
     count: 0,
-    ...rest,
+    readings: [],
+    ...range,
   });
 });
 
@@ -104,6 +140,16 @@ test.each([
   }
 
   expect((await getReport('daily')).average).toBe(average);
+});
+
+// 7 readings of 101 and 13 of 100 give exactly 100.35.
+test('an average of exactly 100.35 also goes up', async () => {
+  for (let i = 0; i < 20; i += 1) {
+    const date = `2026-09-0${Math.floor(i / 4) + 1}`;
+    await addReading(TEST_USER_ID, { date, slot: SLOTS[i % 4], value: i < 7 ? 101 : 100 });
+  }
+
+  expect((await getReport('monthly')).average).toBe(100.4);
 });
 
 test("another user's readings are not counted", async () => {

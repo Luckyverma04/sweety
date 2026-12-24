@@ -20,14 +20,6 @@ const ReadingsChart = lazy(() =>
   import('./ReadingsChart.jsx').catch(() => ({ default: ChartMissing }))
 );
 
-async function loadReport(type, date) {
-  const { report } = await api(`/api/reports/${type}?date=${encodeURIComponent(date)}`);
-  // Only the daily report brings its own readings. An empty month has none to ask for.
-  if (type === 'daily' || report.count === 0) return report;
-  const { readings } = await api(`/api/readings?from=${report.from}&to=${report.to}`);
-  return { ...report, readings };
-}
-
 // Only for a report with readings. Without them, the highest, lowest and average are null.
 function ReportNumbers({ report }) {
   return (
@@ -60,8 +52,8 @@ export default function ReportDetails({ type, covers, date, onRetry }) {
     // In development React asks twice. Only the second answer counts, so an error from one
     // request never shows above the report from the other.
     let isCurrent = true;
-    loadReport(type, date)
-      .then((loaded) => isCurrent && setReport(loaded))
+    api(`/api/reports/${type}?date=${encodeURIComponent(date)}`)
+      .then((data) => isCurrent && setReport(data.report))
       .catch((failure) => isCurrent && setError(failure));
     return () => {
       isCurrent = false;
