@@ -1,4 +1,5 @@
 export const LOGIN_NEEDED = 'login-needed';
+export const ACCOUNT_CHANGED = 'account-changed';
 
 const UNREACHABLE = 'Cannot reach the server. Please try again in a moment.';
 
@@ -11,13 +12,24 @@ class ApiError extends Error {
   }
 }
 
+// The account whose name is on the page. All tabs share one login cookie, so another tab can change
+// the account while this page is open. The server then refuses this page's requests.
+let accountId;
+
+export function setAccountId(id) {
+  accountId = id;
+}
+
 export async function api(path, { method = 'GET', body } = {}) {
   let response;
   let data;
   try {
     response = await fetch(path, {
       method,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(accountId && { 'X-Account-Id': accountId }),
+      },
       body: JSON.stringify(body),
     });
     // 204 means success with no body to read.
@@ -29,7 +41,10 @@ export async function api(path, { method = 'GET', body } = {}) {
 
   if (response.ok) return data;
 
-  // Only a component can change what the page shows, so AuthContext listens for this event.
+  const { field, message } = data.error;
+  // Only a component can change what the page shows, so AuthContext listens for these events.
   if (response.status === 401) window.dispatchEvent(new Event(LOGIN_NEEDED));
-  throw new ApiError(data.error.message, data.error.field, response.status);
+  // Every other 409 names the field that is already in use.
+  if (response.status === 409 && !field) window.dispatchEvent(new Event(ACCOUNT_CHANGED));
+  throw new ApiError(message, field, response.status);
 }
