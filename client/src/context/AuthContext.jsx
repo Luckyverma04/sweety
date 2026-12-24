@@ -48,14 +48,15 @@ export function AuthProvider({ children }) {
   }, []);
 
   // A tab can stay open past midnight, or someone else can log in from another tab or window. Only
-  // the server knows, so ask it again when the person comes back. Focus, because a window beside
-  // another one stays visible all the time.
+  // the server knows, so ask it again when the person comes back. Both events are needed: a window
+  // beside another one only moves the focus, and a phone may only report a change of visibility.
   const userId = profile.user?.id;
   useEffect(() => {
     if (!userId) return undefined;
     // An answer that arrives after a log out or another login is about the wrong person.
     let isCurrent = true;
     async function refreshProfile() {
+      if (document.visibilityState !== 'visible') return;
       try {
         const fresh = await api('/api/auth/me');
         if (isCurrent) setProfile(fresh);
@@ -64,9 +65,11 @@ export function AuthProvider({ children }) {
       }
     }
     window.addEventListener('focus', refreshProfile);
+    document.addEventListener('visibilitychange', refreshProfile);
     return () => {
       isCurrent = false;
       window.removeEventListener('focus', refreshProfile);
+      document.removeEventListener('visibilitychange', refreshProfile);
     };
   }, [userId]);
 
