@@ -84,6 +84,47 @@ test('lists one date', async () => {
   expect(await list('?date=2026-10-13')).toEqual([]);
 });
 
+test('lists a range with its first and last day, newest first, and each day in slot order', async () => {
+  for (const [date, slot] of [
+    ['2026-08-31', 'after_dinner'],
+    ['2026-09-01', 'after_dinner'],
+    ['2026-09-01', 'morning_fasting'],
+    ['2026-09-15', 'after_lunch'],
+    ['2026-09-30', 'after_breakfast'],
+    ['2026-10-01', 'morning_fasting'],
+  ]) {
+    await add({ date, slot, value: 100 });
+  }
+
+  const readings = await list('?from=2026-09-01&to=2026-09-30');
+
+  expect(readings).toEqual([
+    { id: 5, date: '2026-09-30', slot: 'after_breakfast', value: 100 },
+    { id: 4, date: '2026-09-15', slot: 'after_lunch', value: 100 },
+    { id: 3, date: '2026-09-01', slot: 'morning_fasting', value: 100 },
+    { id: 2, date: '2026-09-01', slot: 'after_dinner', value: 100 },
+  ]);
+});
+
+test('lists a full month of 31 days', async () => {
+  for (let day = 1; day <= 31; day += 1) {
+    for (const slot of SLOTS) {
+      await addReading(TEST_USER_ID, { date: `2026-08-${String(day).padStart(2, '0')}`, slot, value: 100 });
+    }
+  }
+
+  expect(await list('?from=2026-08-01&to=2026-08-31')).toHaveLength(124);
+});
+
+test.each([
+  ['a range without readings', '?from=2026-09-01&to=2026-09-30'],
+  ['a range that ends before it starts', '?from=2026-10-15&to=2026-10-01'],
+])('%s is an empty list', async (name, query) => {
+  await add(LUNCH);
+
+  expect(await list(query)).toEqual([]);
+});
+
 test('edits all three fields and the time of the change', async () => {
   const { id } = await add(LUNCH);
   const changes = { date: '2026-10-14', slot: 'after_dinner', value: 99 };
@@ -113,6 +154,7 @@ test('a user cannot see, edit or delete the reading of another user', async () =
 
   expect(await list('', otherUser)).toEqual([]);
   expect(await list(`?date=${TODAY}`, otherUser)).toEqual([]);
+  expect(await list(`?from=2026-10-01&to=${TODAY}`, otherUser)).toEqual([]);
   for (const response of [
     await otherUser.put(`/api/readings/${lunch.id}`).send({ ...LUNCH, value: 99 }),
     await otherUser.put(`/api/readings/${lunch.id}`).send({}),
@@ -142,6 +184,7 @@ test.each(['999', 'abc', '1.5', '-1', '0x1', '%00', '2147483648', '9'.repeat(400
 
 test.each([
   ['get', ''],
+  ['get', '?from=2026-10-01&to=2026-10-15'],
   ['post', ''],
   ['put', '/1'],
   ['delete', '/1'],
@@ -283,6 +326,13 @@ test.each([
   ['date=2026-02-30', 'Please enter a valid date.'],
   ['date=2026-10-14&date=2026-10-15', 'Please enter a valid date.'],
   ['date=2026-10-16', 'Date cannot be in the future.'],
+  ['from=2026-10-01', 'Please enter a valid date.'],
+  ['to=2026-10-15', 'Please enter a valid date.'],
+  ['from=&to=2026-10-15', 'Please enter a valid date.'],
+  ['from=2026-02-30&to=2026-10-15', 'Please enter a valid date.'],
+  ['from=2026-10-01&to=2026-02-30', 'Please enter a valid date.'],
+  ['from=2026-10-01&from=2026-10-02&to=2026-10-15', 'Please enter a valid date.'],
+  ['from=2026-10-01&to=2026-10-16', 'Date cannot be in the future.'],
 ])('refuses the list for ?%s', async (query, message) => {
   const response = await testUser.get(`/api/readings?${query}`);
 
