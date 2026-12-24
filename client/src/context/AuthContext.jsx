@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, LOGIN_NEEDED } from '../api.js';
 import { AuthContext } from './useAuth.js';
 
-const NOBODY = { user: null, today: null };
+const NOBODY = { user: null, today: null, hasLoggedOut: false };
 
 export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(NOBODY);
@@ -34,6 +34,11 @@ export function AuthProvider({ children }) {
     setProfile(await api('/api/auth/me'));
   }
 
-  const value = { ...profile, isLoading, loadError, logIn };
+  async function logOut() {
+    await api('/api/auth/logout', { method: 'POST' });
+    setProfile({ ...NOBODY, hasLoggedOut: true });
+  }
+
+  const value = { ...profile, isLoading, loadError, logIn, logOut };
   return <AuthContext value={value}>{children}</AuthContext>;
 }

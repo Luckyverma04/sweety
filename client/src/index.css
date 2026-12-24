@@ -67,6 +67,53 @@ main {
   content: '';
 }
 
+/* Header */
+
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.header-row,
+.header .message {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s) var(--space-m);
+  padding: var(--space-s) var(--space-m);
+}
+
+.header nav {
+  display: flex;
+  gap: var(--space-s);
+}
+
+.header nav a {
+  padding: var(--space-s);
+  border-bottom: 3px solid transparent;
+  text-decoration: none;
+}
+
+.header nav a[aria-current='page'] {
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+/* A long name is cut with dots. Without min-width: 0 it would push the button off the page. */
+.user-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-soft);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Forms */
 
 /* Login and Register sit in a panel, so the page does not look empty. */
@@ -149,7 +196,26 @@ main {
   cursor: default;
 }
 
+.button-quiet {
+  color: var(--accent);
+  background: transparent;
+}
+
+.button-quiet:hover {
+  background: var(--accent-soft);
+}
+
 @media (max-width: 560px) {
+  .header-row {
+    flex-wrap: wrap;
+  }
+
+  /* The links get their own row, under the name and the button. */
+  .header nav {
+    order: 1;
+    width: 100%;
+  }
+
   .auth {
     padding: var(--space-l) var(--space-m);
   }
