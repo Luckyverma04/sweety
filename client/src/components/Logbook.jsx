@@ -1,0 +1,66 @@
+import { Link } from 'react-router-dom';
+import { formatDate, formatDay } from '../dates.js';
+import { SLOT_ICONS, SLOT_LABELS, SLOTS } from '../slots.js';
+
+function ColumnHead({ slot }) {
+  const Icon = SLOT_ICONS[slot];
+  return (
+    <th className="pb-3 pl-2 text-right align-bottom font-semibold" scope="col">
+      {/* A phone has no room for 4 names, so there the icon stands for the name. */}
+      <Icon className="ml-auto size-5 text-accent sm:hidden" aria-hidden="true" />
+      <span className="sr-only sm:not-sr-only sm:inline-block sm:w-min">{SLOT_LABELS[slot]}</span>
+    </th>
+  );
+}
+
+// Readings the way a paper diary shows them: one line for a day, one column for a slot. Days
+// without any reading are left out. The date opens the day.
+export default function Logbook({ readings, caption }) {
+  // The server sends the newest day first.
+  const dates = [...new Set(readings.map((reading) => reading.date))];
+
+  function findValue(date, slot) {
+    return readings.find((reading) => reading.date === date && reading.slot === slot)?.value;
+  }
+
+  return (
+    <table className="w-full table-fixed tabular-nums">
+      <caption className="sr-only">{caption}</caption>
+      <thead>
+        <tr className="text-sm text-ink-soft">
+          <th className="w-1/4 pb-3 text-left align-bottom font-semibold" scope="col">
+            Date
+          </th>
+          {SLOTS.map((slot) => (
+            <ColumnHead key={slot} slot={slot} />
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {dates.map((date) => (
+          <tr key={date} className="border-t border-line">
+            <th className="text-left font-normal" scope="row">
+              <Link
+                className="inline-flex min-h-11 min-w-11 items-center text-accent underline-offset-4 hover:underline"
+                to={`/readings?date=${date}`}
+                aria-label={formatDate(date)}
+              >
+                {formatDay(date)}
+              </Link>
+            </th>
+            {SLOTS.map((slot) => (
+              <td key={slot} className="pl-2 text-right text-lg font-semibold">
+                {findValue(date, slot) ?? (
+                  <span className="font-normal text-ink-soft">
+                    <span aria-hidden="true">–</span>
+                    <span className="sr-only">No reading</span>
+                  </span>
+                )}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}

@@ -28,7 +28,7 @@ export default function Register() {
     }
   }
 
-  if (user) return <Navigate to="/readings" replace />;
+  if (user) return <Navigate to="/dashboard" replace />;
 
   return (
     <AuthLayout title="Create your account">

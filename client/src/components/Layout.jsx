@@ -1,4 +1,4 @@
-import { CalendarDays, ChartLine } from 'lucide-react';
+import { CalendarDays, ChartLine, LayoutDashboard } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import Logo from './Logo.jsx';
@@ -7,6 +7,7 @@ import Toast from './Toast.jsx';
 import UserMenu from './UserMenu.jsx';
 
 const PAGES = [
+  { to: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
   { to: '/readings', label: 'Readings', Icon: CalendarDays },
   { to: '/reports', label: 'Reports', Icon: ChartLine },
 ];

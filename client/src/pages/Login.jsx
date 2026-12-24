@@ -28,7 +28,7 @@ export default function Login() {
   }
 
   // True after a login, and also when a logged-in user opens this address.
-  if (user) return <Navigate to={from ?? '/readings'} replace />;
+  if (user) return <Navigate to={from ?? '/dashboard'} replace />;
 
   return (
     <AuthLayout title="Log in">

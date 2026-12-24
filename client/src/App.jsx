@@ -3,6 +3,7 @@ import LoadError from './components/LoadError.jsx';
 import Logo from './components/Logo.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { useAuth } from './context/useAuth.js';
+import Dashboard from './pages/Dashboard.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Readings from './pages/Readings.jsx';
@@ -31,11 +32,12 @@ export default function App() {
 
   return (
     <Routes>
-      {/* Login sends a logged-in user on to Readings. */}
+      {/* Login sends a logged-in user on to the Dashboard. */}
       <Route path="/" element={<Navigate to="/login" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/readings" element={<Readings />} />
         <Route path="/reports/:type?" element={<Reports />} />
       </Route>
