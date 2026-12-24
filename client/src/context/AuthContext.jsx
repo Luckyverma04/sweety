@@ -47,6 +47,23 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('pageshow', reloadIfRestored);
   }, []);
 
+  // A tab can stay open past midnight, or someone else can log in from another tab. Only the server
+  // knows, so ask it again when the person comes back to this one.
+  useEffect(() => {
+    async function refreshProfile() {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const fresh = await api('/api/auth/me');
+        // Someone who logged out while this was on its way must stay logged out.
+        setProfile((current) => (current.user ? fresh : current));
+      } catch {
+        // Nobody asked for this, so it stays silent. The next thing the person does shows the error.
+      }
+    }
+    document.addEventListener('visibilitychange', refreshProfile);
+    return () => document.removeEventListener('visibilitychange', refreshProfile);
+  }, []);
+
   async function logIn(details) {
     await api('/api/auth/login', { method: 'POST', body: details });
     setProfile(await api('/api/auth/me'));
