@@ -2,10 +2,18 @@ import request from 'supertest';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { app } from '../src/app.js';
 import { pool } from '../src/db.js';
+import { addReading, updateReading } from '../src/services/readings.js';
+import { SLOTS } from '../src/utils/slots.js';
 import { logInAs } from './helpers.js';
 
 const TODAY = '2026-10-15';
+// The tables are emptied and count from 1 again before every test.
+const ASHA_ID = 1;
 const LUNCH = { date: TODAY, slot: 'after_lunch', value: 130 };
+const FULL_DAY = { error: { field: 'date', message: 'You can add only 4 readings per day.' } };
+const LUNCH_IS_USED = {
+  error: { field: 'slot', message: 'You already have an After lunch reading for this date.' },
+};
 const NOT_FOUND = { error: { field: null, message: 'This reading does not exist.' } };
 
 let asha;
@@ -18,12 +26,21 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 async function add(reading, user = asha) {
   const response = await user.post('/api/readings').send(reading);
   expect(response.status).toBe(201);
   return response.body.reading;
+}
+
+async function fillDay(date) {
+  const readings = [];
+  for (const slot of SLOTS) {
+    readings.push(await add({ date, slot, value: 100 }));
+  }
+  return readings;
 }
 
 async function list(query = '', user = asha) {
@@ -132,4 +149,143 @@ test.each([
   const response = await request(app)[method](`/api/readings${path}`);
 
   expect(response.status).toBe(401);
+});
+
+test.each([
+  ['morning_fasting', 'You already have a Morning (fasting) reading for this date.'],
+  ['after_breakfast', 'You already have an After breakfast reading for this date.'],
+  ['after_lunch', 'You already have an After lunch reading for this date.'],
+  ['after_dinner', 'You already have an After dinner reading for this date.'],
+])('refuses a second %s reading on the same day', async (slot, message) => {
+  await add({ ...LUNCH, slot });
+
+  const response = await asha.post('/api/readings').send({ ...LUNCH, slot });
+
+  expect(response.status).toBe(409);
+  expect(response.body).toEqual({ error: { field: 'slot', message } });
+});
+
+test('refuses a 5th reading on the same day', async () => {
+  await fillDay(TODAY);
+
+  const response = await asha.post('/api/readings').send(LUNCH);
+
+  expect(response.status).toBe(409);
+  expect(response.body).toEqual(FULL_DAY);
+});
+
+test("another user's readings do not fill the day", async () => {
+  const ravi = await logInAs('ravi');
+  await fillDay(TODAY);
+
+  await add(LUNCH, ravi);
+});
+
+test('edits a reading on a full day without changing its slot', async () => {
+  const [morning] = await fillDay(TODAY);
+  const changes = { date: TODAY, slot: morning.slot, value: 99 };
+
+  const response = await asha.put(`/api/readings/${morning.id}`).send(changes);
+
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual({ reading: { id: morning.id, ...changes } });
+});
+
+test('refuses an edit to a slot that is already used', async () => {
+  const [morning] = await fillDay(TODAY);
+
+  const response = await asha.put(`/api/readings/${morning.id}`).send(LUNCH);
+
+  expect(response.status).toBe(409);
+  expect(response.body).toEqual(LUNCH_IS_USED);
+});
+
+test('refuses to move a reading to a full day', async () => {
+  await fillDay('2026-10-14');
+  const lunch = await add(LUNCH);
+
+  const response = await asha
+    .put(`/api/readings/${lunch.id}`)
+    .send({ ...LUNCH, date: '2026-10-14' });
+
+  expect(response.status).toBe(409);
+  expect(response.body).toEqual(FULL_DAY);
+  expect(await list(`?date=${TODAY}`)).toEqual([lunch]);
+});
+
+test('two requests at the same moment save one reading', async () => {
+  const requests = [1, 2].map(() => asha.post('/api/readings').send(LUNCH));
+  const responses = await Promise.all(requests);
+
+  expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
+  expect(await list()).toHaveLength(1);
+});
+
+test('gives the duplicate message when the database finds the duplicate', async () => {
+  await add(LUNCH);
+  const dinner = await add({ ...LUNCH, slot: 'after_dinner' });
+  const error = { status: 409, ...LUNCH_IS_USED.error };
+
+  // The day looks empty, as it does when two requests check it at the same moment.
+  const query = vi.spyOn(pool, 'query');
+  query.mockResolvedValueOnce({ rows: [] });
+  await expect(addReading(ASHA_ID, LUNCH)).rejects.toMatchObject(error);
+  query.mockResolvedValueOnce({ rows: [] });
+  await expect(updateReading(ASHA_ID, dinner.id, LUNCH)).rejects.toMatchObject(error);
+});
+
+test('the update itself also checks the user', async () => {
+  const { id } = await add(LUNCH);
+
+  await expect(updateReading(ASHA_ID + 1, id, LUNCH)).rejects.toMatchObject({ status: 404 });
+});
+
+test('an empty body gives 400 for add and edit', async () => {
+  const { id } = await add(LUNCH);
+  const error = { field: 'value', message: 'Please enter a glucose value.' };
+
+  for (const response of [
+    await asha.post('/api/readings'),
+    await asha.post('/api/readings').send({}),
+    await asha.put(`/api/readings/${id}`).send({}),
+  ]) {
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error });
+  }
+});
+
+test.each([
+  ['95.0', 201],
+  ['95.5', 400],
+  ['"120"', 400],
+  ['1e999', 400],
+  ['NaN', 400],
+])('the JSON value %s gives %i', async (value, status) => {
+  const response = await asha
+    .post('/api/readings')
+    .set('Content-Type', 'application/json')
+    .send(`{"date":"${TODAY}","slot":"after_lunch","value":${value}}`);
+
+  expect(response.status).toBe(status);
+});
+
+test('refuses tomorrow in APP_TIMEZONE', async () => {
+  const response = await asha.post('/api/readings').send({ ...LUNCH, date: '2026-10-16' });
+
+  expect(response.status).toBe(400);
+  expect(response.body).toEqual({
+    error: { field: 'date', message: 'Date cannot be in the future.' },
+  });
+});
+
+test.each([
+  ['date=', 'Please enter a valid date.'],
+  ['date=2026-02-30', 'Please enter a valid date.'],
+  ['date=2026-10-14&date=2026-10-15', 'Please enter a valid date.'],
+  ['date=2026-10-16', 'Date cannot be in the future.'],
+])('refuses the list for ?%s', async (query, message) => {
+  const response = await asha.get(`/api/readings?${query}`);
+
+  expect(response.status).toBe(400);
+  expect(response.body).toEqual({ error: { field: 'date', message } });
 });
