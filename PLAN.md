@@ -20,6 +20,7 @@ Status is one of: Not started, In progress, Done.
 | 9 | Bonus: chart and Docker | Both work, and required parts still pass every test | Done |
 | 10 | Submit | Reply sent to Kenpath | Not started |
 | Final polish | Security fixes, new design, client and browser tests, CI workflow | All tests, lint, build, audit and the clean-install test pass | Done |
+| Second part | Email codes and password reset (built), then performance measurements and preparation for hosting (not yet) | All three are built, tested and documented | In progress |
 
 ## The brief from Kenpath
 
@@ -57,7 +58,7 @@ The README has the main ones under Notes.
 
 | Topic | Decision | Why |
 | --- | --- | --- |
-| Database access | Plain SQL through `pg` | Three small tables, so an ORM is not needed |
+| Database access | Plain SQL through `pg` | Five small tables, so an ORM is not needed |
 | Login session | JWT in an httpOnly cookie | Page scripts cannot read the token |
 | Length of a login | The JWT and cookie last 7 days | No need to log in every day |
 | After registering | Go to the Login page with a success message | The brief says register, then log in |
@@ -89,7 +90,17 @@ The README has the main ones under Notes.
 | CSV | Made in the browser from the readings of the report | Every request to the API goes through `api.js`, which a link to a file would not |
 | Report type and date | Kept in the address, as in `/reports/monthly?date=2026-10-15` | A refresh and Back keep the report |
 | Link in an empty report | Goes to the last day of the period, so for Monthly the last day of that month | A reading on the selected date would not count in the Monthly report |
-| Email already used | Register says so | The user needs to know why sign up failed, although it shows that the email has an account |
+| Email already used | Without email codes, Register says so. With them, the page is the same for every address, and the owner gets an email | Without emails, the user needs to know why sign up failed, although it shows that the email has an account |
+| Email codes | Off by default. `EMAIL_VERIFICATION=true` turns them on, and in production one of the two must be written out | The app of the brief runs without a Brevo account, and nobody turns the codes off by forgetting them |
+| Accounts that wait for a code | In their own table, `registrations`. They move to `users` after the right code | `users` has only finished accounts, so older accounts and the demo user need no change |
+| Finishing an account | Needs the code and the password together | A stranger could register the address again just before, and the code would accept the stranger's password |
+| A code | 6 random digits for 5 minutes, 5 attempts, used once. The database has only an HMAC of it | There are only a million codes, so a plain hash could be turned back at once |
+| Counting attempts | One `UPDATE` counts, compares and empties the code | Requests at the same moment cannot get extra attempts or use a code twice |
+| Emails to one address | One a minute, and after 5 in a row one an hour, for each purpose | Nobody can fill the inbox of someone else |
+| Email cannot be sent | A new account gets an error and can try again at once. For a forgotten password it is only in the server's log | Only an address with an account gets a reset email, so an error would tell who has one |
+| New password by email | Ends all logins, with a number in `users` that is also in the token. Then log in again | Someone who knew the old password must be out. A number needs no clock |
+| Words in an email | Never what Sweety is for, and nothing that a person typed | Others can see an inbox, and anyone can register an address with an advertisement as the name |
+| Brevo key | Refused at start if it has a space, a line break or another such character | `fetch` quotes such a value in its error message, which goes to the log |
 | Month chart | In the Month-to-date and Monthly reports, one small line chart for each slot, all on the same scale | After breakfast, lunch and dinner lie close together, so 4 lines in one chart would cover each other |
 | A day without a reading | A gap in the line, never 0 | Nobody measured 0 |
 | No answer from the server | After 10 seconds there is a message. Nothing is sent again by itself | The save may have arrived. Trying again by hand is safe, because the same slot cannot be filled twice |
@@ -147,11 +158,12 @@ sweety/
     src/db.js             pg pool
     src/middleware/       requireAuth.js, rateLimit.js, refuseOtherSites.js, errorHandler.js
     src/routes/           auth.js, readings.js, reports.js
-    src/services/         SQL and business rules: users.js, logins.js, readings.js,
-                          reports.js
+    src/services/         SQL and business rules: users.js, logins.js, registrations.js,
+                          emailCodes.js, passwordReset.js, readings.js, reports.js
+    src/emails/           sendEmail.js (Brevo), messages.js (the texts), buildEmail.js (the look)
     src/utils/            dates.js, httpError.js, loginCookie.js,
                           validateUser.js, validateReading.js, slots.js
-    tests/
+    tests/                fakeBrevo.js and startWithFakeBrevo.js stand in for Brevo
   client/
     vite.config.js        proxies /api to the server, and sets up the client tests
     THIRD_PARTY.md        sources and licences of borrowed designs and the font
@@ -166,8 +178,9 @@ sweety/
     src/chartData.js      the days and axis numbers of a chart
     src/downloadCsv.js    saves a report as a CSV file
     src/context/          AuthContext.jsx, useAuth.js
-    src/hooks/            useApi.js, useSelectedDate.js, useOnScreen.js
-    src/pages/            Login, Register, Dashboard, Readings, Reports, NotFound
+    src/hooks/            useApi.js, useSelectedDate.js, useOnScreen.js, useCodePage.js
+    src/pages/            Login, Register, VerifyEmail, ForgotPassword, ResetPassword,
+                          Dashboard, Readings, Reports, NotFound
     src/components/       the frame:  Layout, ProtectedRoute, AuthLayout, PageHeader,
                                       Panel, Menu, ThemeMenu, UserMenu, Toast
                           a day:      DayReadings, SlotCard, ReadingDialog, DeleteDialog,
@@ -175,11 +188,12 @@ sweety/
                           a report:   ReportDetails, SlotCharts, TrendChart, ChartTip,
                                       ChartMissing, Logbook
                           drawings:   DayArc, DayArt, dayCurve, SlotNode, Logo
-                          fields:     FormField, PasswordField, Modal, ErrorMessage,
-                                      LoadError, buttonClass
+                          fields:     FormField, PasswordField, CodeField, ResendCode, TextLink,
+                                      Modal, ErrorMessage, LoadError, buttonClass
   e2e/
     playwright.config.js  starts the API on the test database and a build of the client
-    tests/                browser tests
+    tests/                browser tests with emails off
+    email-tests/          browser tests with emails on (playwright.email.config.js)
 ```
 
 ## Database
@@ -192,6 +206,8 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_version INTEGER NOT NULL DEFAULT 0;
 
 CREATE TABLE IF NOT EXISTS readings (
   id           SERIAL PRIMARY KEY,
@@ -209,17 +225,41 @@ CREATE TABLE IF NOT EXISTS cancelled_logins (
   login_id   UUID PRIMARY KEY,
   expires_at TIMESTAMPTZ NOT NULL
 );
+
+-- The newest code for each address and purpose. code_hash is empty once the code was used. A row can
+-- belong to an address that has no account, so the answers for both kinds of address are the same.
+CREATE TABLE IF NOT EXISTS email_codes (
+  email         VARCHAR(255) NOT NULL,
+  purpose       VARCHAR(20) NOT NULL CHECK (purpose IN ('register', 'reset_password')),
+  code_hash     TEXT,
+  expires_at    TIMESTAMPTZ NOT NULL,
+  attempts      INTEGER NOT NULL DEFAULT 0,
+  emails_sent   INTEGER NOT NULL DEFAULT 1,
+  next_email_at TIMESTAMPTZ NOT NULL,
+  PRIMARY KEY (email, purpose)
+);
+
+-- People who still have to enter the code from the email. With it, they become a user.
+CREATE TABLE IF NOT EXISTS registrations (
+  email         VARCHAR(255) PRIMARY KEY,
+  name          VARCHAR(100) NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 ```
 
-Save emails in lowercase, so the same address cannot register twice.
+`db:setup` can run again on a database with data: it only adds what is missing. Save emails in lowercase, so the same address cannot register twice.
 
 ## API
 
 | Method and path | Purpose | Success | Main errors |
 | --- | --- | --- | --- |
 | GET /api/health | Check that the server is running | 200 | None |
-| POST /api/auth/register | Create account | 201 | 400, 409, 429 |
-| POST /api/auth/login | Log in | 200 | 400, 401, 429 |
+| POST /api/auth/register | Create account. With email codes: send a code | 201, with codes 202 | 400, 409, 429, 502 |
+| POST /api/auth/login | Log in. For an account that waits for its code: send a new one | 200, or 202 | 400, 401, 429, 502 |
+| POST /api/auth/verify-email | Finish an account with `email`, `password` and `code`, and log in | 201 | 400, 401, 429 |
+| POST /api/auth/forgot-password | Send a code to `email`, if it has an account | 202 | 400, 429, 503 |
+| POST /api/auth/reset-password | Change the password with `email`, `code` and `password` | 204 | 400, 429 |
 | POST /api/auth/logout | Cancel the login and clear the cookie | 204 | None |
 | GET /api/auth/me | Current user and today's date | 200 | 401 |
 | GET /api/readings?date=2026-10-15 | List own readings, date optional | 200 | 400, 401 |
@@ -232,6 +272,15 @@ Save emails in lowercase, so the same address cannot register twice.
 | GET /api/reports/monthly?date= | Whole previous month | 200 | 400, 401 |
 
 Every address that needs a login also answers 409 when the page shows another account. Every POST, PUT and DELETE answers 403 to another website.
+
+With email codes, a 202 has `{ "resendInSeconds": 60 }`: the time until the next code can be sent. The new messages:
+
+| Case | Status | Field | Message |
+| --- | --- | --- | --- |
+| Code is missing or is not 6 digits | 400 | `code` | Please enter the 6 digits from the email. |
+| Code is wrong, used, too old or tried too often | 400 | `code` | This code is wrong or has expired. Check it, or send a new one. |
+| Email for a new account cannot be sent | 502 | `null` | The email could not be sent. Please try again in a few minutes. |
+| Forgotten password with emails off | 503 | `null` | This server does not send emails, so it cannot reset a password. |
 
 Each report answers with this shape:
 

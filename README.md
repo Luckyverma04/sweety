@@ -7,6 +7,7 @@ Sweety is a blood glucose diary for people with diabetes. You record up to 4 rea
 ## What you can do
 
 - Register, log in and log out.
+- With emails turned on: confirm a new account with a 6-digit code, and reset a forgotten password. See [Email codes](#email-codes-optional).
 - Add, view, edit and delete readings in 4 slots: Morning (fasting), After breakfast, After lunch and After dinner.
 - See on the Dashboard which of today's readings are missing, the last 14 days and the recent readings.
 - Pick a day in a month calendar that shows how full each day is.
@@ -58,7 +59,7 @@ flowchart TB
 - Node.js 22.12 or newer (22, 24 or 26), with npm
 - PostgreSQL, installed and running, or Docker with Docker Compose
 
-Tested on Linux with Node.js 22.24, PostgreSQL 16 and Chromium.
+Tested on Linux with Node.js 22.24, PostgreSQL 16 and 18, and Chromium.
 
 ## Quick start
 
@@ -171,6 +172,36 @@ The demo user has readings for all of last month and for this month up to today.
 
 To get fresh demo data, run `npm run db:seed` in `server` again and log in again. It replaces only the demo user.
 
+### Email codes (optional)
+
+Without this step, the app works as the brief says: register, then log in. No email is sent.
+
+**Try it without a Brevo account.** In `server`, in place of `npm run dev`:
+
+```bash
+npm run dev:fake-email
+```
+
+No email leaves your computer. Register in the app, then open http://localhost:4025 to see the newest email with its code. For an address that starts with `down-`, the server acts as if Brevo could not be reached. The demo user logs in without a code.
+
+**Send real emails** with [Brevo](https://www.brevo.com). Sending through a real Brevo account was not tried yet.
+
+1. Create an account. In its settings, add the address that sends the emails, and verify it.
+2. Create an API key (not an SMTP key). Brevo shows it only once.
+3. In `server/.env`, set `EMAIL_VERIFICATION=true`, `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` and `BREVO_SENDER_NAME`. Never put the key anywhere else.
+4. Run `npm run db:setup`, then `npm run dev`, and register with an address whose inbox you can open.
+
+If the app says "The email could not be sent", the reason is in the terminal of the server:
+
+| In the terminal | What to do |
+| --- | --- |
+| `Brevo answered 401 ...` | The key is wrong, or Brevo blocks the internet address of your server. Look at the security settings of your Brevo account |
+| `Brevo answered 400 ...` | Check that the sender is verified, and the 3 values |
+| `Brevo answered 429 ...` | Too many requests. Wait a few minutes |
+| `aborted due to timeout` or `fetch failed` | Brevo cannot be reached. Try again later |
+
+For a forgotten password, the page never shows such an error, because it would tell a stranger who has an account. Look at the terminal.
+
 ### If a step fails
 
 | Message | What to do |
@@ -178,7 +209,7 @@ To get fresh demo data, run `npm run db:seed` in `server` again and log in again
 | `ECONNREFUSED` | PostgreSQL is not running, or it uses another port. Start it (with Docker, repeat the command in step 2), or correct the port in `server/.env` |
 | `password authentication failed for user "sweety"` | The password in `server/.env` is not the one from step 2, step 2 was skipped, or another PostgreSQL answers on this port |
 | `database "sweety" does not exist` | Do step 2 again |
-| `relation "users" does not exist`, or `"cancelled_logins"` | Run `npm run db:setup`. Do this after every update of the code too. It keeps your data |
+| `relation "users" does not exist` or another table, or `column "password_version" does not exist` | Run `npm run db:setup`. Do this after every update of the code too. It keeps your data |
 | `Too many attempts` in the browser | Wait 15 minutes, or start the server again |
 | `Missing environment variables` | Copy `.env.example` to `.env` and fill it in, as in step 3 |
 | `EADDRINUSE` | Something else uses port 4000. Change `PORT` in `server/.env` and the address in `client/vite.config.js`, then start both again |
@@ -199,10 +230,17 @@ The server reads them from `server/.env`. The client has none.
 | `TEST_DATABASE_URL` | none, required for the tests | A database with another name. The tests empty it |
 | `JWT_SECRET` | none, required | Signs the logins. A long random text, at least 32 characters in production |
 | `APP_TIMEZONE` | `Asia/Kolkata` | Decides which date is today |
-| `LOGIN_LIMIT` | `10` | Failed logins from one internet address in 15 minutes |
-| `REGISTER_LIMIT` | `20` | Registrations from one internet address in 15 minutes |
+| `LOGIN_LIMIT` | `10` | Failed logins and wrong codes from one internet address in 15 minutes |
+| `REGISTER_LIMIT` | `20` | Registrations and forgotten passwords from one internet address in 15 minutes |
 | `TRUST_PROXY` | `0` | How many proxies stand in front of the server |
 | `ALLOW_DEMO_SEED` | `false` | `true` lets `db:seed` add the demo user in production or on another computer |
+| `EMAIL_VERIFICATION` | `false`, required in production | `true` asks a new account for a code from an email, and allows a password reset |
+| `BREVO_API_KEY` | none, required with emails | The API key of your Brevo account. A secret |
+| `BREVO_SENDER_EMAIL` | none, required with emails | The verified address that sends the emails |
+| `BREVO_SENDER_NAME` | none, required with emails | The name beside that address |
+| `OTP_EXPIRY_MINUTES` | `5` | How long a code works |
+| `OTP_RESEND_COOLDOWN_SECONDS` | `60` | The time until the next code can be sent |
+| `OTP_MAX_ATTEMPTS` | `5` | How many times one code can be tried |
 
 ## Tests
 
@@ -212,7 +250,7 @@ The server and browser tests both use only the database in `TEST_DATABASE_URL`, 
 
 ### Server tests
 
-In `server`, the API, the rules, the dates and the demo data:
+In `server`, the API, the rules, the dates, the emails and the demo data. No test sends an email or needs a Brevo key:
 
 ```bash
 npm test
@@ -239,6 +277,15 @@ npx playwright install chromium
 npm test
 ```
 
+`npm test` runs the tests twice: first with emails off, then the tests in `email-tests` with emails on, where a fake email server takes the place of Brevo. Only the first run, or only the second:
+
+```bash
+npx playwright test
+npx playwright test -c playwright.email.config.js
+```
+
+If port 4000, 5173 or 4025 is in use, choose other ones with `E2E_API_PORT`, `E2E_WEB_PORT` and `E2E_INBOX_PORT`, for example `E2E_API_PORT=4600 E2E_WEB_PORT=5600 npm test`.
+
 On Linux, `npx playwright install --with-deps chromium` also installs the system libraries that the browser needs. The tests use Chromium only, and leave their test users in the test database.
 
 GitHub Actions runs all three kinds of tests, lint and build for pull requests and for `main`: see [.github/workflows/ci.yml](.github/workflows/ci.yml).
@@ -250,6 +297,9 @@ GitHub Actions runs all three kinds of tests, lint and build for pull requests a
 | `GET /api/health` | Check that the server is running |
 | `POST /api/auth/register` | Create an account from `name`, `email` and `password` |
 | `POST /api/auth/login` | Log in with `email` and `password` |
+| `POST /api/auth/verify-email` | Finish a new account with `email`, `password` and `code` |
+| `POST /api/auth/forgot-password` | Send a code to `email`, if it has an account |
+| `POST /api/auth/reset-password` | Set a new `password` with `email` and `code` |
 | `POST /api/auth/logout` | Log out |
 | `GET /api/auth/me` | The logged-in user and today's date |
 | `GET /api/readings?date=2026-10-15` | List your readings. The date is optional |
@@ -263,6 +313,8 @@ GitHub Actions runs all three kinds of tests, lint and build for pull requests a
 
 `/me`, the readings and the reports need a login. The slots are `morning_fasting`, `after_breakfast`, `after_lunch` and `after_dinner`.
 
+With email codes, `register` answers 202 with `resendInSeconds` in place of the user, and so does `login` for an account that still waits for its code.
+
 A report has `from`, `to`, `highest`, `lowest`, `average`, `count` and `readings`. Without readings, `highest`, `lowest` and `average` are `null`.
 
 Every error has the same shape. `field` is `null` when no field is to blame.
@@ -271,7 +323,7 @@ Every error has the same shape. `field` is `null` when no field is to blame.
 { "error": { "field": "value", "message": "Value must be between 40 and 600 mg/dl." } }
 ```
 
-The statuses are 400, 401, 403, 404, 409, 413, 415, 429 and 500.
+The statuses are 400, 401, 403, 404, 409, 413, 415, 429, 500, 502 and 503.
 
 ## Security
 
@@ -279,10 +331,14 @@ The statuses are 400, 401, 403, 404, 409, 413, 415, 429 and 500.
 - **The login** is a JWT in an httpOnly, `SameSite=Lax` cookie that lasts 7 days. A log out cancels it on the server too, so a copy of the cookie stops working.
 - **Your data only.** Every readings and reports query filters by the logged-in user. Another user's reading gives 404, the same as one that does not exist.
 - **Every request names the account on the page.** All tabs of a browser share one login. If another tab logged in as someone else, the server refuses the request and the page loads again, so nothing is saved for the wrong person.
-- **Guessing is limited.** After 10 failed logins or 20 registrations from one internet address, the server refuses more for 15 minutes.
+- **Guessing is limited.** After 10 failed logins or 20 registrations from one internet address, the server refuses more for 15 minutes. A wrong email takes as long as a wrong password.
+- **Email codes** come from `crypto.randomInt`. The database holds only a keyed hash (HMAC) of each. A code works for 5 minutes, once, and for 5 attempts, and a new one replaces it. One SQL statement counts and compares, so many requests at the same moment gain nothing.
+- **An email that fails lets nobody in.**
+- **A new password** ends every login on every device.
+- **Emails** never say what Sweety is for, and hold no reading, no name, no link and no picture.
 - **Other websites cannot change anything.** The server refuses such requests. It sends security headers with Helmet, and tells the browser not to keep any answer.
 - **SQL** always uses parameters. The database also checks the value range, the slot names and one reading per slot.
-- **No other site.** The running app loads its fonts and icons from itself and sends nothing elsewhere.
+- **No other site.** The running app loads its fonts and icons from itself. It sends nothing elsewhere, except the emails to Brevo if you turn them on. Brevo then sees the addresses and the codes.
 
 Its limits:
 
@@ -290,7 +346,8 @@ Its limits:
 - Behind a proxy or a hosting service, `TRUST_PROXY` must be the number of proxies. With a wrong number, all visitors share one limit, or can escape it.
 - In production the server refuses a short or example `JWT_SECRET`. It cannot tell if a long one is easy to guess.
 - The demo password is public. `db:seed` cannot recognise a real database behind a tunnel on `localhost`.
-- Registration says when an email is already used, so it shows who has an account.
+- Without email codes, registration says when an email is already used, so it shows who has an account. With them, the pages and answers are the same for every address.
+- With email codes, a stranger who knows an address can use up its 5 emails or 5 attempts, so its owner waits up to an hour for a new code. A stranger who registers the address while its owner waits for the code makes that code useless for the owner, who then registers again. The stranger gets nothing either way.
 - The security headers cover the API's answers. A host that serves the client's files must set its own.
 
 ## Notes
@@ -299,7 +356,8 @@ Its limits:
 
 The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#decisions-and-assumptions) has the full list.
 
-- After you register, you go to the Login page. You are not logged in automatically.
+- After you register, you go to the Login page. You are not logged in automatically. With email codes, the right code logs you in.
+- Email codes are off by default, so that the app runs without an account at another company. Accounts made before, or while they were off, never need a code.
 - Readings are whole numbers, so 95.5 is refused.
 - On a day with 4 readings, a new one gets "You can add only 4 readings per day." This check comes before the check for a used slot. Otherwise nobody would ever see it, because there are only 4 slots.
 - A report needs a date, and the date cannot be in the future.
@@ -316,7 +374,9 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 
 - It is made to run on your own computer. It was not deployed.
 - One browser holds one login. A log in or log out in one window reloads the others, and an open form there is lost.
-- `db:setup` creates missing tables. It never changes a table that already exists.
+- `db:setup` adds missing tables and one missing column, and keeps all data. It is no full migration tool.
+- The demo user has no real inbox, so its password cannot be reset by email.
+- Brevo's free plan has a daily limit of emails. Later ones can arrive after their code has expired.
 - If one user sends several edits at the same instant, one can fail with "Something went wrong. Please try again." Nothing wrong is saved.
 - After 10 seconds without an answer, the client shows a message. A save may have arrived all the same. You can try again: the same slot cannot be filled twice.
 - A log out needs the database. When it is down, you stay logged in and see the error.
@@ -333,7 +393,8 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 | Dialogs and menus | Radix UI | The focus, Escape, arrow keys and screen reader roles are easy to get wrong by hand |
 | Charts, icons, font | Recharts, Lucide, Atkinson Hyperlegible Next | The font was made for people with low vision. It is bundled with the app |
 | Server | Node.js, Express, bcrypt, jsonwebtoken, cookie-parser, dotenv, Helmet, express-rate-limit | A small API with well known parts |
-| Database | PostgreSQL with `pg` and plain SQL, no ORM | Three small tables and short queries |
+| Database | PostgreSQL with `pg` and plain SQL, no ORM | Five small tables and short queries |
+| Emails | Brevo, with Node's own `fetch` | One request, so no package is needed |
 | Tests | Vitest, Supertest, Testing Library, jsdom, Playwright, axe | Server, client and whole app in a real browser |
 
 The code is JavaScript with ES modules.
@@ -345,6 +406,7 @@ server/tests           API, rules, dates and demo data
 client/src             pages, components, hooks and the logged-in user
 client/tests           parts of the client, with a faked network
 e2e/tests              the whole app in a browser
+e2e/email-tests        the same, with emails on
 ```
 
 [PLAN.md](PLAN.md) has the build plan. [CLAUDE.md](CLAUDE.md) has the project rules and every error message.
