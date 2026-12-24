@@ -10,16 +10,22 @@ export function AuthProvider({ children }) {
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
+    // React runs this twice in development. A late first answer must not undo a later log out.
+    let isCurrent = true;
     async function loadProfile() {
       try {
-        setProfile(await api('/api/auth/me'));
+        const loaded = await api('/api/auth/me');
+        if (isCurrent) setProfile(loaded);
       } catch (error) {
         // 401 only means that nobody is logged in.
-        if (error.status !== 401) setLoadError(error.message);
+        if (isCurrent && error.status !== 401) setLoadError(error.message);
       }
-      setIsLoading(false);
+      if (isCurrent) setIsLoading(false);
     }
     loadProfile();
+    return () => {
+      isCurrent = false;
+    };
   }, []);
 
   // A login can expire while the app is open. The next request then gets a 401.
