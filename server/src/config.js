@@ -36,6 +36,15 @@ if (
   );
 }
 
+// The text in .env.example. The repo is public, so anyone could forge a login with it.
+const EXAMPLE_JWT_SECRET = 'replace_with_a_long_random_text';
+
+if (process.env.NODE_ENV === 'production' && process.env.JWT_SECRET === EXAMPLE_JWT_SECRET) {
+  throw new Error(
+    'JWT_SECRET is still the example from server/.env.example. Set your own long random text.'
+  );
+}
+
 export const config = {
   isProduction: process.env.NODE_ENV === 'production',
   port: Number(process.env.PORT || 4000),

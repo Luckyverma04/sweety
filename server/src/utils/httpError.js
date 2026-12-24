@@ -6,3 +6,7 @@ export class HttpError extends Error {
     this.field = field;
   }
 }
+
+export function check(isValid, field, message) {
+  if (!isValid) throw new HttpError(400, message, field);
+}

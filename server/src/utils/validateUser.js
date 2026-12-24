@@ -1,10 +1,6 @@
-import { HttpError } from './httpError.js';
+import { check } from './httpError.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function check(isValid, field, message) {
-  if (!isValid) throw new HttpError(400, message, field);
-}
 
 // Anything that is not text counts as missing. PostgreSQL refuses text with a \0 in it.
 function cleanText(value) {

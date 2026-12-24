@@ -11,7 +11,7 @@ Status is one of: Not started, In progress, Done.
 | 0 | Repo, folders, tools | Server and client both start | Done |
 | 1 | Database and seed data | Demo user and readings are in PostgreSQL | Done |
 | 2 | Sign up and login API | Only a logged-in user gets their profile | Done |
-| 3 | Readings API | All validation rules return the right message | Not started |
+| 3 | Readings API | All validation rules return the right message | Done |
 | 4 | Reports API | All 3 date ranges are correct | Not started |
 | 5 | React setup, sign up and login pages | Login works and survives a refresh | Not started |
 | 6 | Readings screen | Add, view, edit and delete work in the browser | Not started |
@@ -66,6 +66,9 @@ Copy these into the README under Notes.
 | Decimals such as 95.5 | Rejected with the 40 to 600 message | The brief says whole numbers only |
 | Report date | Required, and cannot be in the future | Same rule as readings |
 | Another user's reading | Return 404 | Does not reveal that the reading exists |
+| Listing one date | A future `?date=` is rejected | Every date in the API follows one rule |
+| Editing a missing reading | 404 comes before the validation errors | No change to the form can fix a missing reading |
+| Years before 1000 | Rejected as not a real date | PostgreSQL has no year 0, and a date picker sends `0202` while 2026 is typed |
 | Password | At least 8 characters and at most 72 bytes | bcrypt ignores anything after 72 bytes |
 | Logout | Clears the cookie in the browser; a copied token works until it expires | No list of cancelled tokens is needed for an app this size |
 | Email already used | Register says so | The user needs to know why sign up failed, although it shows that the email has an account |
@@ -93,9 +96,9 @@ sweety/
     src/db.js             pg pool
     src/middleware/       requireAuth.js, errorHandler.js
     src/routes/           auth.js, readings.js, reports.js
-    src/services/         SQL and business rules: users.js
+    src/services/         SQL and business rules: users.js, readings.js
     src/utils/            dates.js, httpError.js, loginCookie.js,
-                          validateUser.js, validateReading.js
+                          validateUser.js, validateReading.js, slots.js
     tests/
   client/
     vite.config.js        proxies /api to the server
@@ -217,14 +220,14 @@ Run the checks in this order and stop at the first failure:
 
 Tasks:
 
-- [ ] Put checks 1 to 5 in `validateReading.js`, a plain function that takes `today` as an argument
-- [ ] Put checks 6 and 7 in the readings service
-- [ ] When editing, leave the reading itself out of checks 6 and 7
-- [ ] Catch PostgreSQL error `23505` and return the duplicate message, in case two requests arrive together
-- [ ] Add `user_id = $n` to every query, including edit and delete
-- [ ] Return 404 when the id in the URL is not a number, such as `/api/readings/abc`
-- [ ] Unit tests: `null`, `undefined` and an empty string as a missing value, 0 with the 40 to 600 message, 39, 40, 600, 601, 95.5, a future date and an impossible date such as 2026-02-30
-- [ ] API tests: duplicate slot, 5th reading, editing without changing the slot, moving a reading to a full day, another user's reading giving 404, an id that is not a number giving 404, and an empty body giving 400
+- [x] Put checks 1 to 5 in `validateReading.js`, a plain function that takes `today` as an argument
+- [x] Put checks 6 and 7 in the readings service
+- [x] When editing, leave the reading itself out of checks 6 and 7
+- [x] Catch PostgreSQL error `23505` and return the duplicate message, in case two requests arrive together
+- [x] Add `user_id = $n` to every query, including edit and delete
+- [x] Return 404 when the id in the URL is not a number, such as `/api/readings/abc`
+- [x] Unit tests: `null`, `undefined` and an empty string as a missing value, 0 with the 40 to 600 message, 39, 40, 600, 601, 95.5, a future date and an impossible date such as 2026-02-30
+- [x] API tests: duplicate slot, 5th reading, editing without changing the slot, moving a reading to a full day, another user's reading giving 404, an id that is not a number giving 404, and an empty body giving 400
 
 **Check:** every rule returns its exact message.
 

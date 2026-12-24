@@ -3,6 +3,9 @@ import { config } from './config.js';
 
 const DATE_TYPE = 1082;
 
+// The error code when a row breaks a UNIQUE rule.
+export const UNIQUE_VIOLATION = '23505';
+
 // Keep DATE as 'YYYY-MM-DD' text. A JavaScript Date could move it to another day.
 types.setTypeParser(DATE_TYPE, (value) => value);
 
