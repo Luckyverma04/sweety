@@ -200,7 +200,7 @@ The server reads them from `server/.env`. The client has none.
 | `JWT_SECRET` | none, required | Signs the logins. A long random text, at least 32 characters in production |
 | `APP_TIMEZONE` | `Asia/Kolkata` | Decides which date is today |
 | `LOGIN_LIMIT` | `10` | Failed logins from one internet address in 15 minutes |
-| `REGISTER_LIMIT` | `20` | Registrations from one internet address in 15 minutes |
+| `REGISTER_LIMIT` | `20` | Tries to register from one internet address in 15 minutes, also refused ones |
 | `TRUST_PROXY` | `0` | How many proxies stand in front of the server |
 | `ALLOW_DEMO_SEED` | `false` | `true` lets `db:seed` add the demo user in production or on another computer |
 
@@ -279,7 +279,7 @@ The statuses are 400, 401, 403, 404, 409, 413, 415, 429 and 500.
 - **The login** is a JWT in an httpOnly, `SameSite=Lax` cookie that lasts 7 days. A log out cancels it on the server too, so a copy of the cookie stops working.
 - **Your data only.** Every readings and reports query filters by the logged-in user. Another user's reading gives 404, the same as one that does not exist.
 - **Every request names the account on the page.** All tabs of a browser share one login. If another tab logged in as someone else, the server refuses the request and the page loads again, so nothing is saved for the wrong person.
-- **Guessing is limited.** After 10 failed logins or 20 registrations from one internet address, the server refuses more for 15 minutes.
+- **Guessing is limited.** After 10 failed logins, or 20 tries to register (also refused ones), from one internet address, the server refuses more for 15 minutes.
 - **Other websites cannot change anything.** The server refuses such requests. It sends security headers with Helmet, and tells the browser not to keep any answer.
 - **SQL** always uses parameters. The database also checks the value range, the slot names and one reading per slot.
 - **No other site.** The running app loads its fonts and icons from itself and sends nothing elsewhere.

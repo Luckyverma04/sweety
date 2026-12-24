@@ -94,7 +94,7 @@ In the slot message, use the real slot name and the right article: "an After din
 - Take the user from `req.userId` only, never from the request body or URL.
 - The client sends every request through `api.js`, which names the account on the page in `X-Account-Id`. The server uses it only to refuse a request, never to choose the user.
 - Refuse a request that changes something when another website sends it. Never let an answer be cached.
-- Limit failed logins, and registrations, for each internet address. The tests set high limits in `vitest.config.js`.
+- Limit failed logins, and registration tries (also refused ones), for each internet address. The tests set high limits in `vitest.config.js`.
 - Never add the demo user to a production database or one on another computer, unless `ALLOW_DEMO_SEED=true`.
 - Every readings and reports query must filter by `user_id`.
 - Use `$1, $2` parameters in all SQL.
