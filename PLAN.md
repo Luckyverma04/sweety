@@ -9,7 +9,7 @@ Status is one of: Not started, In progress, Done.
 | Phase | What we build | Finished when | Status |
 | --- | --- | --- | --- |
 | 0 | Repo, folders, tools | Server and client both start | Done |
-| 1 | Database and seed data | Demo user and readings are in PostgreSQL | Not started |
+| 1 | Database and seed data | Demo user and readings are in PostgreSQL | Done |
 | 2 | Sign up and login API | Only a logged-in user gets their profile | Not started |
 | 3 | Readings API | All validation rules return the right message | Not started |
 | 4 | Reports API | All 3 date ranges are correct | Not started |
@@ -79,8 +79,11 @@ sweety/
   docs/screenshots/
   server/
     .env.example
+    vitest.config.js
     db/schema.sql
+    db/createTables.js
     db/setup.js
+    db/seedDemoUser.js
     db/seed.js
     src/app.js            Express app, no listen()
     src/server.js         starts the app
@@ -163,20 +166,21 @@ Save emails in lowercase, so the same address cannot register twice.
 
 ## Phase 1: Database and seed data
 
-- [ ] Create two databases: `sweety` and `sweety_test`
-- [ ] Save the two tables in `server/db/schema.sql`
-- [ ] Write `npm run db:setup`, which runs that file
-- [ ] Create the pool in `src/db.js`, with the DATE parser from `CLAUDE.md`
-- [ ] Write `npm run db:seed`: a demo user (Demo User, demo@example.com), a full previous month of readings, and this month up to today
-- [ ] Leave 2 slots empty today, so adding a reading can be shown in the recording
-- [ ] Make the seed safe to run twice by removing only the old demo user first
-- [ ] Test setup: apply the schema to `TEST_DATABASE_URL` and empty the tables between tests
-- [ ] Make the tests refuse to run if `TEST_DATABASE_URL` is missing or equals `DATABASE_URL`
-- [ ] Set `fileParallelism: false` in the Vitest config, because all test files share one database
+- [x] Create two databases: `sweety` and `sweety_test`
+- [x] Save the two tables in `server/db/schema.sql`
+- [x] Write `npm run db:setup`, which runs that file
+- [x] Create the pool in `src/db.js`, with the DATE parser from `CLAUDE.md`
+- [x] Write `getToday()` in `dates.js`, which works out today in `APP_TIMEZONE`
+- [x] Write `npm run db:seed`: a demo user (Demo User, demo@example.com), a full previous month of readings, and this month up to today
+- [x] Leave 2 slots empty today, so adding a reading can be shown in the recording
+- [x] Make the seed safe to run twice by removing only the old demo user first
+- [x] Test setup: apply the schema to `TEST_DATABASE_URL` and empty the tables between tests
+- [x] Make the tests refuse to run if `TEST_DATABASE_URL` is missing or uses the same database name as `DATABASE_URL`
+- [x] Set `fileParallelism: false` in the Vitest config, because all test files share one database
 
 **Check:** `SELECT count(*) FROM readings;` gives the same number after running the seed twice on the same day.
 
-**Commits:** `feat: add database schema`, `feat: add seed script`, `test: set up test database`
+**Commits:** `feat: add database schema`, `test: set up test database`, `feat: work out today in the app time zone`, `feat: add seed script`
 
 ## Phase 2: Sign up and login API
 
@@ -187,7 +191,6 @@ Save emails in lowercase, so the same address cannot register twice.
 - [ ] Set the JWT cookie with `httpOnly`, `sameSite: 'lax'`, and `secure` in production. The JWT and cookie last 7 days
 - [ ] Write `requireAuth`, which reads the cookie and sets `req.userId`
 - [ ] Return 401 when the logged-in user no longer exists, for example after the seed runs again
-- [ ] Write `getToday()` in `dates.js`, which works out today in `APP_TIMEZONE`
 - [ ] Add `/me` and `/logout`. `/me` returns the user and `today`
 - [ ] Add one error handler that returns the shared error shape and hides internal details
 - [ ] Return 400 for an empty or broken JSON body

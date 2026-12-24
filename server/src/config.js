@@ -1,11 +1,19 @@
 import dotenv from 'dotenv';
+import { Client } from 'pg';
 
 dotenv.config({ quiet: true });
 
 const required = ['DATABASE_URL', 'JWT_SECRET'];
 
-// Vitest sets NODE_ENV to "test", so the app itself can start without a test database.
-if (process.env.NODE_ENV === 'test') {
+const isTest = process.env.NODE_ENV === 'test';
+
+// Reads the name from the URL. It does not connect.
+function getDatabaseName(url) {
+  return new Client({ connectionString: url }).database;
+}
+
+// NODE_ENV is "test" only under Vitest, so the app itself can start without a test database.
+if (isTest) {
   required.push('TEST_DATABASE_URL');
 }
 
@@ -18,10 +26,20 @@ if (missing.length > 0) {
   );
 }
 
+if (
+  isTest &&
+  getDatabaseName(process.env.TEST_DATABASE_URL) === getDatabaseName(process.env.DATABASE_URL)
+) {
+  throw new Error(
+    'TEST_DATABASE_URL and DATABASE_URL must use different database names, ' +
+      'because the tests empty the tables.'
+  );
+}
+
 export const config = {
   isProduction: process.env.NODE_ENV === 'production',
   port: Number(process.env.PORT || 4000),
-  databaseUrl: process.env.DATABASE_URL,
+  databaseUrl: isTest ? process.env.TEST_DATABASE_URL : process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET,
   timeZone: process.env.APP_TIMEZONE || 'Asia/Kolkata',
 };
