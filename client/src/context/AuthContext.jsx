@@ -38,7 +38,10 @@ export function AuthProvider({ children }) {
   // Back can restore a page from the browser's memory, with the user who was logged in then.
   useEffect(() => {
     const reloadIfRestored = (event) => {
-      if (event.persisted) window.location.reload();
+      if (!event.persisted) return;
+      // The old page stays visible until the server answers the reload, so hide it at once.
+      setIsLoading(true);
+      window.location.reload();
     };
     window.addEventListener('pageshow', reloadIfRestored);
     return () => window.removeEventListener('pageshow', reloadIfRestored);
