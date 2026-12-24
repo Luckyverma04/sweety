@@ -62,4 +62,5 @@ export const config = {
   databaseUrl: isTest ? process.env.TEST_DATABASE_URL : process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET,
   timeZone: process.env.APP_TIMEZONE || 'Asia/Kolkata',
+  isDemoSeedAllowed: process.env.ALLOW_DEMO_SEED === 'true',
 };
