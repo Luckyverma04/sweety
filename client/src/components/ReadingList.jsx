@@ -66,6 +66,12 @@ export default function ReadingList({ date, focusSlot, message, showDate }) {
     finish(savedDate, slot, `Saved: ${SLOT_LABELS[slot]}, ${formatDate(savedDate)}.`);
   }
 
+  function openForm(slot) {
+    // The error of a failed delete is old news now, and the form may show the same one.
+    setError(null);
+    setOpenSlot(slot);
+  }
+
   async function handleDelete({ id, slot, value }) {
     const label = SLOT_LABELS[slot];
     if (!window.confirm(`Delete the ${label} reading (${value} mg/dl)?`)) return;
@@ -136,7 +142,7 @@ export default function ReadingList({ date, focusSlot, message, showDate }) {
                       hasReading={Boolean(reading)}
                       hasFocus={slot === focusSlot}
                       disabled={isDeleting}
-                      onOpen={() => setOpenSlot(slot)}
+                      onOpen={() => openForm(slot)}
                       onDelete={() => handleDelete(reading)}
                     />
                   )}
