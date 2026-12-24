@@ -38,3 +38,19 @@ test('uses the test database when the name is different', async () => {
 
   expect(config.databaseUrl).toBe(testUrl);
 });
+
+function loadWithExampleSecret(nodeEnv) {
+  vi.stubEnv('NODE_ENV', nodeEnv);
+  vi.stubEnv('JWT_SECRET', 'replace_with_a_long_random_text');
+  return import('../src/config.js');
+}
+
+test('refuses the example JWT secret in production', async () => {
+  await expect(loadWithExampleSecret('production')).rejects.toThrow('JWT_SECRET is still the example');
+});
+
+test('starts with the example JWT secret in development', async () => {
+  const { config } = await loadWithExampleSecret('development');
+
+  expect(config.databaseUrl).toBe(REAL_URL);
+});
