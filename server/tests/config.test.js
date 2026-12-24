@@ -65,3 +65,21 @@ test('refuses the JWT secret written in .env.example in production', async () =>
 
   await expect(import('../src/config.js')).rejects.toThrow('JWT_SECRET is still the example');
 });
+
+function loadWithSecret(nodeEnv, secret) {
+  vi.stubEnv('NODE_ENV', nodeEnv);
+  vi.stubEnv('JWT_SECRET', secret);
+  return import('../src/config.js');
+}
+
+test.each(['secret', 'a'.repeat(31)])('refuses the short JWT secret %s in production', async (secret) => {
+  await expect(loadWithSecret('production', secret)).rejects.toThrow(
+    'JWT_SECRET must have at least 32 characters'
+  );
+});
+
+test('starts with 32 characters in production, and with fewer in development', async () => {
+  expect((await loadWithSecret('production', 'a'.repeat(32))).config.isProduction).toBe(true);
+  vi.resetModules();
+  expect((await loadWithSecret('development', 'secret')).config.isProduction).toBe(false);
+});

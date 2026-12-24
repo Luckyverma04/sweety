@@ -8,7 +8,7 @@ afterEach(() => {
 test('the login cookie is Secure in production', async () => {
   vi.stubEnv('NODE_ENV', 'production');
   vi.stubEnv('DATABASE_URL', 'postgresql://user:password@localhost:5432/app');
-  vi.stubEnv('JWT_SECRET', 'a secret for this test');
+  vi.stubEnv('JWT_SECRET', 'a secret of 32 characters or more');
   vi.resetModules();
   const { setLoginCookie } = await import('../src/utils/loginCookie.js');
   const res = { cookie: vi.fn() };

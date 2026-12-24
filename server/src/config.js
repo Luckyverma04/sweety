@@ -38,15 +38,26 @@ if (
 
 // The text in .env.example. The repo is public, so anyone could forge a login with it.
 const EXAMPLE_JWT_SECRET = 'replace_with_a_long_random_text';
+// Anyone with an account has a token, and can try to guess a short secret with it.
+const MIN_SECRET_LENGTH = 32;
 
-if (process.env.NODE_ENV === 'production' && process.env.JWT_SECRET === EXAMPLE_JWT_SECRET) {
+const isProduction = process.env.NODE_ENV === 'production';
+
+if (isProduction && process.env.JWT_SECRET === EXAMPLE_JWT_SECRET) {
   throw new Error(
     'JWT_SECRET is still the example from server/.env.example. Set your own long random text.'
   );
 }
 
+if (isProduction && process.env.JWT_SECRET.length < MIN_SECRET_LENGTH) {
+  throw new Error(
+    `JWT_SECRET must have at least ${MIN_SECRET_LENGTH} characters in production. ` +
+      'server/.env.example shows how to make one.'
+  );
+}
+
 export const config = {
-  isProduction: process.env.NODE_ENV === 'production',
+  isProduction,
   port: Number(process.env.PORT || 4000),
   databaseUrl: isTest ? process.env.TEST_DATABASE_URL : process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET,
