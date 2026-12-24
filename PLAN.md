@@ -52,7 +52,7 @@ Status is one of: Not started, In progress, Done.
 
 ## Decisions and assumptions
 
-Copy these into the README under Notes.
+The README has the main ones under Notes.
 
 | Topic | Decision | Why |
 | --- | --- | --- |
@@ -107,6 +107,7 @@ sweety/
     tests/
   client/
     vite.config.js        proxies /api to the server
+    public/favicon.svg    the page icon
     src/api.js            one fetch helper
     src/slots.js          slot names, in the order of the day
     src/formatDate.js     writes a date as 15 Oct 2026
@@ -331,7 +332,7 @@ Tasks:
 
 ## Phase 9: Bonus (optional)
 
-Start only when Phase 8 is done. Work in this order:
+Start only when Phase 8 is done. Work in this order. The README lists these under "With more time", so remove each one there when it is built.
 
 - [ ] Line chart of the month's readings, with Recharts
 - [ ] `docker-compose.yml` that starts PostgreSQL
