@@ -8,7 +8,7 @@ import { logInAs } from './helpers.js';
 
 const TODAY = '2026-10-15';
 // The tables are emptied and count from 1 again before every test.
-const ASHA_ID = 1;
+const TEST_USER_ID = 1;
 const LUNCH = { date: TODAY, slot: 'after_lunch', value: 130 };
 const FULL_DAY = { error: { field: 'date', message: 'You can add only 4 readings per day.' } };
 const LUNCH_IS_USED = {
@@ -16,12 +16,12 @@ const LUNCH_IS_USED = {
 };
 const NOT_FOUND = { error: { field: null, message: 'This reading does not exist.' } };
 
-let asha;
+let testUser;
 
 beforeEach(async () => {
   // Midnight in India, still 14 October in UTC.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-14T18:30:00Z') });
-  asha = await logInAs('asha');
+  testUser = await logInAs('test');
 });
 
 afterEach(() => {
@@ -29,7 +29,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function add(reading, user = asha) {
+async function add(reading, user = testUser) {
   const response = await user.post('/api/readings').send(reading);
   expect(response.status).toBe(201);
   return response.body.reading;
@@ -43,14 +43,14 @@ async function fillDay(date) {
   return readings;
 }
 
-async function list(query = '', user = asha) {
+async function list(query = '', user = testUser) {
   const response = await user.get(`/api/readings${query}`);
   expect(response.status).toBe(200);
   return response.body.readings;
 }
 
 test('adds a reading for the logged-in user', async () => {
-  const response = await asha.post('/api/readings').send(LUNCH);
+  const response = await testUser.post('/api/readings').send(LUNCH);
 
   expect(response.status).toBe(201);
   expect(response.body).toEqual({ reading: { id: 1, ...LUNCH } });
@@ -88,7 +88,7 @@ test('edits all three fields and the time of the change', async () => {
   const { id } = await add(LUNCH);
   const changes = { date: '2026-10-14', slot: 'after_dinner', value: 99 };
 
-  const response = await asha.put(`/api/readings/${id}`).send(changes);
+  const response = await testUser.put(`/api/readings/${id}`).send(changes);
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ reading: { id, ...changes } });
@@ -101,22 +101,22 @@ test('deletes only the chosen reading', async () => {
   const lunch = await add(LUNCH);
   const dinner = await add({ ...LUNCH, slot: 'after_dinner' });
 
-  const response = await asha.delete(`/api/readings/${lunch.id}`);
+  const response = await testUser.delete(`/api/readings/${lunch.id}`);
 
   expect(response.status).toBe(204);
   expect(await list()).toEqual([dinner]);
 });
 
 test('a user cannot see, edit or delete the reading of another user', async () => {
-  const ravi = await logInAs('ravi');
+  const otherUser = await logInAs('other');
   const lunch = await add(LUNCH);
 
-  expect(await list('', ravi)).toEqual([]);
-  expect(await list(`?date=${TODAY}`, ravi)).toEqual([]);
+  expect(await list('', otherUser)).toEqual([]);
+  expect(await list(`?date=${TODAY}`, otherUser)).toEqual([]);
   for (const response of [
-    await ravi.put(`/api/readings/${lunch.id}`).send({ ...LUNCH, value: 99 }),
-    await ravi.put(`/api/readings/${lunch.id}`).send({}),
-    await ravi.delete(`/api/readings/${lunch.id}`),
+    await otherUser.put(`/api/readings/${lunch.id}`).send({ ...LUNCH, value: 99 }),
+    await otherUser.put(`/api/readings/${lunch.id}`).send({}),
+    await otherUser.delete(`/api/readings/${lunch.id}`),
   ]) {
     expect(response.status).toBe(404);
     expect(response.body).toEqual(NOT_FOUND);
@@ -130,8 +130,8 @@ test.each(['999', 'abc', '1.5', '-1', '0x1', '%00', '2147483648', '9'.repeat(400
     await add(LUNCH);
 
     // The body is empty, so this also shows that 404 comes before the validation errors.
-    const edited = await asha.put(`/api/readings/${id}`);
-    const deleted = await asha.delete(`/api/readings/${id}`);
+    const edited = await testUser.put(`/api/readings/${id}`);
+    const deleted = await testUser.delete(`/api/readings/${id}`);
 
     expect(edited.status).toBe(404);
     expect(edited.body).toEqual(NOT_FOUND);
@@ -159,7 +159,7 @@ test.each([
 ])('refuses a second %s reading on the same day', async (slot, message) => {
   await add({ ...LUNCH, slot });
 
-  const response = await asha.post('/api/readings').send({ ...LUNCH, slot });
+  const response = await testUser.post('/api/readings').send({ ...LUNCH, slot });
 
   expect(response.status).toBe(409);
   expect(response.body).toEqual({ error: { field: 'slot', message } });
@@ -168,24 +168,24 @@ test.each([
 test('refuses a 5th reading on the same day', async () => {
   await fillDay(TODAY);
 
-  const response = await asha.post('/api/readings').send(LUNCH);
+  const response = await testUser.post('/api/readings').send(LUNCH);
 
   expect(response.status).toBe(409);
   expect(response.body).toEqual(FULL_DAY);
 });
 
 test("another user's readings do not fill the day", async () => {
-  const ravi = await logInAs('ravi');
+  const otherUser = await logInAs('other');
   await fillDay(TODAY);
 
-  await add(LUNCH, ravi);
+  await add(LUNCH, otherUser);
 });
 
 test('edits a reading on a full day without changing its slot', async () => {
   const [morning] = await fillDay(TODAY);
   const changes = { date: TODAY, slot: morning.slot, value: 99 };
 
-  const response = await asha.put(`/api/readings/${morning.id}`).send(changes);
+  const response = await testUser.put(`/api/readings/${morning.id}`).send(changes);
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ reading: { id: morning.id, ...changes } });
@@ -194,7 +194,7 @@ test('edits a reading on a full day without changing its slot', async () => {
 test('refuses an edit to a slot that is already used', async () => {
   const [morning] = await fillDay(TODAY);
 
-  const response = await asha.put(`/api/readings/${morning.id}`).send(LUNCH);
+  const response = await testUser.put(`/api/readings/${morning.id}`).send(LUNCH);
 
   expect(response.status).toBe(409);
   expect(response.body).toEqual(LUNCH_IS_USED);
@@ -204,7 +204,7 @@ test('refuses to move a reading to a full day', async () => {
   await fillDay('2026-10-14');
   const lunch = await add(LUNCH);
 
-  const response = await asha
+  const response = await testUser
     .put(`/api/readings/${lunch.id}`)
     .send({ ...LUNCH, date: '2026-10-14' });
 
@@ -214,7 +214,7 @@ test('refuses to move a reading to a full day', async () => {
 });
 
 test('two requests at the same moment save one reading', async () => {
-  const requests = [1, 2].map(() => asha.post('/api/readings').send(LUNCH));
+  const requests = [1, 2].map(() => testUser.post('/api/readings').send(LUNCH));
   const responses = await Promise.all(requests);
 
   expect(responses.map(({ status }) => status).sort()).toEqual([201, 409]);
@@ -229,15 +229,15 @@ test('gives the duplicate message when the database finds the duplicate', async 
   // The day looks empty, as it does when two requests check it at the same moment.
   const query = vi.spyOn(pool, 'query');
   query.mockResolvedValueOnce({ rows: [] });
-  await expect(addReading(ASHA_ID, LUNCH)).rejects.toMatchObject(error);
+  await expect(addReading(TEST_USER_ID, LUNCH)).rejects.toMatchObject(error);
   query.mockResolvedValueOnce({ rows: [] });
-  await expect(updateReading(ASHA_ID, dinner.id, LUNCH)).rejects.toMatchObject(error);
+  await expect(updateReading(TEST_USER_ID, dinner.id, LUNCH)).rejects.toMatchObject(error);
 });
 
 test('the update itself also checks the user', async () => {
   const { id } = await add(LUNCH);
 
-  await expect(updateReading(ASHA_ID + 1, id, LUNCH)).rejects.toMatchObject({ status: 404 });
+  await expect(updateReading(TEST_USER_ID + 1, id, LUNCH)).rejects.toMatchObject({ status: 404 });
 });
 
 test('an empty body gives 400 for add and edit', async () => {
@@ -245,9 +245,9 @@ test('an empty body gives 400 for add and edit', async () => {
   const error = { field: 'value', message: 'Please enter a glucose value.' };
 
   for (const response of [
-    await asha.post('/api/readings'),
-    await asha.post('/api/readings').send({}),
-    await asha.put(`/api/readings/${id}`).send({}),
+    await testUser.post('/api/readings'),
+    await testUser.post('/api/readings').send({}),
+    await testUser.put(`/api/readings/${id}`).send({}),
   ]) {
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ error });
@@ -261,7 +261,7 @@ test.each([
   ['1e999', 400],
   ['NaN', 400],
 ])('the JSON value %s gives %i', async (value, status) => {
-  const response = await asha
+  const response = await testUser
     .post('/api/readings')
     .set('Content-Type', 'application/json')
     .send(`{"date":"${TODAY}","slot":"after_lunch","value":${value}}`);
@@ -270,7 +270,7 @@ test.each([
 });
 
 test('refuses tomorrow in APP_TIMEZONE', async () => {
-  const response = await asha.post('/api/readings').send({ ...LUNCH, date: '2026-10-16' });
+  const response = await testUser.post('/api/readings').send({ ...LUNCH, date: '2026-10-16' });
 
   expect(response.status).toBe(400);
   expect(response.body).toEqual({
@@ -284,7 +284,7 @@ test.each([
   ['date=2026-10-14&date=2026-10-15', 'Please enter a valid date.'],
   ['date=2026-10-16', 'Date cannot be in the future.'],
 ])('refuses the list for ?%s', async (query, message) => {
-  const response = await asha.get(`/api/readings?${query}`);
+  const response = await testUser.get(`/api/readings?${query}`);
 
   expect(response.status).toBe(400);
   expect(response.body).toEqual({ error: { field: 'date', message } });

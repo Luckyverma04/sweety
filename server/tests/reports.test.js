@@ -8,31 +8,31 @@ import { logInAs } from './helpers.js';
 const TYPES = ['daily', 'month-to-date', 'monthly'];
 const DATE = '2026-10-15';
 // The tables are emptied and count from 1 again before every test.
-const ASHA_ID = 1;
-const RAVI_ID = 2;
+const TEST_USER_ID = 1;
+const OTHER_USER_ID = 2;
 
-let asha;
+let testUser;
 
 beforeEach(async () => {
   // Midnight in India on 16 October, still 15 October in UTC.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-15T18:30:00Z') });
-  asha = await logInAs('asha');
+  testUser = await logInAs('test');
 });
 
 afterEach(() => {
   vi.useRealTimers();
 });
 
-async function getReport(type, date = DATE, user = asha) {
+async function getReport(type, date = DATE, user = testUser) {
   const response = await user.get(`/api/reports/${type}?date=${date}`);
   expect(response.status).toBe(200);
   return response.body.report;
 }
 
 test('the daily report lists its readings in slot order', async () => {
-  await addReading(ASHA_ID, { date: DATE, slot: 'after_dinner', value: 101 });
-  await addReading(ASHA_ID, { date: DATE, slot: 'after_lunch', value: 101 });
-  await addReading(ASHA_ID, { date: DATE, slot: 'morning_fasting', value: 100 });
+  await addReading(TEST_USER_ID, { date: DATE, slot: 'after_dinner', value: 101 });
+  await addReading(TEST_USER_ID, { date: DATE, slot: 'after_lunch', value: 101 });
+  await addReading(TEST_USER_ID, { date: DATE, slot: 'morning_fasting', value: 100 });
 
   expect(await getReport('daily')).toEqual({
     from: DATE,
@@ -66,7 +66,7 @@ test.each([
   ['monthly', { highest: 111, lowest: 100, average: 105.5, count: 2 }],
 ])('the %s report counts only the readings in its range', async (type, expected) => {
   for (const [date, value] of Object.entries(VALUES)) {
-    await addReading(ASHA_ID, { date, slot: 'after_lunch', value });
+    await addReading(TEST_USER_ID, { date, slot: 'after_lunch', value });
   }
 
   expect(await getReport(type)).toMatchObject(expected);
@@ -100,22 +100,22 @@ test.each([
   [[110], 110],
 ])('the average of %j is %d', async (values, average) => {
   for (const [index, value] of values.entries()) {
-    await addReading(ASHA_ID, { date: DATE, slot: SLOTS[index], value });
+    await addReading(TEST_USER_ID, { date: DATE, slot: SLOTS[index], value });
   }
 
   expect((await getReport('daily')).average).toBe(average);
 });
 
 test("another user's readings are not counted", async () => {
-  const ravi = await logInAs('ravi');
+  const otherUser = await logInAs('other');
   for (const date of ['2026-09-30', DATE]) {
-    await addReading(ASHA_ID, { date, slot: 'after_lunch', value: 100 });
-    await addReading(RAVI_ID, { date, slot: 'after_lunch', value: 200 });
+    await addReading(TEST_USER_ID, { date, slot: 'after_lunch', value: 100 });
+    await addReading(OTHER_USER_ID, { date, slot: 'after_lunch', value: 200 });
   }
 
   for (const type of TYPES) {
     expect(await getReport(type)).toMatchObject({ highest: 100, lowest: 100 });
-    expect(await getReport(type, DATE, ravi)).toMatchObject({ highest: 200, lowest: 200 });
+    expect(await getReport(type, DATE, otherUser)).toMatchObject({ highest: 200, lowest: 200 });
   }
 });
 
@@ -127,7 +127,7 @@ test.each([
   ['date=2026-10-17', 'Date cannot be in the future.'],
 ])('every report refuses ?%s', async (query, message) => {
   for (const type of TYPES) {
-    const response = await asha.get(`/api/reports/${type}?${query}`);
+    const response = await testUser.get(`/api/reports/${type}?${query}`);
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ error: { field: 'date', message } });
@@ -139,7 +139,7 @@ test('accepts today in APP_TIMEZONE', async () => {
 });
 
 test('an unknown report gives 404', async () => {
-  const response = await asha.get(`/api/reports/yearly?date=${DATE}`);
+  const response = await testUser.get(`/api/reports/yearly?date=${DATE}`);
 
   expect(response.status).toBe(404);
   expect(response.body).toEqual({
