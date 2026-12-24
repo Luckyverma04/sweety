@@ -1,0 +1,104 @@
+import jwt from 'jsonwebtoken';
+import request from 'supertest';
+import { expect, test } from 'vitest';
+import { app } from '../src/app.js';
+import { pool } from '../src/db.js';
+
+const ASHA = { name: 'Asha', email: 'asha@example.com', password: 'long-enough' };
+const PUBLIC_ASHA = { id: 1, name: 'Asha', email: 'asha@example.com' };
+
+function register(body = ASHA) {
+  return request(app).post('/api/auth/register').send(body);
+}
+
+function login(body = ASHA) {
+  return request(app).post('/api/auth/login').send(body);
+}
+
+test('register returns the user and does not log in', async () => {
+  const response = await register();
+
+  expect(response.status).toBe(201);
+  expect(response.body).toEqual({ user: PUBLIC_ASHA });
+  expect(response.headers['set-cookie']).toBeUndefined();
+});
+
+test('register saves a bcrypt hash, not the password', async () => {
+  await register();
+
+  const { rows } = await pool.query('SELECT password_hash FROM users');
+  expect(rows[0].password_hash).toMatch(/^\$2b\$10\$/);
+});
+
+test('register refuses an email that is already used, in any letter case', async () => {
+  await register();
+
+  const response = await register({ ...ASHA, email: 'ASHA@example.com' });
+
+  expect(response.status).toBe(409);
+  expect(response.body).toEqual({
+    error: { field: 'email', message: 'This email is already registered.' },
+  });
+});
+
+test('two registrations at the same moment create one user', async () => {
+  const responses = await Promise.all([register(), register()]);
+
+  expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+});
+
+test('register removes a \\0, which PostgreSQL refuses', async () => {
+  const response = await register({ ...ASHA, name: 'As\0ha' });
+
+  expect(response.status).toBe(201);
+  expect(response.body.user.name).toBe('Asha');
+});
+
+test.each([
+  ['name', 'a'.repeat(101)],
+  ['email', `${'a'.repeat(244)}@example.com`],
+])('register gives 400 for a %s that is too long', async (field, value) => {
+  const response = await register({ ...ASHA, [field]: value });
+
+  expect(response.status).toBe(400);
+  expect(response.body.error.field).toBe(field);
+});
+
+test.each([
+  ['register', 'name', 'Please enter your name.'],
+  ['login', 'email', 'Please enter your email.'],
+])('%s without a body gives 400', async (path, field, message) => {
+  const response = await request(app).post(`/api/auth/${path}`);
+
+  expect(response.status).toBe(400);
+  expect(response.body).toEqual({ error: { field, message } });
+});
+
+test('login returns the user and sets a safe cookie for 7 days', async () => {
+  await register();
+
+  const response = await login({ email: ' ASHA@example.com ', password: ASHA.password });
+
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual({ user: PUBLIC_ASHA });
+  const cookie = response.headers['set-cookie'][0];
+  expect(cookie).toContain('Max-Age=604800; Path=/;');
+  expect(cookie).toContain('HttpOnly; SameSite=Lax');
+
+  const { iat, exp } = jwt.decode(cookie.match(/token=([^;]+)/)[1]);
+  expect(exp - iat).toBe(604800);
+});
+
+test('a wrong password and an unknown email give the same answer', async () => {
+  await register();
+
+  const wrongPassword = await login({ ...ASHA, password: 'not-the-password' });
+  const unknownEmail = await login({ ...ASHA, email: 'nobody@example.com' });
+
+  expect(wrongPassword.status).toBe(401);
+  expect(wrongPassword.body).toEqual({
+    error: { field: null, message: 'Invalid email or password.' },
+  });
+  expect(unknownEmail.status).toBe(401);
+  expect(unknownEmail.body).toEqual(wrongPassword.body);
+});

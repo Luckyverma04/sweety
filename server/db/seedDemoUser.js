@@ -1,8 +1,7 @@
 import bcrypt from 'bcrypt';
 import { pool } from '../src/db.js';
+import { BCRYPT_COST } from '../src/services/users.js';
 import { getPreviousMonthStart } from '../src/utils/dates.js';
-
-const BCRYPT_COST = 10;
 
 export const DEMO_USER = {
   name: 'Demo User',

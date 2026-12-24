@@ -1,5 +1,6 @@
 import express from 'express';
 import { errorHandler } from './middleware/errorHandler.js';
+import { authRouter } from './routes/auth.js';
 import { HttpError } from './utils/httpError.js';
 
 export const app = express();
@@ -9,6 +10,7 @@ app.use(express.json());
 app.get('/api/health', (req, res) => {
   res.json({ ok: true });
 });
+app.use('/api/auth', authRouter);
 
 app.use(() => {
   throw new HttpError(404, 'This address does not exist.');
