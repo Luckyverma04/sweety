@@ -19,6 +19,7 @@ Status is one of: Not started, In progress, Done.
 | 8 | README, screenshots, clean-install test | A fresh clone runs using only the README | Done |
 | 9 | Bonus: chart and Docker | Both work, and required parts still pass every test | Done |
 | 10 | Submit | Reply sent to Kenpath | Not started |
+| Final polish | Security fixes, new design, client and browser tests, CI workflow | All tests, lint, build, audit and the clean-install test pass | Done |
 
 ## The brief from Kenpath
 
