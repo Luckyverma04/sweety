@@ -51,3 +51,14 @@ export function validateLogin(body = {}) {
   checkPasswordIsFilled(password);
   return { email, password };
 }
+
+// Spaces are removed, because a pasted code is often "123 456".
+function cleanCode(value) {
+  const code = cleanText(value).replace(/\s/g, '');
+  check(/^\d{6}$/.test(code), 'code', 'Please enter the 6 digits from the email.');
+  return code;
+}
+
+export function validateVerification(body = {}) {
+  return { ...validateLogin(body), code: cleanCode(body.code) };
+}

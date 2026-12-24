@@ -5,18 +5,18 @@ import { HttpError } from '../utils/httpError.js';
 import { isTooLongForBcrypt } from '../utils/validateUser.js';
 
 export const BCRYPT_COST = 10;
+export const WRONG_LOGIN = 'Invalid email or password.';
 
 // The hash of a password that nobody knows.
 const NOBODYS_HASH = bcrypt.hashSync(randomUUID(), BCRYPT_COST);
 
 // Also without a hash it compares, because a faster answer would tell that nobody uses the email.
-async function isRightPassword(password, hash = NOBODYS_HASH) {
+export async function isRightPassword(password, hash = NOBODYS_HASH) {
   // Nobody can register a longer password, but bcrypt would accept it if its first 72 bytes match.
   return !isTooLongForBcrypt(password) && bcrypt.compare(password, hash);
 }
 
-export async function createUser({ name, email, password }) {
-  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+export async function addUser({ name, email, passwordHash }) {
   try {
     const { rows } = await pool.query(
       'INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email',
@@ -32,16 +32,25 @@ export async function createUser({ name, email, password }) {
   }
 }
 
-export async function checkLogin({ email, password }) {
+export async function createUser({ name, email, password }) {
+  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+  return addUser({ name, email, passwordHash });
+}
+
+// Finds nobody when the email or the password is wrong.
+export async function findUserByLogin({ email, password }) {
   const { rows } = await pool.query(
     'SELECT id, name, email, password_hash FROM users WHERE email = $1',
     [email]
   );
   const user = rows[0];
-  if (!(await isRightPassword(password, user?.password_hash))) {
-    throw new HttpError(401, 'Invalid email or password.');
-  }
+  if (!(await isRightPassword(password, user?.password_hash))) return undefined;
   return { id: user.id, name: user.name, email: user.email };
+}
+
+export async function hasAccount(email) {
+  const { rows } = await pool.query('SELECT 1 FROM users WHERE email = $1', [email]);
+  return rows.length > 0;
 }
 
 export async function findUserById(id) {

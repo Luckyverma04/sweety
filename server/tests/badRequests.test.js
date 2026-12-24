@@ -13,6 +13,7 @@ const SQL = "x'; DROP TABLE readings; --";
 const ROUTES_WITH_A_BODY = [
   ['post', '/api/auth/register'],
   ['post', '/api/auth/login'],
+  ['post', '/api/auth/verify-email'],
   ['post', '/api/readings'],
   ['put', '/api/readings/1'],
 ];

@@ -36,3 +36,11 @@ CREATE TABLE IF NOT EXISTS email_codes (
   next_email_at TIMESTAMPTZ NOT NULL,
   PRIMARY KEY (email, purpose)
 );
+
+-- People who still have to enter the code from the email. With it, they become a user.
+CREATE TABLE IF NOT EXISTS registrations (
+  email         VARCHAR(255) PRIMARY KEY,
+  name          VARCHAR(100) NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
