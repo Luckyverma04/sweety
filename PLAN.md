@@ -13,7 +13,7 @@ Status is one of: Not started, In progress, Done.
 | 2 | Sign up and login API | Only a logged-in user gets their profile | Done |
 | 3 | Readings API | All validation rules return the right message | Done |
 | 4 | Reports API | All 3 date ranges are correct | Done |
-| 5 | React setup, sign up and login pages | Login works and survives a refresh | Not started |
+| 5 | React setup, sign up and login pages | Login works and survives a refresh | Done |
 | 6 | Readings screen | Add, view, edit and delete work in the browser | Not started |
 | 7 | Reports screen | All 3 reports and the empty state show | Not started |
 | 8 | README, screenshots, clean-install test | A fresh clone runs using only the README | Not started |
@@ -104,9 +104,10 @@ sweety/
   client/
     vite.config.js        proxies /api to the server
     src/api.js            one fetch helper
-    src/context/AuthContext.jsx
-    src/pages/            Login, Register, Readings, Reports
-    src/components/       ReadingForm, ReadingList, ReportCard
+    src/context/          AuthContext.jsx, useAuth.js
+    src/pages/            Login, Register, Readings, Reports, NotFound
+    src/components/       FormField, Header, ProtectedRoute,
+                          ReadingForm, ReadingList, ReportCard
 ```
 
 ## Database
@@ -267,14 +268,14 @@ Tasks:
 
 ## Phase 5: React setup and login
 
-- [ ] Write one `api.js` helper that sends JSON and throws the server's error message and field
-- [ ] Create `AuthContext`, which calls `/api/auth/me` when the app loads and after login, and keeps the user and `today`
-- [ ] Build the Register and Login pages with a message under each field
-- [ ] Put `noValidate` on every form, so the server's message shows and not the browser's own
-- [ ] After registering, go to Login and show a success message
-- [ ] Protect the Readings and Reports pages; send logged-out users to Login
-- [ ] Add a header with the user's name, links and a Log out button
-- [ ] Disable the submit button while a request is running
+- [x] Write one `api.js` helper that sends JSON and throws the server's error message and field
+- [x] Create `AuthContext`, which calls `/api/auth/me` when the app loads and after login, and keeps the user and `today`
+- [x] Build the Register and Login pages with a message under each field
+- [x] Put `noValidate` on every form, so the server's message shows and not the browser's own
+- [x] After registering, go to Login and show a success message
+- [x] Protect the Readings and Reports pages; send logged-out users to Login
+- [x] Add a header with the user's name, links and a Log out button
+- [x] Disable the submit button while a request is running
 
 **Check:** register, refresh, log out and log in again all work.
 
