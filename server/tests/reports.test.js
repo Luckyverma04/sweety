@@ -2,12 +2,14 @@ import request from 'supertest';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { app } from '../src/app.js';
 import { addReading } from '../src/services/readings.js';
+import { SLOTS } from '../src/utils/slots.js';
 import { logInAs } from './helpers.js';
 
 const TYPES = ['daily', 'month-to-date', 'monthly'];
 const DATE = '2026-10-15';
 // The tables are emptied and count from 1 again before every test.
 const ASHA_ID = 1;
+const RAVI_ID = 2;
 
 let asha;
 
@@ -76,4 +78,71 @@ test('every report needs a login', async () => {
 
     expect(response.status).toBe(401);
   }
+});
+
+test.each([
+  ['daily', { from: DATE, to: DATE, readings: [] }],
+  ['month-to-date', { from: '2026-10-01', to: DATE }],
+  ['monthly', { from: '2026-09-01', to: '2026-09-30' }],
+])('the %s report is empty without readings', async (type, rest) => {
+  expect(await getReport(type)).toEqual({
+    highest: null,
+    lowest: null,
+    average: null,
+    count: 0,
+    ...rest,
+  });
+});
+
+test.each([
+  [[100, 101, 101], 100.7],
+  [[100, 100, 100, 101], 100.3], // exactly 100.25
+  [[110], 110],
+])('the average of %j is %d', async (values, average) => {
+  for (const [index, value] of values.entries()) {
+    await addReading(ASHA_ID, { date: DATE, slot: SLOTS[index], value });
+  }
+
+  expect((await getReport('daily')).average).toBe(average);
+});
+
+test("another user's readings are not counted", async () => {
+  const ravi = await logInAs('ravi');
+  for (const date of ['2026-09-30', DATE]) {
+    await addReading(ASHA_ID, { date, slot: 'after_lunch', value: 100 });
+    await addReading(RAVI_ID, { date, slot: 'after_lunch', value: 200 });
+  }
+
+  for (const type of TYPES) {
+    expect(await getReport(type)).toMatchObject({ highest: 100, lowest: 100 });
+    expect(await getReport(type, DATE, ravi)).toMatchObject({ highest: 200, lowest: 200 });
+  }
+});
+
+test.each([
+  ['', 'Please enter a valid date.'],
+  ['date=', 'Please enter a valid date.'],
+  ['date=2026-02-30', 'Please enter a valid date.'],
+  ['date=2026-10-14&date=2026-10-15', 'Please enter a valid date.'],
+  ['date=2026-10-17', 'Date cannot be in the future.'],
+])('every report refuses ?%s', async (query, message) => {
+  for (const type of TYPES) {
+    const response = await asha.get(`/api/reports/${type}?${query}`);
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: { field: 'date', message } });
+  }
+});
+
+test('accepts today in APP_TIMEZONE', async () => {
+  expect(await getReport('daily', '2026-10-16')).toMatchObject({ from: '2026-10-16', count: 0 });
+});
+
+test('an unknown report gives 404', async () => {
+  const response = await asha.get(`/api/reports/yearly?date=${DATE}`);
+
+  expect(response.status).toBe(404);
+  expect(response.body).toEqual({
+    error: { field: null, message: 'This address does not exist.' },
+  });
 });
