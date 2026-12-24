@@ -28,10 +28,11 @@ For each phase:
 2. **Branch:** create one, such as `phase-1-database`.
 3. **Build:** work in small commits and run the tests after each step.
 4. **Check:** run the phase's Check from `PLAN.md` and keep the real output. Never say something passes without running it.
-5. **Review:** open a pull request. Opus reviews it against `PLAN.md`, the brief, security and the tests, then says MERGE or FIX.
-6. **Fix:** on FIX, fix it and review again. After 3 failed reviews, ask Lucky.
-7. **Merge:** on MERGE, use a merge commit, never squash.
-8. **Update:** update the task boxes and the progress table in `PLAN.md`, send Lucky an update, then start the next phase.
+5. **Update:** tick the task boxes and update the progress table in `PLAN.md`. This is the last commit of the branch, so nothing is committed straight to `main`.
+6. **Review:** open a pull request. Opus reviews it against `PLAN.md`, the brief, security and the tests, then says MERGE or FIX.
+7. **Fix:** on FIX, fix it and review again. After 3 failed reviews, ask Lucky.
+8. **Merge:** on MERGE, use a merge commit, never squash.
+9. **Report:** send Lucky an update, then start the next phase.
 
 Never merge with failing tests. Never remove or weaken a test to make it pass.
 
@@ -110,7 +111,7 @@ In the slot message, use the real slot name and the right article: "an After din
 ## Code style
 
 - Routes stay thin: read the request, call a service, send the response.
-- Business rules and SQL go in `server/src/services`.
+- Business rules and app SQL go in `server/src/services`. Setup and seed SQL lives in `server/db`.
 - Range, slot, date-format and date-range logic are plain functions with no database access, so they are easy to test.
 - Use clear names and short functions. Comment only to explain why, not what.
 - Leave no unused code or `console.log` lines.
