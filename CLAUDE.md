@@ -108,6 +108,27 @@ In the slot message, use the real slot name and the right article: "an After din
 { "error": { "field": "value", "message": "Value must be between 40 and 600 mg/dl." } }
 ```
 
+`field` is `null` when no field is to blame.
+
+**Sign up, login and general messages.** Use these exact words:
+
+| Case | Status | Field | Message |
+| --- | --- | --- | --- |
+| Name missing | 400 | `name` | Please enter your name. |
+| Name over 100 characters | 400 | `name` | Name must be 100 characters or fewer. |
+| Email missing | 400 | `email` | Please enter your email. |
+| Email over 255 characters | 400 | `email` | Email must be 255 characters or fewer. |
+| Email format is wrong | 400 | `email` | Please enter a valid email. |
+| Password missing | 400 | `password` | Please enter your password. |
+| Password under 8 characters | 400 | `password` | Password must be at least 8 characters. |
+| Password over 72 bytes | 400 | `password` | Password must be 72 characters or fewer. Emoji and accents count as more than one. |
+| Email already used | 409 | `email` | This email is already registered. |
+| Wrong email or password | 401 | `null` | Invalid email or password. |
+| Not logged in | 401 | `null` | Please log in to continue. |
+| Body cannot be read | 400 (413 over 100 KB) | `null` | The request could not be read. Please send valid JSON. |
+| Unknown address | 404 | `null` | This address does not exist. |
+| Any other error | 500 | `null` | Something went wrong. Please try again. |
+
 ## Code style
 
 - Routes stay thin: read the request, call a service, send the response.
