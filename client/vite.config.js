@@ -6,7 +6,9 @@ export default defineConfig({
   server: {
     // The browser sees one address for the client and the API, so CORS is not needed.
     proxy: {
-      '/api': 'http://localhost:4000',
+      // changeOrigin would hide the address in the browser from the server, which compares it with
+      // the address of the page that sent the request.
+      '/api': { target: 'http://localhost:4000', changeOrigin: false },
     },
   },
 });
