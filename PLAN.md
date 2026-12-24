@@ -14,7 +14,7 @@ Status is one of: Not started, In progress, Done.
 | 3 | Readings API | All validation rules return the right message | Done |
 | 4 | Reports API | All 3 date ranges are correct | Done |
 | 5 | React setup, sign up and login pages | Login works and survives a refresh | Done |
-| 6 | Readings screen | Add, view, edit and delete work in the browser | Not started |
+| 6 | Readings screen | Add, view, edit and delete work in the browser | Done |
 | 7 | Reports screen | All 3 reports and the empty state show | Not started |
 | 8 | README, screenshots, clean-install test | A fresh clone runs using only the README | Not started |
 | 9 | Bonus (optional) | Required parts still pass every test | Not started |
@@ -72,6 +72,8 @@ Copy these into the README under Notes.
 | Years before 1000 | Rejected as not a real date | PostgreSQL has no year 0, and a date picker sends `0202` while 2026 is typed |
 | Password | At least 8 characters and at most 72 bytes | bcrypt ignores anything after 72 bytes |
 | Logout | Clears the cookie in the browser; a copied token works until it expires | No list of cancelled tokens is needed for an app this size |
+| Return to the tab | The client asks `/me` again for the user and today's date, and another account gets fresh pages | A tab can stay open past midnight, and someone can log in from a second tab |
+| Date on the Readings page | Kept in the address as `?date=`; today is left out | A refresh keeps the day, and other pages can link to a date |
 | Email already used | Register says so | The user needs to know why sign up failed, although it shows that the email has an account |
 
 ## Folder structure
@@ -104,6 +106,8 @@ sweety/
   client/
     vite.config.js        proxies /api to the server
     src/api.js            one fetch helper
+    src/slots.js          slot names, in the order of the day
+    src/formatDate.js     writes a date as 15 Oct 2026
     src/context/          AuthContext.jsx, useAuth.js
     src/pages/            Login, Register, Readings, Reports, NotFound
     src/components/       FormField, Header, ProtectedRoute,
@@ -283,16 +287,16 @@ Tasks:
 
 ## Phase 6: Readings screen
 
-- [ ] Date picker, with `today` from `/api/auth/me` as the default and the latest allowed date. Do not set the time zone in the client
-- [ ] Show all 4 slots for that day, each with its value or an Add button
-- [ ] Use the same form for add and edit, with date, slot and value
-- [ ] Put `noValidate` on the form, and send an empty value as `null`, because `Number('')` is 0
-- [ ] Show the server's exact message beside the field that failed
-- [ ] Ask for confirmation before deleting
-- [ ] Handle loading, network errors and a day with no readings
-- [ ] Label every input, and check the page at phone width
+- [x] Date picker, with `today` from `/api/auth/me` as the default and the latest allowed date. Do not set the time zone in the client
+- [x] Show all 4 slots for that day, each with its value or an Add button
+- [x] Use the same form for add and edit, with date, slot and value
+- [x] Put `noValidate` on the form, and send an empty value as `null`, because `Number('')` is 0
+- [x] Show the server's exact message beside the field that failed
+- [x] Ask for confirmation before deleting
+- [x] Handle loading, network errors and a day with no readings
+- [x] Label every input, and check the page at phone width
 
-**Check:** trigger each validation message in the browser. For the 4-per-day and duplicate-slot rules, edit a reading's date or slot.
+**Check:** trigger each validation message in the browser. For the 4-per-day and duplicate-slot rules, edit a reading's date or slot. "Please choose a valid slot." cannot happen with a select, so the Phase 3 tests cover it.
 
 **Commits:** `feat: show daily readings`, `feat: add and edit readings`, `feat: delete readings`
 
