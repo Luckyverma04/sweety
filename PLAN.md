@@ -8,7 +8,7 @@ Status is one of: Not started, In progress, Done.
 
 | Phase | What we build | Finished when | Status |
 | --- | --- | --- | --- |
-| 0 | Repo, folders, tools | Server and client both start | In progress |
+| 0 | Repo, folders, tools | Server and client both start | Done |
 | 1 | Database and seed data | Demo user and readings are in PostgreSQL | Not started |
 | 2 | Sign up and login API | Only a logged-in user gets their profile | Not started |
 | 3 | Readings API | All validation rules return the right message | Not started |
@@ -146,15 +146,15 @@ Save emails in lowercase, so the same address cannot register twice.
 
 ## Phase 0: Setup
 
-- [ ] Check that Node.js (current LTS), PostgreSQL and Git are available
-- [ ] Use the GitHub repo `Luckyverma04/sweety` and set the commit author
-- [ ] Add `.gitignore` with `node_modules`, `.env` and `dist`, before the first commit
-- [ ] In `server`, install `express pg bcrypt jsonwebtoken cookie-parser dotenv`, plus `vitest supertest` as dev packages
-- [ ] Create `.env.example` with `NODE_ENV`, `PORT`, `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET` and `APP_TIMEZONE`
-- [ ] Make `config.js` stop with a clear message when a required variable is missing. `TEST_DATABASE_URL` is required only when tests run
-- [ ] Add `GET /api/health`, which returns `{ "ok": true }`, with one test
-- [ ] Create `client` with `npm create vite@latest client -- --template react`, then install `react-router-dom`
-- [ ] Proxy `/api` to `http://localhost:4000` in `vite.config.js`, so CORS is not needed
+- [x] Check that Node.js (22.12 or newer), PostgreSQL and Git are available
+- [x] Use the GitHub repo `Luckyverma04/sweety` and set the commit author
+- [x] Add `.gitignore` with `node_modules`, `.env` and `dist`, before the first commit
+- [x] In `server`, install `express pg bcrypt jsonwebtoken cookie-parser dotenv`, plus `vitest supertest` as dev packages
+- [x] Create `.env.example` with `NODE_ENV`, `PORT`, `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET` and `APP_TIMEZONE`
+- [x] Make `config.js` stop with a clear message when a required variable is missing. `TEST_DATABASE_URL` is required only when tests run
+- [x] Add `GET /api/health`, which returns `{ "ok": true }`, with one test
+- [x] Create `client` with `npm create vite@latest client -- --template react`, then install `react-router-dom`
+- [x] Proxy `/api` to `http://localhost:4000` in `vite.config.js`, so CORS is not needed
 - [ ] Ask before the first push, then push at the end of each phase
 
 **Check:** `/api/health` opens through the client address.
