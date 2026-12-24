@@ -16,9 +16,13 @@ export const readingsRouter = Router();
 readingsRouter.use(requireAuth);
 
 readingsRouter.get('/', async (req, res) => {
-  const { date } = req.query;
-  if (date !== undefined) checkDate(date, getToday());
-  res.json({ readings: await listReadings(req.userId, date) });
+  // ?date= is one day, the same as a range that starts and ends on it.
+  const { date, from = date, to = date } = req.query;
+  if (from !== undefined || to !== undefined) {
+    checkDate(from, getToday());
+    checkDate(to, getToday());
+  }
+  res.json({ readings: await listReadings(req.userId, from, to) });
 });
 
 readingsRouter.post('/', async (req, res) => {

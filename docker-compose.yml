@@ -1,0 +1,24 @@
+# Starts only PostgreSQL. The server and the client run with npm, as the README says.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      # The same user, password and databases as in server/.env.example.
+      POSTGRES_USER: sweety
+      POSTGRES_PASSWORD: your_password
+      POSTGRES_DB: sweety
+    ports:
+      # 127.0.0.1 keeps the database closed to other computers on the network.
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - sweety-data:/var/lib/postgresql/data
+      # PostgreSQL runs this file once, when the volume is still empty.
+      - ./server/db/createTestDatabase.sql:/docker-entrypoint-initdb.d/createTestDatabase.sql:ro
+    healthcheck:
+      # Over TCP, because PostgreSQL answers on its socket before the file above has run.
+      test: pg_isready -h 127.0.0.1 -U sweety
+      interval: 1s
+      retries: 60
+
+volumes:
+  sweety-data:

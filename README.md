@@ -1,16 +1,16 @@
 # Sweety
 
-Sweety is a small web app for people with diabetes. You record up to 4 blood glucose readings a day and see daily, month-to-date and monthly reports.
+Sweety is a small web app for people with diabetes. You record up to 4 blood glucose readings a day and see daily, month-to-date and monthly reports. The two month reports also draw every reading in a line chart for each slot.
 
 ![The Readings page with two readings for today](docs/screenshots/readings.png)
 
-More screenshots: [an error message](docs/screenshots/error.png), [the Daily report](docs/screenshots/report-daily.png), [the Monthly report](docs/screenshots/report-monthly.png) and [the app on a phone](docs/screenshots/phone.png).
+More screenshots: [an error message](docs/screenshots/error.png), [the Daily report](docs/screenshots/report-daily.png), [the Monthly report with its charts](docs/screenshots/report-monthly.png) and [the app on a phone](docs/screenshots/phone.png).
 
 ## What you need
 
 - Git
-- Node.js 22.12 or newer, with npm
-- PostgreSQL, installed and running
+- Node.js 22.12 or newer (22, 24 or 26), with npm
+- PostgreSQL, installed and running, or Docker with Docker Compose
 
 Tested on Linux with Node.js 22.24, PostgreSQL 16 and Chromium.
 
@@ -24,6 +24,24 @@ cd sweety
 ```
 
 ### 2. Create the databases
+
+Choose one of the two ways.
+
+#### With Docker
+
+In the `sweety` folder:
+
+```bash
+docker compose up -d --wait
+```
+
+This starts PostgreSQL 16 and creates both databases, with the password that is in `server/.env.example`. Now go to step 3.
+
+- **Stop:** `docker compose stop` keeps the data. The command above starts it again, also after a restart of your computer.
+- **Remove:** `docker compose down -v` deletes the database and all its data.
+- **Port 5432 is in use:** if it says `address already in use`, another PostgreSQL is running. Stop that one, or change `127.0.0.1:5432` to `127.0.0.1:5433` in `docker-compose.yml`, and use port 5433 in step 3.
+
+#### Without Docker
 
 Open `psql` as the PostgreSQL administrator:
 
@@ -99,12 +117,13 @@ To get fresh demo data, run `npm run db:seed` in `server` again and log in again
 
 | Message | What to do |
 | --- | --- |
-| `ECONNREFUSED` | PostgreSQL is not running, or it uses another port. Start it, or correct the port in `server/.env` |
-| `password authentication failed for user "sweety"` | The password in `server/.env` is not the one from step 2, or step 2 was skipped |
+| `ECONNREFUSED` | PostgreSQL is not running, or it uses another port. Start it (with Docker, repeat the command in step 2), or correct the port in `server/.env` |
+| `password authentication failed for user "sweety"` | The password in `server/.env` is not the one from step 2, step 2 was skipped, or another PostgreSQL answers on this port |
 | `database "sweety" does not exist` | Do step 2 again |
 | `relation "users" does not exist` | Run `npm run db:setup` |
 | `Missing environment variables` | Copy `.env.example` to `.env` and fill it in, as in step 3 |
 | `EADDRINUSE` | Something else uses port 4000. Change `PORT` in `server/.env` and the address in `client/vite.config.js`, then start both again |
+| `Found another Vite dev process for this project` | The client is already running from this folder. Use the address in the message, or stop that client first |
 | `Cannot reach the server` in the browser | The server is not running. Look at its terminal |
 
 If port 5173 is in use, the client takes the next free port and prints it.
@@ -131,6 +150,7 @@ The client has no automated tests yet. In `client`, `npm run lint` checks the co
 | `POST /api/auth/logout` | Log out |
 | `GET /api/auth/me` | The logged-in user and today's date |
 | `GET /api/readings?date=2026-10-15` | List your readings. The date is optional |
+| `GET /api/readings?from=2026-10-01&to=2026-10-15` | List your readings from one date to another |
 | `POST /api/readings` | Add a reading from `date`, `slot` and `value` |
 | `PUT /api/readings/:id` | Edit a reading |
 | `DELETE /api/readings/:id` | Delete a reading |
@@ -148,7 +168,7 @@ Every error has the same shape. `field` is `null` when no field is to blame.
 
 ## How it is built
 
-The client is React with Vite. The server is Node.js with Express. The database is PostgreSQL.
+The client is React with Vite, and Recharts draws the charts. The server is Node.js with Express. The database is PostgreSQL.
 
 ```text
 server/db              tables, setup and demo data
@@ -158,7 +178,7 @@ server/src/middleware  login check and error answers
 server/src/utils       dates, validation, login cookie
 server/tests           tests for the API, the rules, the dates and the demo data
 client/src/pages       one file for each screen
-client/src/components  forms, lists and report cards
+client/src/components  forms, lists, report cards and charts
 client/src/context     the logged-in user and today's date
 ```
 
@@ -171,6 +191,7 @@ Why it is built this way:
 - **Every readings and reports query filters by the logged-in user.** Another user's reading gives 404, the same as one that does not exist.
 - **The server decides which day is today.** It uses `APP_TIMEZONE`, which is India by default. A server on UTC would refuse today's date in India until 5:30 in the morning.
 - **Dates are text, such as `2026-10-15`.** A JavaScript date can move to the day before in some time zones.
+- **One small chart for each slot, not one chart with 4 lines.** After breakfast, lunch and dinner are often close together, so their lines would cover each other. All 4 charts use the same scale, so you can compare them.
 
 [PLAN.md](PLAN.md) has the build plan. [CLAUDE.md](CLAUDE.md) has the project rules and every error message.
 
@@ -185,6 +206,7 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 - On a day with 4 readings, a new one gets "You can add only 4 readings per day." This check comes before the check for a used slot. Otherwise nobody would ever see it, because there are only 4 slots.
 - A report needs a date, and the date cannot be in the future.
 - An average exactly halfway is rounded up: 100.25 becomes 100.3.
+- A day without a reading is a gap in the chart, never 0.
 - A password needs at least 8 characters and at most 72 bytes, because bcrypt ignores the rest.
 - Everyone shares one time zone, `APP_TIMEZONE`.
 - The app gives no medical advice and does not call a reading high or low.
@@ -197,7 +219,7 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 - There is no limit on login attempts.
 - One browser holds one login. A log in or log out in one window reloads the others, and an open form there is lost. If two windows change the login within a few milliseconds of each other, or of a save, one can briefly act for the wrong account.
 - `db:setup` creates missing tables. It never changes a table that already exists.
-- The Daily report uses two queries. If a reading is saved between them, the count and the list can differ until you refresh.
+- A report asks the database twice: for the numbers and for the readings. If a reading is saved in between, they can differ until you refresh.
 - If one user sends several edits at the same instant, one can fail with "Something went wrong. Please try again." Nothing wrong is saved.
 - The client sets no time limit on a request. If the server never answers, "Loading…" stays until the browser gives up.
 - It was not tested in Firefox or Safari, or on macOS or Windows.
@@ -206,9 +228,7 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 
 - Automated tests for the client, and one browser test of the whole flow
 - A limit on login attempts, and a log out that also cancels the token
-- A chart of the month's readings
 - Pages for long lists in the API
-- A `docker-compose.yml` that starts PostgreSQL
 - A time zone for each user
 
 ### AI tools used

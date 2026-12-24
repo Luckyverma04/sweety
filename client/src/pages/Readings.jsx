@@ -12,9 +12,11 @@ export default function Readings() {
   const date = searchParams.get('date') || today;
   // What the person just did: the message to show, and the slot that gets the focus back.
   const [lastAction, setLastAction] = useState({});
+  // A link or Back can show another day, and the message must not follow to it.
+  const { slot, message } = lastAction.date === date ? lastAction : {};
 
   function showDate(newDate, action = {}) {
-    setLastAction(action);
+    setLastAction({ ...action, date: newDate });
     // Today stays out of the address, so a page left open overnight moves on to the new day.
     setSearchParams(newDate === today ? {} : { date: newDate }, { replace: true });
   }
@@ -28,8 +30,8 @@ export default function Readings() {
       <ReadingList
         key={`${date} ${key}`}
         date={date}
-        focusSlot={lastAction.slot}
-        message={lastAction.message}
+        focusSlot={slot}
+        message={message}
         showDate={showDate}
       />
     </>

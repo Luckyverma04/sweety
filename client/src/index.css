@@ -8,6 +8,8 @@
   --accent: #33478a;
   --accent-dark: #263669;
   --accent-soft: #dfe5f5;
+  /* A lighter step of the accent, so the line stands out from the dark text around it. */
+  --chart: #4059b0;
   --error: #a1262d;
   --error-soft: #fbeaea;
   --space-s: 8px;
@@ -318,6 +320,50 @@ main {
   display: block;
   font-size: 1.75rem;
   line-height: 1.2;
+}
+
+/* 4 small charts, 2 by 2, or one under the other on a phone. */
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-m);
+  margin: var(--space-s) 0 var(--space-m);
+}
+
+.charts figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.charts figcaption {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.charts text {
+  font-size: 0.75rem;
+}
+
+.chart-tip {
+  margin: 0;
+  padding: 4px var(--space-s);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+}
+
+table {
+  width: 100%;
+  margin-top: var(--space-s);
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 6px var(--space-s) 6px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
 }
 
 @media (max-width: 560px) {

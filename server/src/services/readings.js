@@ -20,13 +20,13 @@ function checkFound(isFound) {
   if (!isFound) throw new HttpError(404, 'This reading does not exist.');
 }
 
-// Without a date, lists every reading of the user.
-export async function listReadings(userId, date) {
+// Lists one day, or every day from "from" to "to". Without dates, lists every reading of the user.
+export async function listReadings(userId, from, to = from) {
   const { rows } = await pool.query(
     `SELECT id, reading_date AS date, slot, value FROM readings
-     WHERE user_id = $1 AND ($2::date IS NULL OR reading_date = $2)
-     ORDER BY reading_date DESC, array_position($3::text[], slot::text)`,
-    [userId, date, SLOTS]
+     WHERE user_id = $1 AND ($2::date IS NULL OR reading_date BETWEEN $2 AND $3)
+     ORDER BY reading_date DESC, array_position($4::text[], slot::text)`,
+    [userId, from, to, SLOTS]
   );
   return rows;
 }
