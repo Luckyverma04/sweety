@@ -79,8 +79,11 @@ sweety/
   docs/screenshots/
   server/
     .env.example
+    vitest.config.js
     db/schema.sql
+    db/createTables.js
     db/setup.js
+    db/seedDemoUser.js
     db/seed.js
     src/app.js            Express app, no listen()
     src/server.js         starts the app
@@ -167,16 +170,17 @@ Save emails in lowercase, so the same address cannot register twice.
 - [ ] Save the two tables in `server/db/schema.sql`
 - [ ] Write `npm run db:setup`, which runs that file
 - [ ] Create the pool in `src/db.js`, with the DATE parser from `CLAUDE.md`
+- [ ] Write `getToday()` in `dates.js`, which works out today in `APP_TIMEZONE`
 - [ ] Write `npm run db:seed`: a demo user (Demo User, demo@example.com), a full previous month of readings, and this month up to today
 - [ ] Leave 2 slots empty today, so adding a reading can be shown in the recording
 - [ ] Make the seed safe to run twice by removing only the old demo user first
 - [ ] Test setup: apply the schema to `TEST_DATABASE_URL` and empty the tables between tests
-- [ ] Make the tests refuse to run if `TEST_DATABASE_URL` is missing or equals `DATABASE_URL`
+- [ ] Make the tests refuse to run if `TEST_DATABASE_URL` is missing or uses the same database name as `DATABASE_URL`
 - [ ] Set `fileParallelism: false` in the Vitest config, because all test files share one database
 
 **Check:** `SELECT count(*) FROM readings;` gives the same number after running the seed twice on the same day.
 
-**Commits:** `feat: add database schema`, `feat: add seed script`, `test: set up test database`
+**Commits:** `feat: add database schema`, `test: set up test database`, `feat: work out today in the app time zone`, `feat: add seed script`
 
 ## Phase 2: Sign up and login API
 
@@ -187,7 +191,6 @@ Save emails in lowercase, so the same address cannot register twice.
 - [ ] Set the JWT cookie with `httpOnly`, `sameSite: 'lax'`, and `secure` in production. The JWT and cookie last 7 days
 - [ ] Write `requireAuth`, which reads the cookie and sets `req.userId`
 - [ ] Return 401 when the logged-in user no longer exists, for example after the seed runs again
-- [ ] Write `getToday()` in `dates.js`, which works out today in `APP_TIMEZONE`
 - [ ] Add `/me` and `/logout`. `/me` returns the user and `today`
 - [ ] Add one error handler that returns the shared error shape and hides internal details
 - [ ] Return 400 for an empty or broken JSON body
