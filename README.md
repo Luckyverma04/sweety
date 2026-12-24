@@ -9,7 +9,7 @@ More screenshots: [an error message](docs/screenshots/error.png), [the Daily rep
 ## What you need
 
 - Git
-- Node.js 22.12 or newer, with npm
+- Node.js 22.12 or newer (22, 24 or 26), with npm
 - PostgreSQL, installed and running
 
 Tested on Linux with Node.js 22.24, PostgreSQL 16 and Chromium.
@@ -105,6 +105,7 @@ To get fresh demo data, run `npm run db:seed` in `server` again and log in again
 | `relation "users" does not exist` | Run `npm run db:setup` |
 | `Missing environment variables` | Copy `.env.example` to `.env` and fill it in, as in step 3 |
 | `EADDRINUSE` | Something else uses port 4000. Change `PORT` in `server/.env` and the address in `client/vite.config.js`, then start both again |
+| `Found another Vite dev process for this project` | The client is already running from this folder. Use the address in the message, or stop that client first |
 | `Cannot reach the server` in the browser | The server is not running. Look at its terminal |
 
 If port 5173 is in use, the client takes the next free port and prints it.
