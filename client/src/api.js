@@ -2,6 +2,8 @@ export const LOGIN_NEEDED = 'login-needed';
 export const ACCOUNT_CHANGED = 'account-changed';
 
 const UNREACHABLE = 'Cannot reach the server. Please try again in a moment.';
+const TOO_SLOW = 'The server took too long to answer. Please try again.';
+const TIME_LIMIT = 10_000;
 
 class ApiError extends Error {
   // field is the form field to blame, or null. status is 0 when the server did not answer.
@@ -31,12 +33,14 @@ export async function api(path, { method = 'GET', body } = {}) {
         ...(accountId && { 'X-Account-Id': accountId }),
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(TIME_LIMIT),
     });
     // 204 means success with no body to read.
     data = response.status === 204 ? null : await response.json();
-  } catch {
+  } catch (error) {
     // No answer, or one that is not JSON: when the server is down, the proxy answers instead.
-    throw new ApiError(UNREACHABLE, null, 0);
+    // Nothing is sent again by itself, because a save can have arrived although its answer did not.
+    throw new ApiError(error.name === 'TimeoutError' ? TOO_SLOW : UNREACHABLE, null, 0);
   }
 
   if (response.ok) return data;
