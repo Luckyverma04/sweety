@@ -115,7 +115,7 @@ sweety/
     public/favicon.svg    the page icon
     src/api.js            one fetch helper
     src/slots.js          slot names, in the order of the day
-    src/formatDate.js     writes a date as 15 Oct 2026
+    src/formatDate.js     writes a date as 15 Oct 2026 or 15 Oct
     src/context/          AuthContext.jsx, useAuth.js
     src/pages/            Login, Register, Readings, Reports, NotFound
     src/components/       FormField, Header, ProtectedRoute,
@@ -159,7 +159,7 @@ Save emails in lowercase, so the same address cannot register twice.
 | POST /api/auth/logout | Clear the cookie | 204 | None |
 | GET /api/auth/me | Current user and today's date | 200 | 401 |
 | GET /api/readings?date=2026-10-15 | List own readings, date optional | 200 | 400, 401 |
-| GET /api/readings?from=2026-10-01&to=2026-10-15 | List own readings in a range, both dates needed | 200 | 400, 401 |
+| GET /api/readings?from=2026-10-01&to=2026-10-15 | List own readings in a range. Both dates are needed, unless `?date=` is also sent to fill in the missing one | 200 | 400, 401 |
 | POST /api/readings | Add a reading | 201 | 400, 401, 409 |
 | PUT /api/readings/:id | Edit a reading | 200 | 400, 401, 404, 409 |
 | DELETE /api/readings/:id | Delete a reading | 204 | 401, 404 |
