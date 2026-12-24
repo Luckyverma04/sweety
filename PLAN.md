@@ -10,7 +10,7 @@ Status is one of: Not started, In progress, Done.
 | --- | --- | --- | --- |
 | 0 | Repo, folders, tools | Server and client both start | Done |
 | 1 | Database and seed data | Demo user and readings are in PostgreSQL | Done |
-| 2 | Sign up and login API | Only a logged-in user gets their profile | Not started |
+| 2 | Sign up and login API | Only a logged-in user gets their profile | Done |
 | 3 | Readings API | All validation rules return the right message | Not started |
 | 4 | Reports API | All 3 date ranges are correct | Not started |
 | 5 | React setup, sign up and login pages | Login works and survives a refresh | Not started |
@@ -67,6 +67,8 @@ Copy these into the README under Notes.
 | Report date | Required, and cannot be in the future | Same rule as readings |
 | Another user's reading | Return 404 | Does not reveal that the reading exists |
 | Password | At least 8 characters and at most 72 bytes | bcrypt ignores anything after 72 bytes |
+| Logout | Clears the cookie in the browser; a copied token works until it expires | No list of cancelled tokens is needed for an app this size |
+| Email already used | Register says so | The user needs to know why sign up failed, although it shows that the email has an account |
 
 ## Folder structure
 
@@ -91,8 +93,9 @@ sweety/
     src/db.js             pg pool
     src/middleware/       requireAuth.js, errorHandler.js
     src/routes/           auth.js, readings.js, reports.js
-    src/services/         SQL and business rules
-    src/utils/            dates.js, validateReading.js
+    src/services/         SQL and business rules: users.js
+    src/utils/            dates.js, httpError.js, loginCookie.js,
+                          validateUser.js, validateReading.js
     tests/
   client/
     vite.config.js        proxies /api to the server
@@ -184,17 +187,17 @@ Save emails in lowercase, so the same address cannot register twice.
 
 ## Phase 2: Sign up and login API
 
-- [ ] Register: check name (at most 100 characters), email format (at most 255 characters) and password length, then hash with bcrypt (cost 10)
-- [ ] Register does not log the user in
-- [ ] Return 409 when the email is already used
-- [ ] Login: return "Invalid email or password." for a wrong email or a wrong password
-- [ ] Set the JWT cookie with `httpOnly`, `sameSite: 'lax'`, and `secure` in production. The JWT and cookie last 7 days
-- [ ] Write `requireAuth`, which reads the cookie and sets `req.userId`
-- [ ] Return 401 when the logged-in user no longer exists, for example after the seed runs again
-- [ ] Add `/me` and `/logout`. `/me` returns the user and `today`
-- [ ] Add one error handler that returns the shared error shape and hides internal details
-- [ ] Return 400 for an empty or broken JSON body
-- [ ] Tests: register works, duplicate email fails, wrong password gives 401, `/me` without a cookie gives 401, no response contains `password_hash`, a name or email that is too long gives 400, an empty or broken JSON body gives 400, a deleted user gets 401, `/me` returns today in `APP_TIMEZONE`
+- [x] Register: check name (at most 100 characters), email format (at most 255 characters) and password length, then hash with bcrypt (cost 10)
+- [x] Register does not log the user in
+- [x] Return 409 when the email is already used
+- [x] Login: return "Invalid email or password." for a wrong email or a wrong password
+- [x] Set the JWT cookie with `httpOnly`, `sameSite: 'lax'`, and `secure` in production. The JWT and cookie last 7 days
+- [x] Write `requireAuth`, which reads the cookie and sets `req.userId`
+- [x] Return 401 when the logged-in user no longer exists, for example after the seed runs again
+- [x] Add `/me` and `/logout`. `/me` returns the user and `today`
+- [x] Add one error handler that returns the shared error shape and hides internal details
+- [x] Return 400 for an empty body, with the message for the first missing field, and for broken JSON, with "The request could not be read. Please send valid JSON."
+- [x] Tests: register works, duplicate email fails, wrong password gives 401, `/me` without a cookie gives 401, no response contains `password_hash`, a name or email that is too long gives 400, an empty or broken JSON body gives 400, a deleted user gets 401, `/me` returns today in `APP_TIMEZONE`
 
 **Check:** the stored password starts with `$2b$`, and all tests pass.
 

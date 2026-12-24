@@ -1,0 +1,41 @@
+import bcrypt from 'bcrypt';
+import { pool } from '../db.js';
+import { HttpError } from '../utils/httpError.js';
+
+export const BCRYPT_COST = 10;
+const UNIQUE_VIOLATION = '23505';
+
+export async function createUser({ name, email, password }) {
+  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+  try {
+    const { rows } = await pool.query(
+      'INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email',
+      [name, email, passwordHash]
+    );
+    return rows[0];
+  } catch (error) {
+    // The database decides, so two requests at the same moment cannot both succeed.
+    if (error.code === UNIQUE_VIOLATION) {
+      throw new HttpError(409, 'This email is already registered.', 'email');
+    }
+    throw error;
+  }
+}
+
+export async function checkLogin({ email, password }) {
+  const { rows } = await pool.query(
+    'SELECT id, name, email, password_hash FROM users WHERE email = $1',
+    [email]
+  );
+  const user = rows[0];
+  const isCorrect = user && (await bcrypt.compare(password, user.password_hash));
+  if (!isCorrect) {
+    throw new HttpError(401, 'Invalid email or password.');
+  }
+  return { id: user.id, name: user.name, email: user.email };
+}
+
+export async function findUserById(id) {
+  const { rows } = await pool.query('SELECT id, name, email FROM users WHERE id = $1', [id]);
+  return rows[0];
+}

@@ -1,6 +1,10 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { getPreviousMonthStart, getToday } from '../src/utils/dates.js';
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 test('a new day starts at midnight in the given time zone', () => {
   const beforeMidnight = new Date('2026-10-14T18:29:59Z');
   const midnight = new Date('2026-10-14T18:30:00Z');
@@ -8,10 +12,6 @@ test('a new day starts at midnight in the given time zone', () => {
   expect(getToday(beforeMidnight, 'Asia/Kolkata')).toBe('2026-10-14');
   expect(getToday(midnight, 'Asia/Kolkata')).toBe('2026-10-15');
   expect(getToday(midnight, 'UTC')).toBe('2026-10-14');
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
 });
 
 test('uses Asia/Kolkata when no time zone is given or configured', async () => {
