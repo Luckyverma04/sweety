@@ -1,0 +1,40 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+
+// Fake URLs: loading the config never connects to a database.
+const REAL_URL = 'postgresql://user:password@localhost:5432/app';
+
+beforeEach(() => {
+  vi.resetModules();
+  vi.stubEnv('DATABASE_URL', REAL_URL);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+function loadConfig(testDatabaseUrl) {
+  vi.stubEnv('TEST_DATABASE_URL', testDatabaseUrl);
+  return import('../src/config.js');
+}
+
+test('refuses to run tests without TEST_DATABASE_URL', async () => {
+  await expect(loadConfig('')).rejects.toThrow('Missing environment variables: TEST_DATABASE_URL');
+});
+
+test('refuses the same URL for tests', async () => {
+  await expect(loadConfig(REAL_URL)).rejects.toThrow('must use different database names');
+});
+
+test('refuses the same database name on another host', async () => {
+  const sameName = 'postgresql://user:password@127.0.0.1:5432/app';
+
+  await expect(loadConfig(sameName)).rejects.toThrow('must use different database names');
+});
+
+test('uses the test database when the name is different', async () => {
+  const testUrl = 'postgresql://user:password@localhost:5432/app_test';
+
+  const { config } = await loadConfig(testUrl);
+
+  expect(config.databaseUrl).toBe(testUrl);
+});
