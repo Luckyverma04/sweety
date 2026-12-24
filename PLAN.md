@@ -16,7 +16,7 @@ Status is one of: Not started, In progress, Done.
 | 5 | React setup, sign up and login pages | Login works and survives a refresh | Done |
 | 6 | Readings screen | Add, view, edit and delete work in the browser | Done |
 | 7 | Reports screen | All 3 reports and the empty state show | Done |
-| 8 | README, screenshots, clean-install test | A fresh clone runs using only the README | Not started |
+| 8 | README, screenshots, clean-install test | A fresh clone runs using only the README | Done |
 | 9 | Bonus (optional) | Required parts still pass every test | Not started |
 | 10 | Submit | Reply sent to Kenpath | Not started |
 
@@ -319,12 +319,12 @@ Tasks:
 
 ## Phase 8: README and clean-install test
 
-- [ ] README: what the app does, install steps, database setup, and how to run the server, client and tests
-- [ ] Add the demo login, an API summary and screenshots
-- [ ] Notes: assumptions, what could be improved with more time, and the AI tools used
-- [ ] Remove unused code and `console.log` lines
-- [ ] Clone the repo into a new folder and follow only the README; fix every step that fails
-- [ ] Lucky records a 2 to 3 minute video: log in, add, trigger an error, edit, delete, then the 3 reports
+- [x] README: what the app does, install steps, database setup, and how to run the server, client and tests
+- [x] Add the demo login, an API summary and screenshots
+- [x] Notes: assumptions, what could be improved with more time, and the AI tools used
+- [x] Remove unused code and `console.log` lines
+- [x] Clone the repo into a new folder and follow only the README; fix every step that fails
+- [ ] Lucky records a 2 to 3 minute video: log in, add, trigger an error, edit, delete, then the 3 reports (Lucky; optional, because the brief accepts screenshots instead)
 
 **Check:** the fresh clone runs and all tests pass.
 
