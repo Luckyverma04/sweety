@@ -8,3 +8,8 @@ export function formatDate(date) {
   const [year, month, day] = date.split('-');
   return `${Number(day)} ${MONTHS[Number(month) - 1]} ${year}`;
 }
+
+// 1 Sep 2026 – 30 Sep 2026, or only one date when both are the same day.
+export function formatRange(from, to) {
+  return from === to ? formatDate(from) : `${formatDate(from)} – ${formatDate(to)}`;
+}

@@ -45,7 +45,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/readings" element={<Readings />} />
-            <Route path="/reports" element={<Reports />} />
+            <Route path="/reports/:type?" element={<Reports />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
