@@ -120,7 +120,8 @@ To get fresh demo data, run `npm run db:seed` in `server` again and log in again
 | `ECONNREFUSED` | PostgreSQL is not running, or it uses another port. Start it (with Docker, repeat the command in step 2), or correct the port in `server/.env` |
 | `password authentication failed for user "sweety"` | The password in `server/.env` is not the one from step 2, step 2 was skipped, or another PostgreSQL answers on this port |
 | `database "sweety" does not exist` | Do step 2 again |
-| `relation "users" does not exist` | Run `npm run db:setup` |
+| `relation "users" does not exist`, or `"cancelled_logins"` | Run `npm run db:setup`. Do this after every update of the code too. It keeps your data |
+| `Too many attempts` in the browser | Wait 15 minutes, or start the server again |
 | `Missing environment variables` | Copy `.env.example` to `.env` and fill it in, as in step 3 |
 | `EADDRINUSE` | Something else uses port 4000. Change `PORT` in `server/.env` and the address in `client/vite.config.js`, then start both again |
 | `Found another Vite dev process for this project` | The client is already running from this folder. Use the address in the message, or stop that client first |
@@ -184,10 +185,14 @@ client/src/context     the logged-in user and today's date
 
 Why it is built this way:
 
-- **Plain SQL, no ORM.** There are only two tables, and the queries are short enough to read.
+- **Plain SQL, no ORM.** There are only three small tables, and the queries are short enough to read.
 - **The rules live on the server.** The client shows the server's message beside the field, so the two cannot disagree.
 - **The database checks the main rules too.** Two requests at the same moment cannot fill the same slot twice.
-- **The login is a JWT in an httpOnly cookie.** Scripts on the page cannot read it. It lasts 7 days.
+- **The login is a JWT in an httpOnly cookie.** Scripts on the page cannot read it. It lasts 7 days, and a log out cancels it on the server too.
+- **Every request names the account on the page.** All tabs of a browser share one login. If another tab logged in as someone else, the server refuses the request and the page loads again, so nothing is saved for the wrong person.
+- **Guessing is limited.** After 10 failed logins or 20 registrations from one internet address, the server refuses more for 15 minutes.
+- **Other websites cannot change anything.** The server refuses such requests, and tells the browser not to keep any answer.
+- **A report is one query.** One SQL statement returns the highest, lowest and average together with the readings, so they are from the same moment.
 - **Every readings and reports query filters by the logged-in user.** Another user's reading gives 404, the same as one that does not exist.
 - **The server decides which day is today.** It uses `APP_TIMEZONE`, which is India by default. A server on UTC would refuse today's date in India until 5:30 in the morning.
 - **Dates are text, such as `2026-10-15`.** A JavaScript date can move to the day before in some time zones.
@@ -214,20 +219,19 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 ### Known limits
 
 - It is made to run on your own computer. There is no production setup.
-- The demo password is public, so do not run `db:seed` on a real site. With `NODE_ENV=production`, the server refuses to start with the example `JWT_SECRET`.
-- Logging out clears the cookie in the browser. A copied token works until it expires.
-- There is no limit on login attempts.
-- One browser holds one login. A log in or log out in one window reloads the others, and an open form there is lost. If two windows change the login within a few milliseconds of each other, or of a save, one can briefly act for the wrong account.
+- With `NODE_ENV=production`, the server refuses the example `JWT_SECRET` and any shorter than 32 characters. It cannot tell if a long one is easy to guess.
+- The demo password is public, so `db:seed` refuses `NODE_ENV=production` and a database on another computer. It cannot recognise a real database behind a tunnel on `localhost`.
+- The login limit counts in the memory of one server, for each internet address. A restart clears it, people behind one address share it, and someone with many addresses can try more often.
+- Behind a proxy or a hosting service, `TRUST_PROXY` must be the number of proxies. Otherwise all visitors share one limit.
+- One browser holds one login. A log in or log out in one window reloads the others, and an open form there is lost.
 - `db:setup` creates missing tables. It never changes a table that already exists.
-- A report asks the database twice: for the numbers and for the readings. If a reading is saved in between, they can differ until you refresh.
 - If one user sends several edits at the same instant, one can fail with "Something went wrong. Please try again." Nothing wrong is saved.
-- The client sets no time limit on a request. If the server never answers, "Loading…" stays until the browser gives up.
+- After 10 seconds without an answer, the client shows a message. A save may have arrived all the same. You can try again: the same slot cannot be filled twice.
 - It was not tested in Firefox or Safari, or on macOS or Windows.
 
 ### With more time
 
 - Automated tests for the client, and one browser test of the whole flow
-- A limit on login attempts, and a log out that also cancels the token
 - Pages for long lists in the API
 - A time zone for each user
 
