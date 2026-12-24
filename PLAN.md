@@ -1,0 +1,325 @@
+# Sweety: build plan
+
+Rules and summary are in `CLAUDE.md`. Finish each phase and its Check before starting the next one.
+
+## Progress
+
+Status is one of: Not started, In progress, Done.
+
+| Phase | What we build | Finished when | Status |
+| --- | --- | --- | --- |
+| 0 | Repo, folders, tools | Server and client both start | In progress |
+| 1 | Database and seed data | Demo user and readings are in PostgreSQL | Not started |
+| 2 | Sign up and login API | Only a logged-in user gets their profile | Not started |
+| 3 | Readings API | All validation rules return the right message | Not started |
+| 4 | Reports API | All 3 date ranges are correct | Not started |
+| 5 | React setup, sign up and login pages | Login works and survives a refresh | Not started |
+| 6 | Readings screen | Add, view, edit and delete work in the browser | Not started |
+| 7 | Reports screen | All 3 reports and the empty state show | Not started |
+| 8 | README, screenshots, clean-install test | A fresh clone runs using only the README | Not started |
+| 9 | Bonus (optional) | Required parts still pass every test | Not started |
+| 10 | Submit | Reply sent to Kenpath | Not started |
+
+## The brief from Kenpath
+
+**1. Sign up and log in**
+
+- Register with name, email and password, then log in.
+- Passwords are hashed with bcrypt.
+- A user sees only their own readings.
+
+**2. Readings: add, view, edit, delete**
+
+- Each reading has a date, a slot and a value in mg/dl.
+- The slots are Morning (fasting), After breakfast, After lunch and After dinner.
+- The UI shows a clear message when a validation rule fails. The rules and exact messages are in `CLAUDE.md`.
+
+**3. Reports**
+
+- Each report shows the highest, lowest and average (1 decimal), and the number of readings.
+- Daily covers the selected date and lists each reading with its slot.
+- Month-to-date covers the 1st of the month to the selected date.
+- Monthly covers the whole previous month.
+- With no readings, show a friendly empty state.
+
+**4. Submission**
+
+- Public GitHub repo with regular commits.
+- README: install, database setup, how to run the server, client and tests, and a Notes section.
+- `.env.example` listing every variable, with no real secrets.
+- Seed script with a demo user and sample readings.
+- Screenshots, or a 2 to 3 minute screen recording.
+
+## Decisions and assumptions
+
+Copy these into the README under Notes.
+
+| Topic | Decision | Why |
+| --- | --- | --- |
+| Database access | Plain SQL through `pg` | Two tables only, so an ORM is not needed |
+| Login session | JWT in an httpOnly cookie | Page scripts cannot read the token |
+| Length of a login | The JWT and cookie last 7 days | No need to log in every day |
+| After registering | Go to the Login page with a success message | The brief says register, then log in |
+| Today's date | The server works it out in `APP_TIMEZONE` and sends it to the client | A server on UTC would reject today's date in India before 5:30 AM |
+| Missing value | `null`, `undefined` and an empty string are missing; 0 is not | 0 is a number, but outside 40 to 600 |
+| 4 readings a day | Check the daily count first, then the duplicate slot | With only 4 slots, a full day would otherwise always show the duplicate message |
+| Decimals such as 95.5 | Rejected with the 40 to 600 message | The brief says whole numbers only |
+| Report date | Required, and cannot be in the future | Same rule as readings |
+| Another user's reading | Return 404 | Does not reveal that the reading exists |
+| Password | At least 8 characters and at most 72 bytes | bcrypt ignores anything after 72 bytes |
+
+## Folder structure
+
+```text
+sweety/
+  CLAUDE.md
+  PLAN.md
+  README.md
+  .gitignore
+  docs/screenshots/
+  server/
+    .env.example
+    db/schema.sql
+    db/setup.js
+    db/seed.js
+    src/app.js            Express app, no listen()
+    src/server.js         starts the app
+    src/config.js         reads and checks env variables
+    src/db.js             pg pool
+    src/middleware/       requireAuth.js, errorHandler.js
+    src/routes/           auth.js, readings.js, reports.js
+    src/services/         SQL and business rules
+    src/utils/            dates.js, validateReading.js
+    tests/
+  client/
+    vite.config.js        proxies /api to the server
+    src/api.js            one fetch helper
+    src/context/AuthContext.jsx
+    src/pages/            Login, Register, Readings, Reports
+    src/components/       ReadingForm, ReadingList, ReportCard
+```
+
+## Database
+
+```sql
+CREATE TABLE IF NOT EXISTS users (
+  id            SERIAL PRIMARY KEY,
+  name          VARCHAR(100) NOT NULL,
+  email         VARCHAR(255) NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS readings (
+  id           SERIAL PRIMARY KEY,
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reading_date DATE NOT NULL,
+  slot         VARCHAR(20) NOT NULL CHECK (slot IN
+    ('morning_fasting', 'after_breakfast', 'after_lunch', 'after_dinner')),
+  value        SMALLINT NOT NULL CHECK (value BETWEEN 40 AND 600),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (user_id, reading_date, slot)
+);
+```
+
+Save emails in lowercase, so the same address cannot register twice.
+
+## API
+
+| Method and path | Purpose | Success | Main errors |
+| --- | --- | --- | --- |
+| GET /api/health | Check that the server is running | 200 | None |
+| POST /api/auth/register | Create account | 201 | 400, 409 |
+| POST /api/auth/login | Log in | 200 | 400, 401 |
+| POST /api/auth/logout | Clear the cookie | 204 | None |
+| GET /api/auth/me | Current user and today's date | 200 | 401 |
+| GET /api/readings?date=2026-10-15 | List own readings, date optional | 200 | 400, 401 |
+| POST /api/readings | Add a reading | 201 | 400, 401, 409 |
+| PUT /api/readings/:id | Edit a reading | 200 | 400, 401, 404, 409 |
+| DELETE /api/readings/:id | Delete a reading | 204 | 401, 404 |
+| GET /api/reports/daily?date= | Selected date, with its readings | 200 | 400, 401 |
+| GET /api/reports/month-to-date?date= | 1st of the month to the selected date | 200 | 400, 401 |
+| GET /api/reports/monthly?date= | Whole previous month | 200 | 400, 401 |
+
+---
+
+## Phase 0: Setup
+
+- [ ] Check that Node.js (current LTS), PostgreSQL and Git are available
+- [ ] Use the GitHub repo `Luckyverma04/sweety` and set the commit author
+- [ ] Add `.gitignore` with `node_modules`, `.env` and `dist`, before the first commit
+- [ ] In `server`, install `express pg bcrypt jsonwebtoken cookie-parser dotenv`, plus `vitest supertest` as dev packages
+- [ ] Create `.env.example` with `NODE_ENV`, `PORT`, `DATABASE_URL`, `TEST_DATABASE_URL`, `JWT_SECRET` and `APP_TIMEZONE`
+- [ ] Make `config.js` stop with a clear message when a required variable is missing. `TEST_DATABASE_URL` is required only when tests run
+- [ ] Add `GET /api/health`, which returns `{ "ok": true }`, with one test
+- [ ] Create `client` with `npm create vite@latest client -- --template react`, then install `react-router-dom`
+- [ ] Proxy `/api` to `http://localhost:4000` in `vite.config.js`, so CORS is not needed
+- [ ] Ask before the first push, then push at the end of each phase
+
+**Check:** `/api/health` opens through the client address.
+
+**Commits:** `chore: add project guide and gitignore`, `chore: set up server`, `feat: check environment variables on startup`, `feat: add health endpoint`, `chore: set up client`, `chore: proxy api requests to the server`
+
+## Phase 1: Database and seed data
+
+- [ ] Create two databases: `sweety` and `sweety_test`
+- [ ] Save the two tables in `server/db/schema.sql`
+- [ ] Write `npm run db:setup`, which runs that file
+- [ ] Create the pool in `src/db.js`, with the DATE parser from `CLAUDE.md`
+- [ ] Write `npm run db:seed`: a demo user (Demo User, demo@example.com), a full previous month of readings, and this month up to today
+- [ ] Leave 2 slots empty today, so adding a reading can be shown in the recording
+- [ ] Make the seed safe to run twice by removing only the old demo user first
+- [ ] Test setup: apply the schema to `TEST_DATABASE_URL` and empty the tables between tests
+- [ ] Make the tests refuse to run if `TEST_DATABASE_URL` is missing or equals `DATABASE_URL`
+- [ ] Set `fileParallelism: false` in the Vitest config, because all test files share one database
+
+**Check:** `SELECT count(*) FROM readings;` gives the same number after running the seed twice on the same day.
+
+**Commits:** `feat: add database schema`, `feat: add seed script`, `test: set up test database`
+
+## Phase 2: Sign up and login API
+
+- [ ] Register: check name (at most 100 characters), email format (at most 255 characters) and password length, then hash with bcrypt (cost 10)
+- [ ] Register does not log the user in
+- [ ] Return 409 when the email is already used
+- [ ] Login: return "Invalid email or password." for a wrong email or a wrong password
+- [ ] Set the JWT cookie with `httpOnly`, `sameSite: 'lax'`, and `secure` in production. The JWT and cookie last 7 days
+- [ ] Write `requireAuth`, which reads the cookie and sets `req.userId`
+- [ ] Return 401 when the logged-in user no longer exists, for example after the seed runs again
+- [ ] Write `getToday()` in `dates.js`, which works out today in `APP_TIMEZONE`
+- [ ] Add `/me` and `/logout`. `/me` returns the user and `today`
+- [ ] Add one error handler that returns the shared error shape and hides internal details
+- [ ] Return 400 for an empty or broken JSON body
+- [ ] Tests: register works, duplicate email fails, wrong password gives 401, `/me` without a cookie gives 401, no response contains `password_hash`, a name or email that is too long gives 400, an empty or broken JSON body gives 400, a deleted user gets 401, `/me` returns today in `APP_TIMEZONE`
+
+**Check:** the stored password starts with `$2b$`, and all tests pass.
+
+**Commits:** `feat: add register and login`, `feat: protect routes with auth middleware`, `test: cover auth`
+
+## Phase 3: Readings API
+
+Run the checks in this order and stop at the first failure:
+
+1. Value is missing: `null`, `undefined` or an empty string.
+2. Value is not a whole number from 40 to 600.
+3. Slot is not one of the 4 allowed: "Please choose a valid slot."
+4. Date is not a real date in `YYYY-MM-DD` form: "Please enter a valid date."
+5. Date is after today.
+6. The day already has 4 readings.
+7. The slot is already used that day.
+
+Tasks:
+
+- [ ] Put checks 1 to 5 in `validateReading.js`, a plain function that takes `today` as an argument
+- [ ] Put checks 6 and 7 in the readings service
+- [ ] When editing, leave the reading itself out of checks 6 and 7
+- [ ] Catch PostgreSQL error `23505` and return the duplicate message, in case two requests arrive together
+- [ ] Add `user_id = $n` to every query, including edit and delete
+- [ ] Return 404 when the id in the URL is not a number, such as `/api/readings/abc`
+- [ ] Unit tests: `null`, `undefined` and an empty string as a missing value, 0 with the 40 to 600 message, 39, 40, 600, 601, 95.5, a future date and an impossible date such as 2026-02-30
+- [ ] API tests: duplicate slot, 5th reading, editing without changing the slot, moving a reading to a full day, another user's reading giving 404, an id that is not a number giving 404, and an empty body giving 400
+
+**Check:** every rule returns its exact message.
+
+**Commits:** `feat: add reading validation`, `feat: add readings CRUD`, `test: cover reading rules`
+
+## Phase 4: Reports API
+
+- [ ] Write `getReportRange(type, date)` in `dates.js`, returning `from` and `to`
+- [ ] Use one query for all 3 reports: `MAX(value)`, `MIN(value)`, `ROUND(AVG(value), 1)`, `COUNT(*)`
+- [ ] Convert the average and count with `Number()`, because `pg` returns them as text
+- [ ] Return 400 with "Please enter a valid date." when `date` is missing or not a real date
+- [ ] For the daily report, also return the readings in slot order, not alphabetical order
+- [ ] With no readings, return `count: 0` and `null` for the other three
+- [ ] Tests: use every range below, an average that needs rounding, an empty report, a missing date, and proof that another user's readings are not counted
+
+| Report | Selected date | From | To |
+| --- | --- | --- | --- |
+| Daily | 15 Oct 2026 | 15 Oct 2026 | 15 Oct 2026 |
+| Month-to-date | 15 Oct 2026 | 1 Oct 2026 | 15 Oct 2026 |
+| Monthly | 15 Oct 2026 | 1 Sep 2026 | 30 Sep 2026 |
+| Monthly, new year | 10 Jan 2026 | 1 Dec 2025 | 31 Dec 2025 |
+| Monthly, leap year | 5 Mar 2024 | 1 Feb 2024 | 29 Feb 2024 |
+
+**Check:** readings of 100, 101 and 101 give an average of 100.7.
+
+**Commits:** `feat: add report date ranges`, `feat: add reports API`, `test: cover reports`
+
+## Phase 5: React setup and login
+
+- [ ] Write one `api.js` helper that sends JSON and throws the server's error message and field
+- [ ] Create `AuthContext`, which calls `/api/auth/me` when the app loads and after login, and keeps the user and `today`
+- [ ] Build the Register and Login pages with a message under each field
+- [ ] Put `noValidate` on every form, so the server's message shows and not the browser's own
+- [ ] After registering, go to Login and show a success message
+- [ ] Protect the Readings and Reports pages; send logged-out users to Login
+- [ ] Add a header with the user's name, links and a Log out button
+- [ ] Disable the submit button while a request is running
+
+**Check:** register, refresh, log out and log in again all work.
+
+**Commits:** `feat: add auth pages`, `feat: add protected routes`
+
+## Phase 6: Readings screen
+
+- [ ] Date picker, with `today` from `/api/auth/me` as the default and the latest allowed date. Do not set the time zone in the client
+- [ ] Show all 4 slots for that day, each with its value or an Add button
+- [ ] Use the same form for add and edit, with date, slot and value
+- [ ] Put `noValidate` on the form, and send an empty value as `null`, because `Number('')` is 0
+- [ ] Show the server's exact message beside the field that failed
+- [ ] Ask for confirmation before deleting
+- [ ] Handle loading, network errors and a day with no readings
+- [ ] Label every input, and check the page at phone width
+
+**Check:** trigger each validation message in the browser. For the 4-per-day and duplicate-slot rules, edit a reading's date or slot.
+
+**Commits:** `feat: show daily readings`, `feat: add and edit readings`, `feat: delete readings`
+
+## Phase 7: Reports screen
+
+- [ ] One date picker and 3 tabs: Daily, Month-to-date and Monthly
+- [ ] Always show the date range, such as "1 Sep 2026 – 30 Sep 2026", so it is clear that Monthly means last month
+- [ ] 4 cards: highest, lowest, average and number of readings
+- [ ] For Daily, list each reading with its slot
+- [ ] Empty state: "No readings for this period yet.", with a link to add one
+- [ ] Show the average with 1 decimal, so 110 appears as 110.0
+
+**Check:** compare one report with a calculation done by hand from the seed data.
+
+**Commits:** `feat: add reports page`, `feat: add empty state for reports`
+
+## Phase 8: README and clean-install test
+
+- [ ] README: what the app does, install steps, database setup, and how to run the server, client and tests
+- [ ] Add the demo login, an API summary and screenshots
+- [ ] Notes: assumptions, what could be improved with more time, and the AI tools used
+- [ ] Remove unused code and `console.log` lines
+- [ ] Clone the repo into a new folder and follow only the README; fix every step that fails
+- [ ] Lucky records a 2 to 3 minute video: log in, add, trigger an error, edit, delete, then the 3 reports
+
+**Check:** the fresh clone runs and all tests pass.
+
+**Commits:** `docs: add README and screenshots`, `refactor: clean up`
+
+## Phase 9: Bonus (optional)
+
+Start only when Phase 8 is done. Work in this order:
+
+- [ ] Line chart of the month's readings, with Recharts
+- [ ] `docker-compose.yml` that starts PostgreSQL
+- [ ] Pagination: `GET /api/readings?page=1&limit=20`
+- [ ] React Testing Library tests for the reading form
+
+## Phase 10: Submit
+
+Lucky does this himself, by replying to Kenpath's email.
+
+- [ ] The repo is public and opens in a private browser window
+- [ ] The history shows regular commits
+- [ ] No `.env` file or real secret is anywhere in the history
+- [ ] `.env.example` lists every variable
+- [ ] The seed script creates the demo user and readings
+- [ ] README has setup, run, test and Notes sections
+- [ ] Screenshots or the recording open without asking for access
+- [ ] The reply is in the same email thread, with the GitHub link and the screenshots or recording
