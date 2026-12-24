@@ -58,17 +58,18 @@ Do not add any other package, except the ones named in `PLAN.md`.
 
 ## Rules that must not break
 
-**Validation messages.** Use these exact words:
+**Validation messages.** Use these exact words. The checks run in the order in Phase 3 of `PLAN.md`, not in the order of this table:
 
-| Rule | Message |
-| --- | --- |
-| Value is missing | Please enter a glucose value. |
-| Not a whole number from 40 to 600 | Value must be between 40 and 600 mg/dl. |
-| Slot is not one of the 4 allowed | Please choose a valid slot. |
-| Date is not a real date | Please enter a valid date. |
-| Slot already used that day | You already have an After lunch reading for this date. |
-| Day already has 4 readings | You can add only 4 readings per day. |
-| Date is after today | Date cannot be in the future. |
+| Rule | Status | Field | Message |
+| --- | --- | --- | --- |
+| Value is missing | 400 | `value` | Please enter a glucose value. |
+| Not a whole number from 40 to 600 | 400 | `value` | Value must be between 40 and 600 mg/dl. |
+| Slot is not one of the 4 allowed | 400 | `slot` | Please choose a valid slot. |
+| Date is not a real date | 400 | `date` | Please enter a valid date. |
+| Slot already used that day | 409 | `slot` | You already have an After lunch reading for this date. |
+| Day already has 4 readings | 409 | `date` | You can add only 4 readings per day. |
+| Date is after today | 400 | `date` | Date cannot be in the future. |
+| No such reading, or another user's | 404 | `null` | This reading does not exist. |
 
 A value is missing when it is `null`, `undefined` or an empty string. The number 0 is not missing, so it gets the 40 to 600 message.
 
