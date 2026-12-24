@@ -1,0 +1,45 @@
+import { ChevronDown, LogOut } from 'lucide-react';
+import { DropdownMenu } from 'radix-ui';
+import { useAuth } from '../context/useAuth.js';
+import Menu, { MENU_ITEM } from './Menu.jsx';
+
+export default function UserMenu({ notify }) {
+  const { user, logOut } = useAuth();
+
+  async function handleLogOut() {
+    try {
+      await logOut();
+    } catch (error) {
+      // The cookie is still there, so the user is still logged in.
+      notify(error.message, true);
+    }
+  }
+
+  const trigger = (
+    <>
+      <span
+        className="grid size-8 place-items-center rounded-full bg-accent-soft text-accent"
+        aria-hidden="true"
+      >
+        {/* Spread into characters, because [0] on the text would cut an emoji in half. */}
+        {[...user.name][0].toUpperCase()}
+      </span>
+      <span className="sr-only">Account of </span>
+      <span className="max-w-40 truncate max-lg:sr-only">{user.name}</span>
+      <ChevronDown className="hidden size-4 lg:block" />
+    </>
+  );
+
+  return (
+    <Menu trigger={trigger}>
+      <DropdownMenu.Label className="max-w-64 border-b border-line mb-1.5 px-3 pt-1.5 pb-3">
+        <span className="block truncate font-semibold">{user.name}</span>
+        <span className="block truncate text-ink-soft">{user.email}</span>
+      </DropdownMenu.Label>
+      <DropdownMenu.Item className={MENU_ITEM} onSelect={handleLogOut}>
+        <LogOut className="size-4 text-ink-soft" />
+        Log out
+      </DropdownMenu.Item>
+    </Menu>
+  );
+}
