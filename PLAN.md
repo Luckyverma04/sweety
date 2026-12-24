@@ -15,7 +15,7 @@ Status is one of: Not started, In progress, Done.
 | 4 | Reports API | All 3 date ranges are correct | Done |
 | 5 | React setup, sign up and login pages | Login works and survives a refresh | Done |
 | 6 | Readings screen | Add, view, edit and delete work in the browser | Done |
-| 7 | Reports screen | All 3 reports and the empty state show | Not started |
+| 7 | Reports screen | All 3 reports and the empty state show | Done |
 | 8 | README, screenshots, clean-install test | A fresh clone runs using only the README | Not started |
 | 9 | Bonus (optional) | Required parts still pass every test | Not started |
 | 10 | Submit | Reply sent to Kenpath | Not started |
@@ -72,8 +72,10 @@ Copy these into the README under Notes.
 | Years before 1000 | Rejected as not a real date | PostgreSQL has no year 0, and a date picker sends `0202` while 2026 is typed |
 | Password | At least 8 characters and at most 72 bytes | bcrypt ignores anything after 72 bytes |
 | Logout | Clears the cookie in the browser; a copied token works until it expires | No list of cancelled tokens is needed for an app this size |
-| Open tabs and windows | A log in or log out reloads the others, and returning to a tab asks `/me` again | No tab keeps showing another account, or yesterday's date after midnight |
+| Open tabs and windows | A log in or log out reloads the others, and returning to a tab asks `/me` again | No tab keeps showing another account, or yesterday's date after midnight. One limit: if two windows change the login within a few milliseconds of each other, or of a save, one can briefly act for the wrong account |
 | Date on the Readings page | Kept in the address as `?date=`; today is left out | A refresh keeps the day, and other pages can link to a date |
+| Report type and date | Kept in the address, as in `/reports/monthly?date=2026-10-15` | A refresh and Back keep the report |
+| Link in an empty report | Goes to the last day of the period, so for Monthly the last day of that month | A reading on the selected date would not count in the Monthly report |
 | Email already used | Register says so | The user needs to know why sign up failed, although it shows that the email has an account |
 
 ## Folder structure
@@ -111,7 +113,8 @@ sweety/
     src/context/          AuthContext.jsx, useAuth.js
     src/pages/            Login, Register, Readings, Reports, NotFound
     src/components/       FormField, Header, ProtectedRoute,
-                          ReadingForm, ReadingList, ReportCard
+                          ReadingForm, ReadingList, DatePicker,
+                          ReportDetails, ReportCard
 ```
 
 ## Database
@@ -302,12 +305,12 @@ Tasks:
 
 ## Phase 7: Reports screen
 
-- [ ] One date picker and 3 tabs: Daily, Month-to-date and Monthly
-- [ ] Always show the date range, such as "1 Sep 2026 – 30 Sep 2026", so it is clear that Monthly means last month
-- [ ] 4 cards: highest, lowest, average and number of readings
-- [ ] For Daily, list each reading with its slot
-- [ ] Empty state: "No readings for this period yet.", with a link to add one
-- [ ] Show the average with 1 decimal, so 110 appears as 110.0
+- [x] One date picker and 3 tabs: Daily, Month-to-date and Monthly
+- [x] Always show the date range, such as "1 Sep 2026 – 30 Sep 2026", so it is clear that Monthly means last month
+- [x] 4 cards: highest, lowest, average and number of readings
+- [x] For Daily, list each reading with its slot
+- [x] Empty state: "No readings for this period yet.", with a link to add one
+- [x] Show the average with 1 decimal, so 110 appears as 110.0
 
 **Check:** compare one report with a calculation done by hand from the seed data.
 
