@@ -28,7 +28,7 @@ export default function AuthLayout({ title, children }) {
           <ThemeMenu />
         </div>
         <div className="mx-auto w-full max-w-sm pt-3 md:my-auto">
-          <h1 className="mb-7 text-3xl font-bold tracking-tight">{title}</h1>
+          <h1 className="mb-7 text-3xl font-bold tracking-tight max-sm:pr-12">{title}</h1>
           {children}
         </div>
       </main>
