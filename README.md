@@ -1,10 +1,56 @@
 # Sweety
 
-Sweety is a small web app for people with diabetes. You record up to 4 blood glucose readings a day and see daily, month-to-date and monthly reports. The two month reports also draw every reading in a line chart for each slot.
+Sweety is a blood glucose diary for people with diabetes. You record up to 4 readings a day and see daily, month-to-date and monthly reports. It is a take-home assignment, built with React, Express and PostgreSQL.
 
-![The Readings page with two readings for today](docs/screenshots/readings.png)
+![The Dashboard with the four readings of today, a chart of 14 days and the recent readings](docs/screenshots/dashboard.png)
 
-More screenshots: [an error message](docs/screenshots/error.png), [the Daily report](docs/screenshots/report-daily.png), [the Monthly report with its charts](docs/screenshots/report-monthly.png) and [the app on a phone](docs/screenshots/phone.png).
+## What you can do
+
+- Register, log in and log out.
+- Add, view, edit and delete readings in 4 slots: Morning (fasting), After breakfast, After lunch and After dinner.
+- See on the Dashboard which of today's readings are missing, the last 14 days and the recent readings.
+- Pick a day in a month calendar that shows how full each day is.
+- See the highest, lowest and average value and the number of readings, for a day, for the month so far and for the month before. The two month reports draw a chart for each slot.
+- Save a report as a CSV file, or print it.
+- Use it on a phone or with the keyboard, in a light or a dark theme.
+
+It gives no medical advice and never calls a reading high or low.
+
+## Screenshots
+
+| Log in | A message beside the field |
+| --- | --- |
+| ![The Login page](docs/screenshots/login.png) | ![The dialog to add a reading, refusing 95.5](docs/screenshots/reading-dialog.png) |
+| **Readings** | **Monthly report** |
+| ![The Readings page with four slot cards and the month calendar](docs/screenshots/readings.png) | ![The Monthly report with its numbers and four charts](docs/screenshots/report-monthly.png) |
+| **Dark theme** | **Phone** |
+| ![The Dashboard in the dark theme](docs/screenshots/dashboard-dark.png) | <img src="docs/screenshots/dashboard-phone.png" alt="The Dashboard on a phone" width="260"> |
+
+A [script for a 2 to 3 minute demonstration](docs/demo-script.md) is in `docs`.
+
+## How it works
+
+```mermaid
+flowchart TB
+  browser["Browser: the React app"]
+  web["Web server on the same address<br>(Vite on your computer)"]
+  subgraph express["Express API"]
+    direction TB
+    every["Every request: security headers, no caching,<br>refuse changes from other websites, read the body and cookie"]
+    auth["/api/auth<br>limit on failed logins and registrations"]
+    data["/api/readings and /api/reports<br>requireAuth: who is logged in?"]
+    services["Services: rules and SQL"]
+    every --> auth --> services
+    every --> data --> services
+  end
+  db[("PostgreSQL")]
+  browser -- "pages and scripts" --> web
+  browser -- "/api requests, with the login cookie" --> web
+  web -- "passes /api on" --> every
+  services --> db
+```
+
+**The login cookie.** After a correct password, the server sets a cookie that holds a signed token (a JWT). The browser keeps it, scripts on the page cannot read it, and the browser sends it with every request to `/api`. `requireAuth` checks the signature, and that the user still exists and has not logged out.
 
 ## What you need
 
@@ -14,7 +60,9 @@ More screenshots: [an error message](docs/screenshots/error.png), [the Daily rep
 
 Tested on Linux with Node.js 22.24, PostgreSQL 16 and Chromium.
 
-## Run the app
+## Quick start
+
+Step 2 has a way with Docker and a way without it. All other steps are the same for both.
 
 ### 1. Get the code
 
@@ -63,6 +111,16 @@ CREATE DATABASE sweety_test OWNER sweety;
 The app uses `sweety`. The tests use `sweety_test`.
 
 You can keep `your_password` as it is, because `server/.env.example` has the same text. To use another password, change it here and in both database addresses in step 3.
+
+#### With a hosted database such as Neon
+
+Do this in place of the two ways above. This was not tested with Neon.
+
+1. Create two databases there, for example `sweety` and `sweety_test`.
+2. In step 3, put the connection string of the first one after `DATABASE_URL=`, and of the second one after `TEST_DATABASE_URL=`. The names must differ, because the tests empty the second one.
+3. Also set `ALLOW_DEMO_SEED=true` in `server/.env` before `npm run db:seed`. Without it, `db:seed` refuses a database on another computer: the password of the demo user is public, so it must be a choice to add that user there.
+
+`npm run db:setup` creates the tables, as with a local database. The tests talk to the database very often, so over the internet they are slower and can time out. The browser tests add the demo user to the test database, so they need `ALLOW_DEMO_SEED=true` too.
 
 ### 3. Start the server
 
@@ -129,17 +187,61 @@ To get fresh demo data, run `npm run db:seed` in `server` again and log in again
 
 If port 5173 is in use, the client takes the next free port and prints it.
 
-## Run the tests
+## Environment variables
 
-PostgreSQL must be running. In `server`:
+The server reads them from `server/.env`. The client has none.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | `production` marks the cookie `Secure` (HTTPS only) and checks `JWT_SECRET`. `test` uses the test database |
+| `PORT` | `4000` | The port of the API |
+| `DATABASE_URL` | none, required | The database of the app |
+| `TEST_DATABASE_URL` | none, required for the tests | A database with another name. The tests empty it |
+| `JWT_SECRET` | none, required | Signs the logins. A long random text, at least 32 characters in production |
+| `APP_TIMEZONE` | `Asia/Kolkata` | Decides which date is today |
+| `LOGIN_LIMIT` | `10` | Failed logins from one internet address in 15 minutes |
+| `REGISTER_LIMIT` | `20` | Registrations from one internet address in 15 minutes |
+| `TRUST_PROXY` | `0` | How many proxies stand in front of the server |
+| `ALLOW_DEMO_SEED` | `false` | `true` lets `db:seed` add the demo user in production or on another computer |
+
+## Tests
+
+PostgreSQL must be running and `server/.env` filled in.
+
+The server and browser tests both use only the database in `TEST_DATABASE_URL`, and they cannot run at the same time. Never put the address of the real database there.
+
+### Server tests
+
+In `server`, the API, the rules, the dates and the demo data:
 
 ```bash
 npm test
 ```
 
-The tests empty the database in `TEST_DATABASE_URL` each time. Never put the address of the real database there.
+### Client tests
 
-The client has no automated tests yet. In `client`, `npm run lint` checks the code and `npm run build` checks that it builds.
+In `client`, after `npm ci`. They run without a server:
+
+```bash
+npm test
+```
+
+`npm run lint` checks the code and `npm run build` checks that it builds.
+
+### Browser tests
+
+They start the API and a build of the client themselves, so stop your own servers first: ports 4000 and 5173 must be free. `server` and `client` must be installed with `npm ci`. In the `sweety` folder:
+
+```bash
+cd e2e
+npm ci
+npx playwright install chromium
+npm test
+```
+
+On Linux, `npx playwright install --with-deps chromium` also installs the system libraries that the browser needs. The tests use Chromium only, and leave their test users in the test database.
+
+GitHub Actions runs all three kinds of tests, lint and build for pull requests and for `main`: see [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ## API
 
@@ -161,48 +263,39 @@ The client has no automated tests yet. In `client`, `npm run lint` checks the co
 
 `/me`, the readings and the reports need a login. The slots are `morning_fasting`, `after_breakfast`, `after_lunch` and `after_dinner`.
 
+A report has `from`, `to`, `highest`, `lowest`, `average`, `count` and `readings`. Without readings, `highest`, `lowest` and `average` are `null`.
+
 Every error has the same shape. `field` is `null` when no field is to blame.
 
 ```json
 { "error": { "field": "value", "message": "Value must be between 40 and 600 mg/dl." } }
 ```
 
-## How it is built
+The statuses are 400, 401, 403, 404, 409, 413, 415, 429 and 500.
 
-The client is React with Vite, and Recharts draws the charts. The server is Node.js with Express. The database is PostgreSQL.
+## Security
 
-```text
-server/db              tables, setup and demo data
-server/src/routes      read the request, call a service, send the answer
-server/src/services    business rules and SQL
-server/src/middleware  login check and error answers
-server/src/utils       dates, validation, login cookie
-server/tests           tests for the API, the rules, the dates and the demo data
-client/src/pages       one file for each screen
-client/src/components  forms, lists, report cards and charts
-client/src/context     the logged-in user and today's date
-```
-
-Why it is built this way:
-
-- **Plain SQL, no ORM.** There are only three small tables, and the queries are short enough to read.
-- **The rules live on the server.** The client shows the server's message beside the field, so the two cannot disagree.
-- **The database checks the main rules too.** Two requests at the same moment cannot fill the same slot twice.
-- **The login is a JWT in an httpOnly cookie.** Scripts on the page cannot read it. It lasts 7 days, and a log out cancels it on the server too.
+- **Passwords** are stored as bcrypt hashes. No answer contains a password or a hash.
+- **The login** is a JWT in an httpOnly, `SameSite=Lax` cookie that lasts 7 days. A log out cancels it on the server too, so a copy of the cookie stops working.
+- **Your data only.** Every readings and reports query filters by the logged-in user. Another user's reading gives 404, the same as one that does not exist.
 - **Every request names the account on the page.** All tabs of a browser share one login. If another tab logged in as someone else, the server refuses the request and the page loads again, so nothing is saved for the wrong person.
 - **Guessing is limited.** After 10 failed logins or 20 registrations from one internet address, the server refuses more for 15 minutes.
-- **Other websites cannot change anything.** The server refuses such requests, and tells the browser not to keep any answer.
-- **A report is one query.** One SQL statement returns the highest, lowest and average together with the readings, so they are from the same moment.
-- **Every readings and reports query filters by the logged-in user.** Another user's reading gives 404, the same as one that does not exist.
-- **The server decides which day is today.** It uses `APP_TIMEZONE`, which is India by default. A server on UTC would refuse today's date in India until 5:30 in the morning.
-- **Dates are text, such as `2026-10-15`.** A JavaScript date can move to the day before in some time zones.
-- **One small chart for each slot, not one chart with 4 lines.** After breakfast, lunch and dinner are often close together, so their lines would cover each other. All 4 charts use the same scale, so you can compare them.
+- **Other websites cannot change anything.** The server refuses such requests. It sends security headers with Helmet, and tells the browser not to keep any answer.
+- **SQL** always uses parameters. The database also checks the value range, the slot names and one reading per slot.
+- **No other site.** The running app loads its fonts and icons from itself and sends nothing elsewhere.
 
-[PLAN.md](PLAN.md) has the build plan. [CLAUDE.md](CLAUDE.md) has the project rules and every error message.
+Its limits:
+
+- The login limit counts in the memory of one server. A restart clears it, people behind one address share it, and someone with many addresses can try more often.
+- Behind a proxy or a hosting service, `TRUST_PROXY` must be the number of proxies. With a wrong number, all visitors share one limit, or can escape it.
+- In production the server refuses a short or example `JWT_SECRET`. It cannot tell if a long one is easy to guess.
+- The demo password is public. `db:seed` cannot recognise a real database behind a tunnel on `localhost`.
+- Registration says when an email is already used, so it shows who has an account.
+- The security headers cover the API's answers. A host that serves the client's files must set its own.
 
 ## Notes
 
-### Assumptions
+### Assumptions and decisions
 
 The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#decisions-and-assumptions) has the full list.
 
@@ -213,28 +306,59 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 - An average exactly halfway is rounded up: 100.25 becomes 100.3.
 - A day without a reading is a gap in the chart, never 0.
 - A password needs at least 8 characters and at most 72 bytes, because bcrypt ignores the rest.
-- Everyone shares one time zone, `APP_TIMEZONE`.
-- The app gives no medical advice and does not call a reading high or low.
+- Everyone shares one time zone, `APP_TIMEZONE`. The server decides which day is today: a server that used UTC would refuse today's date in India until 5:30 in the morning.
+- Dates are text, such as `2026-10-15`. A JavaScript date can move to the day before in some time zones.
+- The rules live on the server. The client shows the server's message beside the field, so the two cannot disagree.
+- A report is one SQL statement, so its numbers and its list are from the same moment.
+- One small chart for each slot, not one chart with 4 lines: the lines after breakfast, lunch and dinner would often cover each other. All 4 use the same scale.
 
 ### Known limits
 
-- It is made to run on your own computer. There is no production setup.
-- With `NODE_ENV=production`, the server refuses the example `JWT_SECRET` and any shorter than 32 characters. It cannot tell if a long one is easy to guess.
-- The demo password is public, so `db:seed` refuses `NODE_ENV=production` and a database on another computer. It cannot recognise a real database behind a tunnel on `localhost`.
-- The login limit counts in the memory of one server, for each internet address. A restart clears it, people behind one address share it, and someone with many addresses can try more often.
-- Behind a proxy or a hosting service, `TRUST_PROXY` must be the number of proxies. Otherwise all visitors share one limit.
+- It is made to run on your own computer. It was not deployed.
 - One browser holds one login. A log in or log out in one window reloads the others, and an open form there is lost.
 - `db:setup` creates missing tables. It never changes a table that already exists.
 - If one user sends several edits at the same instant, one can fail with "Something went wrong. Please try again." Nothing wrong is saved.
 - After 10 seconds without an answer, the client shows a message. A save may have arrived all the same. You can try again: the same slot cannot be filled twice.
-- It was not tested in Firefox or Safari, or on macOS or Windows.
+- A log out needs the database. When it is down, you stay logged in and see the error.
+- The API has no pages for long lists.
+- The API listens on all network addresses of the computer, not only on `localhost`.
+- It was not tested in Firefox or Safari, on macOS or Windows, on a real phone, or with a screen reader.
 
-### With more time
+## Stack
 
-- Automated tests for the client, and one browser test of the whole flow
-- Pages for long lists in the API
-- A time zone for each user
+| What | With | Why |
+| --- | --- | --- |
+| Client | React, Vite, React Router | Small and well known. Vite also passes `/api` to the server, so no CORS is needed |
+| Styles | Tailwind CSS | The styles are beside the markup, with one list of colours for both themes |
+| Dialogs and menus | Radix UI | The focus, Escape, arrow keys and screen reader roles are easy to get wrong by hand |
+| Charts, icons, font | Recharts, Lucide, Atkinson Hyperlegible Next | The font was made for people with low vision. It is bundled with the app |
+| Server | Node.js, Express, bcrypt, jsonwebtoken, cookie-parser, dotenv, Helmet, express-rate-limit | A small API with well known parts |
+| Database | PostgreSQL with `pg` and plain SQL, no ORM | Three small tables and short queries |
+| Tests | Vitest, Supertest, Testing Library, jsdom, Playwright, axe | Server, client and whole app in a real browser |
 
-### AI tools used
+The code is JavaScript with ES modules.
+
+```text
+server/db              tables, setup and demo data
+server/src             routes, services, middleware and helpers
+server/tests           API, rules, dates and demo data
+client/src             pages, components, hooks and the logged-in user
+client/tests           parts of the client, with a faked network
+e2e/tests              the whole app in a browser
+```
+
+[PLAN.md](PLAN.md) has the build plan. [CLAUDE.md](CLAUDE.md) has the project rules and every error message.
+
+## Deploying
+
+The app is not deployed. A deployment would need the client and the API on one address, for example a host that serves the built client and passes `/api` on to the server, because the login cookie and the check against other websites depend on it.
+
+## AI tools used
 
 Claude Code, by Anthropic, was used to plan, write, test and review the code, in small steps with pull requests. Lucky Verma set the rules in `CLAUDE.md`, approved the plan and made the product decisions.
+
+Claude Code also did the final security review, the redesign, and the client and browser tests. Code from shadcn/ui and Magic UI was rewritten for this app. 21st.dev was used for ideas.
+
+## Credits
+
+The sources and licences of the borrowed designs and of the font are in [client/THIRD_PARTY.md](client/THIRD_PARTY.md).

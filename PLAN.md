@@ -108,7 +108,15 @@ The server's packages are listed in `CLAUDE.md`. The client uses these:
 | lucide-react | Icons |
 | @fontsource-variable/atkinson-hyperlegible-next | The bundled font |
 
-The buttons and dialogs follow shadcn/ui (MIT), and the dot pattern on the Login picture follows Magic UI (MIT). 21st.dev was used for ideas only.
+The buttons and dialogs follow shadcn/ui (MIT), and the dot pattern on the Login picture follows Magic UI (MIT). 21st.dev was used for ideas only. The licences are in `client/THIRD_PARTY.md`.
+
+The tests use these, as dev packages:
+
+| Where | Packages | Why |
+| --- | --- | --- |
+| `server` | vitest, supertest | Tests of the API and the rules |
+| `client` | vitest, jsdom, @testing-library/react, /dom, /user-event and /jest-dom | Tests of parts of the client, without a browser |
+| `e2e` | @playwright/test, @axe-core/playwright | Tests of the whole app in Chromium, with accessibility checks |
 
 ## Folder structure
 
@@ -119,7 +127,9 @@ sweety/
   README.md
   .gitignore
   docker-compose.yml    PostgreSQL for people with Docker
+  .github/workflows/ci.yml    server, client and browser tests for every pull request
   docs/screenshots/
+  docs/demo-script.md   what to show and say in a short recording
   server/
     .env.example
     vitest.config.js
@@ -142,7 +152,9 @@ sweety/
                           validateUser.js, validateReading.js, slots.js
     tests/
   client/
-    vite.config.js        proxies /api to the server
+    vite.config.js        proxies /api to the server, and sets up the client tests
+    THIRD_PARTY.md        sources and licences of borrowed designs and the font
+    tests/                client tests, with only the network faked
     public/favicon.svg    the page icon
     public/theme.js       sets the saved theme before the page is drawn
     src/index.css         colours, font, motion and print
@@ -164,6 +176,9 @@ sweety/
                           drawings:   DayArc, DayArt, dayCurve, SlotNode, Logo
                           fields:     FormField, PasswordField, Modal, ErrorMessage,
                                       LoadError, buttonClass
+  e2e/
+    playwright.config.js  starts the API on the test database and a build of the client
+    tests/                browser tests
 ```
 
 ## Database
@@ -397,10 +412,10 @@ Start only when Phase 8 is done. Lucky chose the first two:
 
 **Commits:** `feat: list readings by date range`, `feat: add a chart of the month's readings`, `chore: start PostgreSQL with docker compose`
 
-Left open on purpose. The README has both under "With more time":
+Left open on purpose:
 
 - [ ] Pagination: `GET /api/readings?page=1&limit=20`
-- [ ] React Testing Library tests for the reading form
+- [x] React Testing Library tests for the reading form (done in the final polish)
 
 ## Phase 10: Submit
 

@@ -51,7 +51,7 @@ While waiting, continue with work that does not depend on the answer. Never put 
 - **Client:** React with Vite, React Router, Recharts for the charts, Tailwind CSS, Radix UI for dialogs and menus, Lucide icons, and the Atkinson Hyperlegible Next font, bundled with the app
 - **Server:** Node.js, Express, `pg` with plain SQL (no ORM), bcrypt, jsonwebtoken, cookie-parser, dotenv, helmet, express-rate-limit
 - **Database:** PostgreSQL
-- **Tests:** Vitest and Supertest
+- **Tests:** Vitest and Supertest for the server, Vitest and Testing Library for the client, Playwright and axe for the whole app in a browser
 - **Language:** JavaScript with ES modules, no TypeScript
 
 Do not add any other package, except the ones named in `PLAN.md`.
@@ -183,6 +183,15 @@ Create these scripts during Phases 0 and 1, and keep this list correct.
 | `client` | `npm run dev` | Start React |
 | `client` | `npm run build` | Check that the client builds |
 | `client` | `npm run lint` | Lint the client |
+| `client` | `npm test` | Run the client tests |
+| `e2e` | `npm test` | Run the browser tests. Ports 4000 and 5173 must be free |
+
+## Test rules
+
+- Server and browser tests use only the database in `TEST_DATABASE_URL`, and cannot run at the same time. Browser tests never use a server that is already running.
+- Client tests fake only the network, never our own files. Find things by role and name, as a person would.
+- Every browser test registers its own user with a new `example.com` address, and changes nothing of the demo user.
+- Wait for what the page shows, never for a fixed time.
 
 ## If something is unclear
 
