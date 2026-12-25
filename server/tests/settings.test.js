@@ -116,3 +116,18 @@ test('what was noted before counting was switched off is not written', async () 
 
   expect(await count("events WHERE kind = 'usage'")).toBe(0);
 });
+
+test('a stored value that is not allowed counts as the standard one', async () => {
+  await pool.query(`INSERT INTO app_settings (name, value)
+    VALUES ('usageDays', '"ninety"'), ('accountDays', '-1')`);
+  await pool.query(
+    `INSERT INTO events (at, kind, name, browser, system, device)
+     VALUES (now() - interval '91 days', 'usage', 'old_use', 'other', 'other', 'computer')`
+  );
+
+  await cleanUp();
+
+  expect(await count("events WHERE name = 'old_use'")).toBe(0);
+  const { body } = await request(app).get('/api/privacy');
+  expect(body).toMatchObject({ usageDays: 90, accountDays: 365 });
+});

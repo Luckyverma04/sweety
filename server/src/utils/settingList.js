@@ -24,6 +24,11 @@ const STANDARDS = Object.fromEntries(
   Object.entries(SETTINGS).map(([name, { standard }]) => [name, standard])
 );
 
+// A row that someone wrote into the table by hand counts only if its value is allowed, so that it
+// cannot stop the clean-up.
 export function withStandards(stored) {
-  return { ...STANDARDS, ...stored };
+  const usable = Object.entries(stored ?? {}).filter(([name, value]) =>
+    SETTINGS[name]?.isValid(value)
+  );
+  return { ...STANDARDS, ...Object.fromEntries(usable) };
 }
