@@ -10,7 +10,7 @@ export default function DayHero({ name, hour, date, readings }) {
 
   return (
     <div
-      className="sky-frame sky-hero flex min-h-36 flex-col rounded-scene p-3 shadow-card sm:min-h-52 sm:p-6"
+      className="sky-frame sky-hero flex min-h-36 flex-col rounded-scene p-3 shadow-card sm:min-h-56 sm:p-6"
       style={{ '--step': getSunStep(hour) }}
     >
       <Sky />

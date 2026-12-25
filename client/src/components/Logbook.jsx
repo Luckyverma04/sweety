@@ -20,9 +20,14 @@ function useIsStuck() {
   const [isStuck, setIsStuck] = useState(false);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => {
-      setIsStuck(!entry.isIntersecting && entry.boundingClientRect.top < 0);
-    });
+    // What is still below the screen counts as seen, so that the mark is missing only once it is
+    // above it, also after a jump straight to the end of the page.
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsStuck(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+      },
+      { rootMargin: '0px 0px 1000000px 0px' }
+    );
     observer.observe(mark.current);
     return () => observer.disconnect();
   }, []);
