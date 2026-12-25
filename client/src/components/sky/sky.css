@@ -349,6 +349,13 @@
   }
 }
 
+/* On a narrower Dashboard the words stand over the water, where the reflection would cross them. */
+@media (width < 64rem) {
+  .sky-hero .sky-glints {
+    display: none;
+  }
+}
+
 /* The page that does not exist: a low sun in a lot of mist. */
 .sky-lost {
   --cx: 50%;
