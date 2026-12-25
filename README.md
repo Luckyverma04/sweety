@@ -2,7 +2,7 @@
 
 Sweety is a blood glucose diary for people with diabetes. You record up to 4 readings a day and see daily, month-to-date and monthly reports. It is a take-home assignment, built with React, Express and PostgreSQL.
 
-![The Dashboard with the four readings of today, a chart of 14 days and the recent readings](docs/screenshots/dashboard.png)
+![The Dashboard with the week, the four readings of today and a chart of 14 days](docs/screenshots/dashboard.png)
 
 ## What you can do
 
@@ -56,7 +56,7 @@ Stop `npm run dev` in `server`, because the demo starts its own API on port 4000
 | --- | --- |
 | ![The Login page](docs/screenshots/login.png) | ![The dialog to add a reading, refusing 95.5](docs/screenshots/reading-dialog.png) |
 | **Readings** | **Monthly report** |
-| ![The Readings page with four slot cards and the month calendar](docs/screenshots/readings.png) | ![The Monthly report with its numbers and four charts](docs/screenshots/report-monthly.png) |
+| ![The Readings page with four slot cards and the month calendar](docs/screenshots/readings.png) | ![The Monthly report with its numbers, the chart of each day and the summary by slot](docs/screenshots/report-monthly.png) |
 | **Dark theme** | **Phone** |
 | ![The Dashboard in the dark theme](docs/screenshots/dashboard-dark.png) | <img src="docs/screenshots/dashboard-phone.png" alt="The Dashboard on a phone" width="260"> |
 
