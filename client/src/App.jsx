@@ -5,6 +5,7 @@ import LoadError from './components/LoadError.jsx';
 import Logo from './components/Logo.jsx';
 import PrivacyFrame from './components/PrivacyFrame.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import World from './components/World.jsx';
 import { useAuth } from './context/useAuth.js';
 import { usePageViews } from './hooks/usePageViews.js';
 import Dashboard from './pages/Dashboard.jsx';
@@ -16,12 +17,13 @@ import Readings from './pages/Readings.jsx';
 import Register from './pages/Register.jsx';
 import Reports from './pages/Reports.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
+import Settings from './pages/Settings.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 
 // The Control Center is a file of its own, which only the owner's browser ever asks for.
 const OwnerApp = lazy(() => import('./owner/OwnerApp.jsx'));
 
-export default function App() {
+function Pages() {
   const { user, isLoading, isSlow, loadError } = useAuth();
   usePageViews();
 
@@ -62,6 +64,7 @@ export default function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/readings" element={<Readings />} />
         <Route path="/reports/:type?" element={<Reports />} />
+        <Route path="/settings" element={<Settings />} />
       </Route>
       {/* For anyone else this is an address like any other that does not exist. */}
       {user?.isOwner && (
@@ -83,5 +86,15 @@ export default function App() {
         }
       />
     </Routes>
+  );
+}
+
+// The world lies behind every page, also before anyone is logged in.
+export default function App() {
+  return (
+    <>
+      <World />
+      <Pages />
+    </>
   );
 }

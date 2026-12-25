@@ -2,6 +2,7 @@ import {
   ChevronDown,
   LogOut,
   MessageSquare,
+  Settings,
   ShieldCheck,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -62,6 +63,12 @@ export default function UserMenu({ notify }) {
             </Link>
           </DropdownMenu.Item>
         )}
+        <DropdownMenu.Item className={MENU_ITEM} asChild>
+          <Link to="/settings">
+            <Settings className="size-4 text-ink-soft" />
+            Settings
+          </Link>
+        </DropdownMenu.Item>
         <DropdownMenu.Item className={MENU_ITEM} asChild>
           <Link to="/privacy">
             <ShieldCheck className="size-4 text-ink-soft" />

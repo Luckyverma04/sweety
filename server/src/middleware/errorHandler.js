@@ -6,6 +6,9 @@ function toHttpError(error) {
   if (error instanceof HttpError) return error;
 
   // Express sets a 4xx status when it cannot read a request. Its own message shows internal details.
+  if (error.status === 413) {
+    return new HttpError(413, 'This request is too large. Please send less and try again.');
+  }
   if (error.status >= 400 && error.status < 500) {
     return new HttpError(error.status, 'The request could not be read. Please send valid JSON.');
   }

@@ -1,5 +1,15 @@
 import { noteTheme } from './usageEvents.js';
 
+// Both the menu in the header and the Settings page show the choice.
+const listeners = new Set();
+
+export const readTheme = () => document.documentElement.dataset.theme ?? 'system';
+
+export function subscribeTheme(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
 // index.css and sky.css read data-theme. Without it, the colours follow the device.
 function applyTheme(theme) {
   if (theme === 'system') {
@@ -9,6 +19,7 @@ function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('sweety-theme', theme);
   }
+  listeners.forEach((listener) => listener());
 }
 
 // A View Transition cross-fades the page while the sky moves (see sky.css). Where it is missing,

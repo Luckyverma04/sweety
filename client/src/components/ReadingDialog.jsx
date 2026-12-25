@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useAuth } from '../context/useAuth.js';
-import { formatDate } from '../dates.js';
+import { addDays, formatDate } from '../dates.js';
 import { useOnScreen } from '../hooks/useOnScreen.js';
 import { SLOT_LABELS, SLOTS } from '../slots.js';
 import { buttonClass } from './buttonClass.js';
@@ -19,10 +19,16 @@ function readValue(text) {
 
 // A reading with an id is edited. Without one, it is new and holds only its date and slot.
 export default function ReadingDialog({ reading, onSaved, onClose }) {
-  const { today } = useAuth();
+  const { today, hour } = useAuth();
+  const [slot, setSlot] = useState(reading.slot);
+  const [date, setDate] = useState(reading.date);
   const isOnScreen = useOnScreen();
   const [error, setError] = useState(null);
   const [isSending, setIsSending] = useState(false);
+  // Before noon, "after dinner" is more likely last night's than tonight's. Only a question: the
+  // reading can be saved for today all the same.
+  const isMaybeYesterday =
+    !reading.id && slot === 'after_dinner' && date === today && hour !== null && hour < 12;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -66,7 +72,14 @@ export default function ReadingDialog({ reading, onSaved, onClose }) {
           end={<span className="pr-4 text-ink-soft">mg/dl</span>}
         />
         <div className="grid gap-5 sm:grid-cols-2">
-          <FormField label="Slot" name="slot" as="select" defaultValue={reading.slot} error={error}>
+          <FormField
+            label="Slot"
+            name="slot"
+            as="select"
+            value={slot}
+            onChange={(event) => setSlot(event.target.value)}
+            error={error}
+          >
             {SLOTS.map((slot) => (
               <option key={slot} value={slot}>
                 {SLOT_LABELS[slot]}
@@ -78,10 +91,23 @@ export default function ReadingDialog({ reading, onSaved, onClose }) {
             name="date"
             type="date"
             max={today}
-            defaultValue={reading.date}
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
             error={error}
           />
         </div>
+        {isMaybeYesterday && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gold px-4 py-3">
+            <p className="font-semibold">Is this for yesterday evening?</p>
+            <button
+              className={buttonClass('outline', 'bg-surface px-3')}
+              type="button"
+              onClick={() => setDate(addDays(today, -1))}
+            >
+              Use yesterday’s date
+            </button>
+          </div>
+        )}
         <div className="flex justify-end gap-3">
           <button
             className={buttonClass('outline')}

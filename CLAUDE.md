@@ -157,7 +157,8 @@ In the slot message, use the real slot name and the right article: "an After din
 | Not logged in | 401 | `null` | Please log in to continue. |
 | The page shows another account than the one logged in | 409 | `null` | Another account is logged in now. Please reload the page. |
 | Another website sent the request | 403 | `null` | This request came from another website. |
-| Body cannot be read | 400 (413 over 100 KB, 415 for an unknown encoding) | `null` | The request could not be read. Please send valid JSON. |
+| Body cannot be read | 400 (415 for an unknown encoding) | `null` | The request could not be read. Please send valid JSON. |
+| Body over 100 KB | 413 | `null` | This request is too large. Please send less and try again. |
 | Unknown address | 404 | `null` | This address does not exist. |
 | Any other error | 500 | `null` | Something went wrong. Please try again. |
 | Registration, or finishing one, while the owner has closed new accounts | 403 | `null` | New accounts are closed at the moment. |

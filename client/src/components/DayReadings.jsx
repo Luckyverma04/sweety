@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
+import { useAuth } from '../context/useAuth.js';
 import { formatDate } from '../dates.js';
 import { SLOT_LABELS, SLOTS } from '../slots.js';
+import { getSlotState } from '../slotTimes.js';
 import { noteReadingForm } from '../usageEvents.js';
 import DeleteDialog from './DeleteDialog.jsx';
 import ReadingDialog from './ReadingDialog.jsx';
@@ -18,6 +20,7 @@ export default function DayReadings({
   className,
 }) {
   const { notify } = useOutletContext();
+  const { today, hour } = useAuth();
   // The open dialog, if any: { action, reading }. A reading without an id is a new one.
   const [dialog, setDialog] = useState(null);
   // The button that gets the focus once the dialog is closed: { id, date }.
@@ -83,6 +86,11 @@ export default function DayReadings({
               key={slot}
               slot={slot}
               reading={reading}
+              state={getSlotState(slot, {
+                isRecorded: Boolean(reading),
+                isToday: date === today,
+                hour,
+              })}
               isLoading={!readings}
               onEdit={() => openDialog('edit', reading ?? { date, slot })}
               onDelete={() => openDialog('delete', reading)}
