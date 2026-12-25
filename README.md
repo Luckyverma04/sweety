@@ -25,7 +25,15 @@ It never shows a glucose value, a reading's date or slot, or anything else about
 
 **Make the owner.** In `server`, with the database set up, run `npm run owner` yourself in a terminal. It asks for the database, `JWT_SECRET`, an email address, a password and an authenticator app (such as Google Authenticator), and shows 8 recovery codes once. Log in on the website as usual, open the account menu, choose the Control Center, and give the password again and a code from the phone. A change asks for a new code after 10 minutes. The same command changes the phone or password, moves the owner or removes it.
 
-**Look at it with invented data.** Create a database whose name ends in `_demo` (by default the name in `DATABASE_URL` with `_demo` added), then run `npm run demo:owner` in `server` and `npm run dev` in `client`. It empties that database, prints an invented owner with a password and recovery codes, and starts the API on port 4000.
+**Look at it with invented data.** The demo needs a database of its own, by default the one in `DATABASE_URL` with `_demo` added. Create it once, with `psql` as in the quick start:
+
+```sql
+CREATE DATABASE sweety_demo OWNER sweety;
+```
+
+With Docker: `docker compose exec postgres psql -U sweety -c "CREATE DATABASE sweety_demo"`.
+
+Stop `npm run dev` in `server`, because the demo starts its own API on port 4000. Then run `npm run demo:owner` in `server` and `npm run dev` in `client`. It empties the demo database and prints an invented owner with a password and recovery codes. To get in: log in on the website with that email and password, open the account menu, choose Control Center, give the password again, click "Use a recovery code" and type one of the printed codes.
 
 **What users see.** Once there is an owner, each user is asked once whether Sweety may count which pages and features they use. Nothing is counted until they say yes, a No deletes what was counted, and they can change the answer on the Privacy page. Security entries, such as logins, are kept without asking, and the Privacy page says so. Users can also delete their account there.
 

@@ -3,6 +3,7 @@
 // npm run dev as usual.
 import { randomBytes } from 'node:crypto';
 import dotenv from 'dotenv';
+import { findStartProblem } from './checkDemoStart.js';
 import { chooseDemoDatabase } from './demoDatabase.js';
 
 dotenv.config({ quiet: true });
@@ -17,6 +18,12 @@ Object.assign(process.env, {
 globalThis.fetch = async () => Response.json({}, { status: 201 });
 
 // Imported only now, because config.js reads the values above when it is loaded.
+const { config } = await import('../src/config.js');
+const problem = await findStartProblem(config);
+if (problem) {
+  console.error(problem);
+  process.exit(1);
+}
 const { pool } = await import('../src/db.js');
 const { createOwner } = await import('../src/services/ownerAccount.js');
 const { randomBase32, toBase32 } = await import('../src/utils/totp.js');
