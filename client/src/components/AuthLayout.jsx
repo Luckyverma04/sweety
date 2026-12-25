@@ -43,8 +43,8 @@ export default function AuthLayout() {
         </p>
       </header>
       <main className="relative flex flex-col p-4 md:p-8">
-        {/* On a phone the button stands on the sky, so it has its own patch behind it. */}
-        <div className="self-end max-md:absolute max-md:top-3 max-md:right-3 max-md:rounded-xl max-md:bg-surface">
+        {/* The button stands on the sky or the world, so it has its own patch behind it. */}
+        <div className="self-end rounded-xl bg-surface max-md:absolute max-md:top-3 max-md:right-3">
           <ThemeMenu />
         </div>
         <div className="tile mx-auto my-2 w-full max-w-108 overflow-hidden md:my-auto">
