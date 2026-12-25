@@ -75,7 +75,9 @@ export default function Feedback() {
       onRefresh={list.reload}
     >
       {!list.items && <Waiting error={list.error} onRetry={list.reload} />}
-      {list.items?.length === 0 && <Empty>No messages yet.</Empty>}
+      {list.items?.length === 0 && (
+        <Empty>{params.get('status') ? 'No message is left to do.' : 'No messages yet.'}</Empty>
+      )}
       <ul className="grid max-w-3xl gap-3">
         {list.items?.map((message) => (
           <Message key={message.id} message={message} onMark={mark} />

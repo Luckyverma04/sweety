@@ -318,3 +318,31 @@ test('one person with 2 devices is 1 of 1 on each, and one of a thing is said so
   expect(screen.getByText('page view')).toBeVisible();
   expect(screen.getByText('visit of one action')).toBeVisible();
 });
+
+test("the owner's own entry has no link, and an empty filter says so", async () => {
+  const event = {
+    id: 2,
+    at: '2026-12-25T06:00:00Z',
+    kind: 'account',
+    name: 'logged_in',
+    detail: null,
+    userId: 1,
+    userName: 'Olive',
+    isOwner: true,
+    browser: 'chrome',
+    system: 'linux',
+    device: 'computer',
+  };
+  let events = [event];
+  visit('/owner/activity', (path) =>
+    path === '/api/admin/session' ? session() : reply(200, { events, hasMore: false })
+  );
+
+  expect(await screen.findByText('The owner')).toBeVisible();
+  expect(screen.queryByRole('link', { name: 'The owner' })).not.toBeInTheDocument();
+
+  events = [];
+  await userEvent.selectOptions(screen.getByLabelText('Device'), 'phone');
+
+  expect(await screen.findByText('Nothing matches these filters.')).toBeVisible();
+});

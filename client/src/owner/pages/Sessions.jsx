@@ -59,7 +59,9 @@ export default function Sessions() {
       }
     >
       {!list.items && <Waiting error={list.error} onRetry={list.reload} />}
-      {list.items?.length === 0 && <Empty>Nobody is logged in.</Empty>}
+      {list.items?.length === 0 && (
+        <Empty>{person ? 'This person is not logged in.' : 'Nobody is logged in.'}</Empty>
+      )}
       {list.items?.length > 0 && <DataTable label="Sessions" columns={columns} rows={list.items} />}
       <ShowMore list={list} />
       <p className="mt-4 max-w-160 text-ink-soft">

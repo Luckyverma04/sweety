@@ -8,6 +8,7 @@ import { findUser } from './users.js';
 export async function listEvents({ userId, kind, device, days, before }) {
   const { rows } = await pool.query(
     `SELECT e.id::int, e.at, e.kind, e.name, e.detail, e.user_id AS "userId", u.name AS "userName",
+       u.role = 'OWNER_ADMIN' AS "isOwner",
        e.browser, e.system, e.device
      FROM events e LEFT JOIN users u ON u.id = e.user_id
      WHERE e.at >= ${PERIOD_START}

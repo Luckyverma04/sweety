@@ -125,3 +125,15 @@ test('an account with many failed logins needs a look', async () => {
 
   expect(needs.failedLogins).toEqual({ accounts: 1, most: 5 });
 });
+
+test("says which entry is the owner's own, so that it gets no link", async () => {
+  await pool.query(
+    `INSERT INTO events (at, kind, name, user_id, browser, system, device)
+     SELECT now(), 'account', 'logged_in', id, 'other', 'other', 'computer'
+     FROM users WHERE role = 'OWNER_ADMIN'`
+  );
+
+  const { body } = await room.get('/api/admin/events');
+
+  expect(body.events[0].isOwner).toBe(true);
+});

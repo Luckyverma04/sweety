@@ -8,10 +8,22 @@ import OwnerPage, { Empty, ShowMore, Waiting } from '../OwnerPage.jsx';
 import PersonLink from '../PersonLink.jsx';
 import { useOwner, useOwnerList } from '../useOwner.js';
 
+// The owner is not in the list of users, so there is no page to link to.
+function showPerson(event) {
+  if (!event.userId) return 'Nobody known';
+  if (event.isOwner) return 'The owner';
+  return <PersonLink id={event.userId} name={event.userName} />;
+}
+
 export default function Activity() {
   const { timeZone } = useOwner();
   const { params } = useFilters();
-  const list = useOwnerList(activityQuery(params), 'events', (events) => `before=${events.at(-1).id}`);
+  const isFiltered = ['kind', 'days', 'device'].some((name) => params.get(name));
+  const list = useOwnerList(
+    activityQuery(params),
+    'events',
+    (events) => `before=${events.at(-1).id}`
+  );
   const columns = [
     {
       label: 'What',
@@ -24,8 +36,7 @@ export default function Activity() {
     { label: 'About', isPlain: true, show: (event) => describeDetail(event.detail) },
     {
       label: 'Person',
-      show: (event) =>
-        event.userId ? <PersonLink id={event.userId} name={event.userName} /> : 'Nobody known',
+      show: showPerson,
     },
     { label: 'Device', isPlain: true, show: (event) => describeDevice(event) },
     { label: 'When', isPlain: true, show: (event) => formatWhen(event.at, timeZone) },
@@ -40,7 +51,11 @@ export default function Activity() {
       <ActivityFilters />
       {!list.items && <Waiting error={list.error} onRetry={list.reload} />}
       {list.items?.length === 0 && (
-        <Empty>No activity yet. It starts when someone uses Sweety.</Empty>
+        <Empty>
+          {isFiltered
+            ? 'Nothing matches these filters.'
+            : 'No activity yet. It starts when someone uses Sweety.'}
+        </Empty>
       )}
       {list.items?.length > 0 && <DataTable label="Activity" columns={columns} rows={list.items} />}
       <ShowMore list={list} />
