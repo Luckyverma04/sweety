@@ -94,9 +94,14 @@ In the slot message, use the real slot name and the right article: "an After din
 - Take the user from `req.userId` only, never from the request body or URL.
 - The client sends every request through `api.js`, which names the account on the page in `X-Account-Id`. The server uses it only to refuse a request, never to choose the user.
 - Refuse a request that changes something when another website sends it. Never let an answer be cached.
-- Limit failed logins, and registration tries (also refused ones), for each internet address. The tests set high limits in `vitest.config.js`.
+- Limit failed logins, and registration tries (also refused ones), for each internet address. Wrong codes count with the logins, and requests for a password reset with the registrations. The tests set high limits in `vitest.config.js`.
 - Never add the demo user to a production database or one on another computer, unless `ALLOW_DEMO_SEED=true`.
 - Every readings and reports query must filter by `user_id`.
+- With `EMAIL_VERIFICATION=true`, nobody becomes a user or is logged in without the right code, also when an email cannot be sent.
+- Store only the keyed hash of a code. Never log or return a code, the Brevo key or the address of an email.
+- With `EMAIL_VERIFICATION=true`, no answer, status or waiting time may tell if an address has an account.
+- An email never says what Sweety is for, and never holds a reading, a name or other text that a person typed.
+- Tests never send an email. They use `server/tests/fakeBrevo.js`.
 - Use `$1, $2` parameters in all SQL.
 - Never commit `.env` or a real secret.
 
@@ -128,9 +133,13 @@ In the slot message, use the real slot name and the right article: "an After din
 | Password missing | 400 | `password` | Please enter your password. |
 | Password under 8 characters | 400 | `password` | Password must be at least 8 characters. |
 | Password over 72 bytes | 400 | `password` | Password must be 72 characters or fewer. Emoji and accents count as more than one. |
-| Email already used | 409 | `email` | This email is already registered. |
+| Email already used, only with `EMAIL_VERIFICATION=false` | 409 | `email` | This email is already registered. |
 | Wrong email or password, also a password over 72 bytes | 401 | `null` | Invalid email or password. |
-| Too many failed logins, or registrations | 429 | `null` | Too many attempts. Please try again in a few minutes. |
+| Code is missing or is not 6 digits | 400 | `code` | Please enter the 6 digits from the email. |
+| Code is wrong, used, too old or tried too often | 400 | `code` | This code is wrong or has expired. Check it, or send a new one. |
+| Email for a new account cannot be sent | 502 | `null` | The email could not be sent. Please try again in a few minutes. |
+| Forgotten password with `EMAIL_VERIFICATION=false` | 503 | `null` | This server does not send emails, so it cannot reset a password. |
+| Too many failed logins, wrong codes, registrations or forgotten passwords | 429 | `null` | Too many attempts. Please try again in a few minutes. |
 | Not logged in | 401 | `null` | Please log in to continue. |
 | The page shows another account than the one logged in | 409 | `null` | Another account is logged in now. Please reload the page. |
 | Another website sent the request | 403 | `null` | This request came from another website. |
@@ -177,7 +186,8 @@ Create these scripts during Phases 0 and 1, and keep this list correct.
 | Where | Command | Purpose |
 | --- | --- | --- |
 | `server` | `npm run dev` | Start the API on port 4000 |
-| `server` | `npm run db:setup` | Create the tables |
+| `server` | `npm run dev:fake-email` | Start the API with email codes, and show the emails on port 4025 in place of sending them |
+| `server` | `npm run db:setup` | Create the tables, and add what is new to an older database |
 | `server` | `npm run db:seed` | Create the demo user and readings |
 | `server` | `npm test` | Run the tests on the test database |
 | `client` | `npm run dev` | Start React |
