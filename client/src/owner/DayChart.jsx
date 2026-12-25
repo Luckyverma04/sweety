@@ -41,7 +41,13 @@ export default function DayChart({ label, rows, series }) {
         <Tooltip
           labelFormatter={formatDay}
           cursor={{ fill: 'var(--color-quiet)' }}
-          contentStyle={{ background: 'var(--color-raised)', borderColor: 'var(--color-line)' }}
+          contentStyle={{
+            background: 'var(--color-raised)',
+            borderColor: 'var(--color-line)',
+            // Long names wrap, or the tooltip reaches past the edge of a phone.
+            maxWidth: '14rem',
+            whiteSpace: 'normal',
+          }}
           // The colour of a bar is too light for text in the light theme.
           itemStyle={{ color: 'var(--color-ink)' }}
           isAnimationActive={false}

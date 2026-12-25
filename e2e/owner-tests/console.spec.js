@@ -115,6 +115,9 @@ test('a day with a failed login has a bar that can be seen, also among 90 days',
       await expect(bar).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 30_000 });
     expect((await bar.boundingBox()).width, `at ${width} px`).toBeGreaterThanOrEqual(2);
+    await bar.hover({ force: true });
+    await expect(page.locator('.recharts-default-tooltip')).toBeVisible();
+    expect(await sideways(page), `the tooltip at ${width} px`).toBeLessThanOrEqual(0);
   }
 });
 
