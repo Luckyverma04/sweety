@@ -71,10 +71,10 @@ if (isEmailOn && !/^[\x21-\x7e]+$/.test(process.env.BREVO_API_KEY)) {
 }
 
 // A limit that is not a number would never be reached, so a typing mistake must stop the server.
-function readWholeNumber(name, standard) {
+function readWholeNumber(name, standard, lowest = 0) {
   const value = Number(process.env[name] || standard);
-  if (!Number.isInteger(value) || value < 0) {
-    throw new Error(`${name} must be a whole number, or empty for ${standard}.`);
+  if (!Number.isInteger(value) || value < lowest) {
+    throw new Error(`${name} must be a whole number from ${lowest}, or empty for ${standard}.`);
   }
   return value;
 }
@@ -111,7 +111,8 @@ export const config = {
     senderEmail: process.env.BREVO_SENDER_EMAIL,
     senderName: process.env.BREVO_SENDER_NAME,
   },
-  codeMinutes: readWholeNumber('OTP_EXPIRY_MINUTES', 5),
-  resendSeconds: readWholeNumber('OTP_RESEND_COOLDOWN_SECONDS', 60),
-  codeAttempts: readWholeNumber('OTP_MAX_ATTEMPTS', 5),
+  // With 0, no code would ever work, or two clicks would send two emails and only one code works.
+  codeMinutes: readWholeNumber('OTP_EXPIRY_MINUTES', 5, 1),
+  resendSeconds: readWholeNumber('OTP_RESEND_COOLDOWN_SECONDS', 60, 1),
+  codeAttempts: readWholeNumber('OTP_MAX_ATTEMPTS', 5, 1),
 };

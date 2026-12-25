@@ -15,9 +15,15 @@ import { addDays, formatDay, formatFullDate } from '../dates.js';
 import { useApi } from '../hooks/useApi.js';
 import { useSelectedDate } from '../hooks/useSelectedDate.js';
 
-// Recharts is bigger than the rest of the app, so it loads with the first chart and not before.
+// Waits until the browser has drawn the next frame.
+const afterPaint = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+
+// Recharts is bigger than the rest of the app, so it loads with the first chart and not before,
+// and only after the page is drawn, so that a phone does not load it ahead of the greeting.
 const TrendChart = lazy(() =>
-  import('../components/TrendChart.jsx').catch(() => ({ default: ChartMissing }))
+  afterPaint()
+    .then(() => import('../components/TrendChart.jsx'))
+    .catch(() => ({ default: ChartMissing }))
 );
 
 const DAYS_SHOWN = 14;

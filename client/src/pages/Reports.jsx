@@ -72,7 +72,8 @@ function Report({ type, covers }) {
       <PageHeader
         title="Reports"
         // The server has accepted the date once there is data.
-        subtitle={data && `Selected date: ${formatFullDate(date)}`}
+        subtitle={`Selected date: ${formatFullDate(date)}`}
+        isPending={!data}
       >
         <DateNav label="Selected date" />
       </PageHeader>

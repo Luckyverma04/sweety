@@ -88,12 +88,14 @@ export async function api(path, { method = 'GET', body, timeLimit = TIME_LIMIT }
 // Only for the first question of a visit, who is logged in. It waits for a server that is waking up.
 // It changes nothing, so it can be asked again. A request that changes data is never repeated.
 export async function getFirstProfile() {
-  const start = Date.now();
+  const end = Date.now() + WAKE_GIVE_UP;
   for (;;) {
     try {
-      return await api('/api/auth/me', { timeLimit: WAKE_TRY_LIMIT });
+      // The last try gets only the time that is left.
+      const timeLimit = Math.min(WAKE_TRY_LIMIT, end - Date.now());
+      return await api('/api/auth/me', { timeLimit });
     } catch (error) {
-      const isTooLate = Date.now() + WAKE_PAUSE - start >= WAKE_GIVE_UP;
+      const isTooLate = Date.now() + WAKE_PAUSE >= end;
       if (!error.isMaybeWaking || isTooLate) throw error;
       await new Promise((resolve) => setTimeout(resolve, WAKE_PAUSE));
     }

@@ -20,7 +20,7 @@ Status is one of: Not started, In progress, Done.
 | 9 | Bonus: chart and Docker | Both work, and required parts still pass every test | Done |
 | 10 | Submit | Reply sent to Kenpath | Not started |
 | Final polish | Security fixes, new design, client and browser tests, CI workflow | All tests, lint, build, audit and the clean-install test pass | Done |
-| Second part | Email codes and password reset (built), then performance measurements and preparation for hosting (not yet) | All three are built, tested and documented | In progress |
+| Second part | Email codes and password reset, performance measurements and preparation for hosting | All three are built, tested and documented | Done |
 
 ## The brief from Kenpath
 
@@ -75,7 +75,7 @@ The README has the main ones under Notes.
 | Years before 1000 | Rejected as not a real date | PostgreSQL has no year 0, and a date picker sends `0202` while 2026 is typed |
 | Password | At least 8 characters and at most 72 bytes. At login, a longer one is a wrong password | bcrypt ignores anything after 72 bytes, so it would accept a longer password that starts with the right one |
 | Logout | Clears the cookie and cancels its token, in a small table that forgets a token when it would expire anyway | A copied token must stop working. Other devices stay logged in |
-| Login limit | 10 failed logins and 20 tries to register (also refused ones) for each internet address in 15 minutes, counted in memory. Both can be changed in `.env` | Stops guessing without an extra service such as Redis |
+| Login limit | 10 failed logins and 20 tries to register (also refused ones) for each internet address in 15 minutes, counted in memory. A wrong code, and a login that sends a code, count as failed logins. Both can be changed in `.env` | Stops guessing without an extra service such as Redis |
 | Requests from other websites | Refused when they would change something: first by `Sec-Fetch-Site`, and in old browsers by `Origin`, which must have the server's own host or be exactly `APP_URL` | The cookie is `SameSite=Lax`, but any website could still log a person out |
 | Open tabs and windows | A log in or log out reloads the others, and returning to a tab asks `/me` again. Every request also names the account on the page, and the server refuses it when the cookie belongs to another | No tab keeps showing another account, or yesterday's date after midnight. The message to other tabs can be late or lost, and then the server still saves nothing for the wrong account |
 | Start page | The Dashboard: the 4 slots of one day, the 14 days up to it, and links to the reports. One request brings all 14 days | The day's readings can be added at once, and the parts of the page cannot disagree |
@@ -100,14 +100,19 @@ The README has the main ones under Notes.
 | A code | 6 random digits for 5 minutes, 5 attempts, used once. The database has only an HMAC of it | There are only a million codes, so a plain hash could be turned back at once |
 | Counting attempts | One `UPDATE` counts, compares and empties the code | Requests at the same moment cannot get extra attempts or use a code twice |
 | Emails to one address | One a minute, and after 5 in a row one an hour, for each purpose | Nobody can fill the inbox of someone else |
-| Email cannot be sent | A new account gets an error and can try again at once. For a forgotten password it is only in the server's log | Only an address with an account gets a reset email, so an error would tell who has one |
+| Email cannot be sent | A new account gets an error and can try again at once. The try still counts towards the 5 emails in a row. For a forgotten password it is only in the server's log | Only an address with an account gets a reset email, so an error would tell who has one |
 | New password by email | Ends all logins, with a number in `users` that is also in the token. Then log in again | Someone who knew the old password must be out. A number needs no clock |
 | Words in an email | Never what Sweety is for, and nothing that a person typed | Others can see an inbox, and anyone can register an address with an advertisement as the name |
 | Brevo key | Refused at start if it has a space, a line break or another such character | `fetch` quotes such a value in its error message, which goes to the log |
 | Month chart | In the Month-to-date and Monthly reports, one small line chart for each slot, all on the same scale | After breakfast, lunch and dinner lie close together, so 4 lines in one chart would cover each other |
 | A day without a reading | A gap in the line, never 0 | Nobody measured 0 |
 | No answer from the server | After 10 seconds there is a message. A request that changes data is never sent again by itself | The save may have arrived. Trying again by hand is safe, because the same slot cannot be filled twice |
-| A server that is waking up | Only the first `GET /api/auth/me` of a visit waits: 35 seconds a try, 2 between tries, no new try after 90. After 4 seconds it says "The server is waking up. This can take a minute." A timeout or a page in place of an answer counts as waking, but not a 502 or a refused connection | A free hosted server needs about a minute, and reading changes nothing. A server that is really away must still show its error at once |
+| A server that is waking up | Only the first `GET /api/auth/me` of a visit waits: 35 seconds a try, 2 between tries, and it gives up 90 seconds after the start. After 4 seconds it says "The server is waking up. This can take a minute." A timeout or a page in place of an answer counts as waking, but not a 502 or a refused connection | A free hosted server needs about a minute, and reading changes nothing. A server that is really away must still show its error at once |
+| Database connections | The pool keeps an unused one for 60 seconds. It gives up on connecting, or on one query, after 8 seconds, and throws that connection away. `db:setup` may take 5 minutes | Opening one costs several round trips. 8 seconds is less than the client's 10. A database can go silent on an open connection too |
+| Who is logged in | One query checks the login and reads the person | One round trip less for `/me` |
+| Charts of a report | Drawn when they come near the screen | There are 4, and a slow phone freezes while it draws them |
+| While data loads | Grey shapes of the page, after 200 ms, with one "Loading…" for screen readers | The page does not look empty or jump |
+| Hosting | Amplify Hosting passes `/api` on to Render, so the browser sees one address | The cookie stays `SameSite=Lax`, and no CORS is needed. Steps in `docs/deployment.md` |
 | Demo user | `db:seed` refuses `NODE_ENV=production` and a database on another computer, unless `ALLOW_DEMO_SEED=true` | Its password is public |
 | The chart's file does not load | The numbers stay, with a message in place of the chart | A report with health data must not turn into an empty page |
 
@@ -146,6 +151,9 @@ sweety/
   .github/workflows/ci.yml    server, client and browser tests for every pull request
   docs/screenshots/
   docs/demo-script.md   what to show and say in a short recording
+  docs/deployment.md    hosting on Amplify, Render, Neon and Brevo
+  amplify.yml           how AWS Amplify builds the client
+  customHttp.yml        the client's headers on Amplify, also used by vite preview
   server/
     .env.example
     vitest.config.js
@@ -301,6 +309,53 @@ Each report answers with this shape:
 One of the 3 readings is shown. They come newest day first, and each day in slot order. With no readings, `highest`, `lowest` and `average` are `null`, `count` is 0 and `readings` is empty.
 
 ---
+
+## Performance and hosting
+
+The second part, after the email codes. The hosting steps are in `docs/deployment.md`. Nothing is deployed.
+
+Measured on 25 December 2026: the commit before this work (`7b62558`) against this one, in turns, on one machine with 4 cores, Node 22 and PostgreSQL 16. **These are lab numbers on one machine.** Nothing was measured on a hosted service or a real phone, and they will differ there.
+
+**What got better**
+
+| What | Before | After |
+| --- | --- | --- |
+| `/me` when the database is far away, simulated* | 66 ms | 34 ms |
+| `/me` after 11 seconds without a request, simulated* | 295 ms | 36 ms |
+| The same on a local database | 12 ms | 4 ms |
+| Phone: click on Monthly, time the page is blocked | 310 ms | 90 ms |
+| Phone: click on Month-to-date, time until ready | 544 ms | 346 ms |
+| Phone: click on Month-to-date, time blocked | 298 ms | 78 ms |
+| Lighthouse phone score, Month-to-date and Monthly | 85 and 84 | 89 and 89 |
+| Lighthouse, time blocked on Month-to-date and Monthly | 441 and 453 ms | 301 and 307 ms |
+| A database that does not answer | no answer after 14 s | an error message after 8 s |
+| A sleeping server, faked: 60 s to wake, behind a 30 s limit | an error after 10 s | a message after 4 s, Login after 60 s |
+
+**What did not change**
+
+| What | Before | After |
+| --- | --- | --- |
+| Readings and reports from the API, local | 2.3 to 2.8 ms | 2.5 to 2.9 ms |
+| Add, edit and delete a reading, local | 2.0 to 3.4 ms | 2.0 to 3.7 ms |
+| Log in (bcrypt, slow on purpose) | 75 ms | 75 ms |
+| Readings and saves, database far away* | 66 to 131 ms | 66 to 131 ms |
+| First `/me` after a server start, database far away* | 358 ms | 320 ms |
+| 40 requests at once, database far away* | 263 ms | 265 ms |
+| Lighthouse phone score: Login, Register, Forgot password, Daily | 99 | 99 |
+| Lighthouse phone score: Readings | 98 | 98 |
+| Lighthouse phone score: Dashboard | 92 | 90 |
+| Phone: largest part of each page is shown after | 2.0 to 2.9 s (Daily 2.0 s) | 2.0 to 2.9 s (Daily 2.1 s) |
+| Desktop score, every page | 100 | 100 |
+| Script downloaded, per page | 131 to 254 KB | 131 to 255 KB |
+| Layout jumps on a phone (CLS) | 0.000 | 0.000 |
+
+The Dashboard did not get faster: its chart is near the top, so it is drawn at once as before. Opening it was blocked 420 ms before and 494 ms after in one test, but two tests with 15 turns each found no difference (371 and 360 ms, 363 and 385 ms). The new design came after these numbers. Since then, the Dashboard asks for its chart one frame later, so that a phone does not load it ahead of the greeting.
+
+\* A **simulation**, not Neon: 2.9 million readings, 30 ms added to every round trip, with TLS and a password. If Render and Neon are in the same region, the real delay should be much smaller, and so should the gain.
+
+**How it was measured:** API times are the median of 200 calls (60 with the far database, 25 for log in), mean of 2 runs each. Lighthouse 13 is the median of 5 on a simulated phone with slow 4G and a 4 times slower processor. The clicks are the median of 5 with the same processor, mean of 2 runs. The times of single database queries were not measured again: their SQL is unchanged, except that the login check also reads the name and the email.
+
+Not done, because the trials showed no gain or too much code: a second index for reports, loading each page only when opened, our own SVG charts, and a cache.
 
 ## Phase 0: Setup
 

@@ -52,13 +52,16 @@ test('a code has 6 digits, and only a hash of it is stored', async () => {
   for (const row of rows) expect(row.code_hash).toMatch(/^[0-9a-f]{64}$/);
 });
 
-test('a code that starts with zeros keeps them', async () => {
+test('a code is drawn from all million numbers, and one that starts with zeros keeps them', async () => {
+  const randomInt = vi.fn(() => 42);
   vi.resetModules();
-  vi.doMock('node:crypto', async (load) => ({ ...(await load()), randomInt: () => 42 }));
+  vi.doMock('node:crypto', async (load) => ({ ...(await load()), randomInt }));
   const small = await import('../src/services/emailCodes.js');
   const { pool: otherPool } = await import('../src/db.js');
 
   expect((await small.createCode(EMAIL, 'register')).code).toBe('000042');
+  // One argument: from 0 up to, and without, a million.
+  expect(randomInt).toHaveBeenCalledWith(1_000_000);
 
   vi.doUnmock('node:crypto');
   await otherPool.end();
@@ -243,4 +246,13 @@ test('after forgetCode the code is dead and the next one comes at once', async (
 
   expect(await isAccepted(code)).toBe(false);
   expect((await create()).code).toMatch(/^\d{6}$/);
+});
+
+test('an email that was not sent still counts towards the wait of an hour', async () => {
+  for (let i = 0; i < 4; i += 1) {
+    await create();
+    await forgetCode(EMAIL, 'register');
+  }
+
+  expect((await create()).resendInSeconds).toBe(3600);
 });
