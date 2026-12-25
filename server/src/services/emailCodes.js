@@ -79,7 +79,11 @@ export async function checkCode(email, purpose, code) {
   }
 }
 
-// After an email that was not sent, the next request may send one at once.
+// After an email that was not sent: the code is dead, and the next request may send one at once. The
+// email still counts towards the wait of an hour.
 export async function forgetCode(email, purpose) {
-  await pool.query('DELETE FROM email_codes WHERE email = $1 AND purpose = $2', [email, purpose]);
+  await pool.query(
+    'UPDATE email_codes SET code_hash = NULL, next_email_at = now() WHERE email = $1 AND purpose = $2',
+    [email, purpose]
+  );
 }

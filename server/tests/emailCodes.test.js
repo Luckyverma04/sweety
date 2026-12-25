@@ -247,3 +247,12 @@ test('after forgetCode the code is dead and the next one comes at once', async (
   expect(await isAccepted(code)).toBe(false);
   expect((await create()).code).toMatch(/^\d{6}$/);
 });
+
+test('an email that was not sent still counts towards the wait of an hour', async () => {
+  for (let i = 0; i < 4; i += 1) {
+    await create();
+    await forgetCode(EMAIL, 'register');
+  }
+
+  expect((await create()).resendInSeconds).toBe(3600);
+});
