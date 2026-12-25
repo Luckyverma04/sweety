@@ -93,3 +93,15 @@ test('shows a week of a group only when it is over for all of it', async () => {
   expect(retention[0].weeks.slice(0, 2)).toEqual([2, 1]);
   expect(retention[0].weeks.slice(2)).toEqual([null, null, null, null, null, null]);
 });
+
+test('counts a person with 2 devices once among the people', async () => {
+  await note('ann', 'page_viewed', 'dashboard', 0, 'phone');
+  await note('ann', 'page_viewed', 'readings', 1, 'computer');
+
+  const body = await get('/website');
+
+  expect(body.people).toBe(1);
+  expect(body.devices.filter((row) => row.kind === 'device').map((row) => row.people)).toEqual([
+    1, 1,
+  ]);
+});

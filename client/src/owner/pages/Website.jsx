@@ -19,31 +19,33 @@ function describeLength(seconds) {
   return seconds < 60 ? 'under 1 min' : `about ${Math.round(seconds / 60)} min`;
 }
 
-// Each bar is the part of the people who use any of them.
-function Devices({ devices, kind, title, words }) {
+// Each bar is the part of all the people who used Sweety in the period.
+function Devices({ devices, people, kind, title, words }) {
   const rows = devices.filter((row) => row.kind === kind);
-  const total = rows.reduce((sum, row) => sum + row.people, 0);
   return (
     <Box title={title}>
       <Shares
-        rows={rows.map(({ word, people }) => ({ name: words[word], count: people, of: total }))}
+        rows={rows.map((row) => ({ name: words[row.word], count: row.people, of: people }))}
       />
     </Box>
   );
 }
 
 function Numbers({ data }) {
-  const { views, steps, visits, devices } = data;
+  const { views, steps, visits, devices, people } = data;
   const allViews = views.reduce((sum, row) => sum + row.views, 0);
 
   return (
     <>
       <Strip
         items={[
-          [allViews, 'page views'],
-          [visits.visits, 'visits'],
+          [allViews, allViews === 1 ? 'page view' : 'page views'],
+          [visits.visits, visits.visits === 1 ? 'visit' : 'visits'],
           [describeLength(visits.usualSeconds), 'usual length of a visit'],
-          [visits.ofOneAction, 'visits of one action'],
+          [
+            visits.ofOneAction,
+            visits.ofOneAction === 1 ? 'visit of one action' : 'visits of one action',
+          ],
         ]}
       />
       <div className="grid items-start gap-5 xl:grid-cols-2">
@@ -53,7 +55,7 @@ function Numbers({ data }) {
               name: describeDetail(row.page),
               count: row.views,
               of: allViews,
-              about: `${row.views} views, ${row.people} ${row.people === 1 ? 'person' : 'people'}`,
+              about: `${row.views} ${row.views === 1 ? 'view' : 'views'}, ${row.people} ${row.people === 1 ? 'person' : 'people'}`,
             }))}
           />
         </Box>
@@ -70,9 +72,12 @@ function Numbers({ data }) {
           )}
         </Box>
       </div>
-      <div className="mt-5 grid items-start gap-5 lg:grid-cols-3">
+      <p className="mt-5 mb-3 text-ink-soft">
+        One person can use more than one, so these can add up to more than everyone.
+      </p>
+      <div className="grid items-start gap-5 lg:grid-cols-3">
         {KINDS.map((kind) => (
-          <Devices key={kind.kind} devices={devices} {...kind} />
+          <Devices key={kind.kind} devices={devices} people={people} {...kind} />
         ))}
       </div>
     </>

@@ -76,7 +76,7 @@ function Numbers({ data }) {
     <>
       <Strip
         items={[
-          [data.users, `users, ${data.newThisWeek} new this week`],
+          [data.users, `${data.users === 1 ? 'user' : 'users'}, ${data.newThisWeek} new this week`],
           [data.activeToday, 'active today'],
           [data.activeWeek, 'active in 7 days'],
           [data.activeMonth, 'active in 30 days'],

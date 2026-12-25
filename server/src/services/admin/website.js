@@ -68,12 +68,23 @@ const countDevices = (days) =>
     days
   );
 
+// Everyone once, also who used more than one device.
+async function countPeople(days) {
+  const [row] = await query(
+    `SELECT count(DISTINCT user_id)::int AS people
+     FROM events WHERE kind = 'usage' AND at >= ${PERIOD_START}`,
+    days
+  );
+  return row.people;
+}
+
 export async function readWebsite(days) {
-  const [views, steps, visits, devices] = await Promise.all([
+  const [views, steps, visits, devices, people] = await Promise.all([
     countViews(days),
     countSteps(days),
     measureVisits(days),
     countDevices(days),
+    countPeople(days),
   ]);
-  return { views, steps, visits, devices };
+  return { views, steps, visits, devices, people };
 }

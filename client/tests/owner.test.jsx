@@ -297,3 +297,24 @@ test('a switch asks first and sends one setting', async () => {
   const [, sent] = fetch.mock.calls.find(([, options]) => options.method === 'PUT');
   expect(JSON.parse(sent.body)).toEqual({ name: 'registrationOpen', value: false });
 });
+
+test('one person with 2 devices is 1 of 1 on each, and one of a thing is said so', async () => {
+  const website = {
+    views: [{ page: 'dashboard', views: 1, people: 1 }],
+    steps: [],
+    visits: { visits: 1, ofOneAction: 1, usualSeconds: null },
+    devices: [
+      { kind: 'device', word: 'phone', people: 1 },
+      { kind: 'device', word: 'computer', people: 1 },
+    ],
+    people: 1,
+  };
+  visit('/owner/website', (path) =>
+    path === '/api/admin/session' ? session() : reply(200, website)
+  );
+
+  expect(await screen.findAllByText('1 of 1')).toHaveLength(2);
+  expect(screen.getByText('1 view, 1 person')).toBeVisible();
+  expect(screen.getByText('page view')).toBeVisible();
+  expect(screen.getByText('visit of one action')).toBeVisible();
+});
