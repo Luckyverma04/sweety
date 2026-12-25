@@ -1,11 +1,11 @@
 import { Search } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
 import { buttonClass } from '../../components/buttonClass.js';
 import FormField from '../../components/FormField.jsx';
 import DataTable from '../DataTable.jsx';
 import { formatDate, formatWhen } from '../format.js';
 import OwnerPage, { Empty, ShowMore, Waiting } from '../OwnerPage.jsx';
 import PersonLink from '../PersonLink.jsx';
+import { useFilters } from '../useFilters.js';
 import { useOwner, useOwnerList } from '../useOwner.js';
 import UserStatus from '../UserStatus.jsx';
 
@@ -64,16 +64,9 @@ function Filters({ params, onChange }) {
 
 export default function Users() {
   const { timeZone } = useOwner();
-  const [params, setParams] = useSearchParams();
+  const { params, set } = useFilters();
   const list = useOwnerList(`/users?${params}`, 'users', (users) => `skip=${users.length}`);
   const waiting = list.data?.waitingForCode;
-
-  function change(name, value) {
-    const next = new URLSearchParams(params);
-    if (value) next.set(name, value);
-    else next.delete(name);
-    setParams(next);
-  }
 
   const columns = [
     { label: 'Name', show: (user) => <PersonLink id={user.id} name={user.name} /> },
@@ -84,12 +77,13 @@ export default function Users() {
       show: (user) =>
         user.lastActiveAt ? formatWhen(user.lastActiveAt, timeZone) : 'not known',
     },
+    { label: 'Shares usage', show: (user) => user.sharesUsage },
     { label: 'Status', isPlain: true, show: (user) => <UserStatus status={user.status} /> },
   ];
 
   return (
     <OwnerPage title="Users" about="Who has an account. Never what is in a diary." onRefresh={list.reload}>
-      <Filters params={params} onChange={change} />
+      <Filters params={params} onChange={set} />
       {waiting > 0 && (
         <p className="mb-4 text-ink-soft">
           Registered and still to enter the code from the email: {waiting}.

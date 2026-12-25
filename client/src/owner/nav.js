@@ -1,9 +1,11 @@
 // The pages of the console, as the rail and the phone menu list them.
 export const NAV = [
+  { pages: [{ to: '/owner', label: 'Overview' }] },
   {
     group: 'People',
     pages: [
       { to: '/owner/users', label: 'Users' },
+      { to: '/owner/activity', label: 'Activity' },
       { to: '/owner/sessions', label: 'Sessions' },
     ],
   },

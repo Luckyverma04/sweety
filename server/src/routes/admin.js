@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { config } from '../config.js';
 import { requireFreshCode, requireOwner, requireOwnerSession } from '../middleware/requireOwner.js';
+import { listEvents, openActivity } from '../services/admin/activity.js';
 import { listAudit, writeAudit } from '../services/admin/audit.js';
+import { readOverview } from '../services/admin/overview.js';
 import {
   confirmOwnerSession,
   endOwnerSession,
@@ -19,7 +21,14 @@ import {
   listUsers,
   showEmail,
 } from '../services/admin/users.js';
-import { readCount, readSessionId, readText, readUserId } from '../utils/adminQuery.js';
+import {
+  readCount,
+  readDays,
+  readSessionId,
+  readText,
+  readUserId,
+  readWord,
+} from '../utils/adminQuery.js';
 import { clearOwnerCookie, setOwnerCookie } from '../utils/ownerCookie.js';
 
 // Every admin address is here, in one flat router, so that the order below protects them all and
@@ -56,6 +65,25 @@ adminRouter.post('/confirm', async (req, res) => {
 
 // Everything below that changes something needs a code from the last 10 minutes.
 adminRouter.use(requireFreshCode);
+
+adminRouter.get('/overview', async (req, res) => {
+  res.json(await readOverview(readDays(req.query.days)));
+});
+
+adminRouter.get('/events', async (req, res) => {
+  const { user, kind, device, days, before } = req.query;
+  const userId = user === undefined ? 0 : readUserId(user);
+  if (userId) await openActivity(userId);
+  res.json(
+    await listEvents({
+      userId,
+      kind: readWord(kind, ['account', 'usage']),
+      device: readWord(device, ['phone', 'tablet', 'computer']),
+      days: readDays(days),
+      before: readCount(before, Number.MAX_SAFE_INTEGER),
+    })
+  );
+});
 
 adminRouter.get('/users', async (req, res) => {
   const { search, status, sort, skip } = req.query;

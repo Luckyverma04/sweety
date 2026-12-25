@@ -1,12 +1,14 @@
 import { Dialog } from 'radix-ui';
 import { useCallback, useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import LoadError from '../components/LoadError.jsx';
 import NotFound from '../pages/NotFound.jsx';
 import './owner.css';
 import { OWNER_LOCKED, ownerApi } from './ownerApi.js';
 import OwnerLayout from './OwnerLayout.jsx';
 import OwnerLogin from './OwnerLogin.jsx';
+import Activity from './pages/Activity.jsx';
+import Overview from './pages/Overview.jsx';
 import Person from './pages/Person.jsx';
 import Security from './pages/Security.jsx';
 import Sessions from './pages/Sessions.jsx';
@@ -68,7 +70,8 @@ export default function OwnerApp() {
     <OwnerContext value={value}>
       <Routes>
         <Route element={<OwnerLayout />}>
-          <Route index element={<Navigate to="users" replace />} />
+          <Route index element={<Overview />} />
+          <Route path="activity" element={<Activity />} />
           <Route path="users" element={<Users />} />
           <Route path="users/:id" element={<Person />} />
           <Route path="sessions" element={<Sessions />} />

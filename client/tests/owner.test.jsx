@@ -110,6 +110,7 @@ function visitPerson(first, posts) {
     if (path === '/api/admin/session') return first();
     if (options.method === 'POST') return posts.shift()(person);
     if (path === '/api/admin/users/7') return reply(200, { user: { ...person } });
+    if (path.startsWith('/api/admin/events')) return reply(200, { events: [], hasMore: false });
     return reply(200, { sessions: [], hasMore: false });
   });
 }
@@ -195,4 +196,62 @@ test('a lock during work opens the login over the page, and the search stays', a
 
   expect(await screen.findByRole('table', { name: 'Users' })).toBeInTheDocument();
   expect(screen.getByRole('searchbox')).toHaveValue('asha');
+});
+
+const entry = (id, at, name, detail = null) => ({
+  id,
+  at,
+  name,
+  detail,
+  kind: name === 'logged_in' ? 'account' : 'usage',
+  userId: 7,
+  userName: 'Asha Rao',
+  browser: 'chrome',
+  system: 'android',
+  device: 'phone',
+});
+
+test('the timeline of a person puts entries into visits and names them in words', async () => {
+  const events = [
+    entry(3, '2026-07-20T09:09:00.000Z', 'page_error', 'type_error'),
+    entry(2, '2026-07-20T09:00:00.000Z', 'logged_in'),
+    entry(1, '2026-07-19T09:00:00.000Z', 'report_viewed', 'month_to_date'),
+  ];
+  visit('/owner/users/7', (path) => {
+    if (path === '/api/admin/session') return session();
+    if (path === '/api/admin/users/7') return reply(200, { user: PERSON });
+    if (path.startsWith('/api/admin/events')) return reply(200, { events, hasMore: false });
+    return reply(200, { sessions: [], hasMore: false });
+  });
+
+  expect(await screen.findByText('About 9 min')).toBeVisible();
+  expect(screen.getByText('One action')).toBeVisible();
+  expect(screen.getByRole('heading', { level: 3, name: '20 Jul 2026' })).toBeVisible();
+  expect(screen.getByText('A page had an error')).toHaveClass('text-danger');
+  expect(screen.getByText('TypeError')).toBeVisible();
+  expect(screen.getByText(/does not share usage/)).toBeVisible();
+});
+
+test('the overview shows small numbers as they are and says whom it counts', async () => {
+  const overview = {
+    users: 3,
+    newThisWeek: 1,
+    sharing: 2,
+    activeToday: 1,
+    activeWeek: 2,
+    activeMonth: 2,
+    perDay: [{ day: '2026-12-25', people: 1 }],
+    needs: { failedLogins: { accounts: 1, most: 7 }, isFull: false },
+    running: { databaseMs: 4, upSince: '2026-12-25T06:00:00.000Z' },
+  };
+  visit('/owner', (path) =>
+    path === '/api/admin/session' ? session() : reply(200, overview)
+  );
+
+  expect(await screen.findByText(/the 2 of 3 people who share/)).toBeVisible();
+  expect(screen.getByRole('link', { name: /1 account had 7 failed logins/ })).toHaveAttribute(
+    'href',
+    '/owner/security'
+  );
+  expect(screen.getByRole('table', { hidden: true })).toHaveTextContent('25 Dec');
 });

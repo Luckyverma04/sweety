@@ -29,3 +29,17 @@ export function readCount(value, otherwise = 0) {
 export function readText(value) {
   return typeof value === 'string' ? value.replaceAll('\0', '').trim().slice(0, 255) : '';
 }
+
+export const PERIODS = [7, 30, 90];
+
+// The days a page counts, today included. A wrong number counts as missing.
+export function readDays(value) {
+  const days = Number(value);
+  return PERIODS.includes(days) ? days : 30;
+}
+
+// The start of a period, in SQL. $1 is the time zone of the app, $2 the number of days.
+export const PERIOD_START = "date_trunc('day', now(), $1) - make_interval(days => $2::int - 1)";
+
+// One of the words that a filter knows, or nothing for all of them.
+export const readWord = (value, words) => (words.includes(value) ? value : '');

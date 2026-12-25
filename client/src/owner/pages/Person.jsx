@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { formatDate, formatWhen } from '../format.js';
 import OwnerPage, { Waiting } from '../OwnerPage.jsx';
 import PersonActions from '../PersonActions.jsx';
+import PersonActivity from '../PersonActivity.jsx';
 import { useOwner, useOwnerData } from '../useOwner.js';
 import UserStatus from '../UserStatus.jsx';
 
@@ -41,6 +42,7 @@ export default function Person() {
             <Fact name="Last active">
               {user.lastActiveAt ? formatWhen(user.lastActiveAt, timeZone) : 'not known'}
             </Fact>
+            <Fact name="Shares usage">{user.sharesUsage}</Fact>
             <Fact name="Status">
               <UserStatus status={user.status} />
             </Fact>
@@ -51,6 +53,7 @@ export default function Person() {
             </Fact>
           </dl>
           <PersonActions user={user} onChange={reload} />
+          <PersonActivity user={user} />
         </>
       )}
     </OwnerPage>

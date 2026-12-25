@@ -13,7 +13,7 @@ function Links({ onChoose }) {
   return (
     <nav aria-label="Control Center">
       {NAV.map(({ group, pages }) => (
-        <div key={group}>
+        <div key={group ?? 'start'}>
           {group && <p className="px-3 pt-4 pb-1 text-sm text-ink-soft">{group}</p>}
           <ul>
             {pages.map(({ to, label }) => (

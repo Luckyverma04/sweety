@@ -30,3 +30,10 @@ const SYSTEMS = {
 
 export const describeDevice = ({ browser, system, device }) =>
   `${BROWSERS[browser]} on ${SYSTEMS[system]}, ${device}`;
+
+// "Today", "Yesterday" or the date.
+export function formatDayName(value, timeZone, now = Date.now()) {
+  const day = formatDate(value, timeZone);
+  if (day === formatDate(now, timeZone)) return 'Today';
+  return day === formatDate(now - 24 * 60 * 60 * 1000, timeZone) ? 'Yesterday' : day;
+}
