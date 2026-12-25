@@ -6,7 +6,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth.js';
 import FeedbackDialog from './FeedbackDialog.jsx';
@@ -15,6 +15,13 @@ import Menu, { MENU_ITEM } from './Menu.jsx';
 export default function UserMenu({ notify }) {
   const { user, logOut, canSendFeedback } = useAuth();
   const [isWriting, setIsWriting] = useState(false);
+  const menuButton = useRef(null);
+
+  // The item that opened the dialog is gone with the menu, so the keyboard goes back to the menu.
+  function closeFeedback() {
+    setIsWriting(false);
+    setTimeout(() => menuButton.current?.focus());
+  }
 
   async function handleLogOut() {
     try {
@@ -42,7 +49,7 @@ export default function UserMenu({ notify }) {
 
   return (
     <>
-      <Menu trigger={trigger}>
+      <Menu trigger={trigger} triggerRef={menuButton}>
         <DropdownMenu.Label className="max-w-64 border-b border-line mb-1.5 px-3 pt-1.5 pb-3">
           <span className="block truncate font-semibold">{user.name}</span>
           <span className="block truncate text-ink-soft">{user.email}</span>
@@ -72,7 +79,7 @@ export default function UserMenu({ notify }) {
           Log out
         </DropdownMenu.Item>
       </Menu>
-      {isWriting && <FeedbackDialog notify={notify} onClose={() => setIsWriting(false)} />}
+      {isWriting && <FeedbackDialog notify={notify} onClose={closeFeedback} />}
     </>
   );
 }

@@ -9,11 +9,13 @@ import { formatTime } from './format.js';
 import { NAV } from './nav.js';
 import { useOwner } from './useOwner.js';
 
-function Links({ onChoose }) {
+// top is what stands over the list, inside the navigation so that it belongs to a landmark.
+function Links({ onChoose, top }) {
   const { openFeedback } = useOwner();
 
   return (
     <nav aria-label="Control Center">
+      {top}
       {NAV.map(({ group, pages }) => (
         <div key={group ?? 'start'}>
           {group && <p className="px-3 pt-4 pb-1 text-sm text-ink-soft">{group}</p>}
@@ -129,8 +131,7 @@ export default function OwnerLayout() {
       </a>
       <div className="owner-night hidden border-r border-line px-3 py-5 md:block">
         <div className="sticky top-5">
-          <Name />
-          <Links />
+          <Links top={<Name />} />
         </div>
       </div>
       <div className="min-w-0">

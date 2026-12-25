@@ -1,5 +1,5 @@
 import { AlertDialog } from 'radix-ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { buttonClass } from '../components/buttonClass.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import Modal from '../components/Modal.jsx';
@@ -67,10 +67,19 @@ function ConfirmDialog({ title, description, actionLabel, isDanger, run, onClose
 // old. run does it. size is as for buttonClass.
 export default function ConfirmAction({ trigger, name, size = 'px-3.5', look = 'outline', ...dialog }) {
   const [isOpen, setIsOpen] = useState(false);
+  const button = useRef(null);
+  const wasOpen = useRef(false);
+
+  // The dialog has no Radix trigger, so the keyboard would be left at the top of the page.
+  useEffect(() => {
+    if (wasOpen.current && !isOpen) button.current.focus();
+    wasOpen.current = isOpen;
+  }, [isOpen]);
 
   return (
     <>
       <button
+        ref={button}
         className={buttonClass(look, size)}
         type="button"
         aria-label={name}
