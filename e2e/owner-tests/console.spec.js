@@ -206,6 +206,49 @@ test('with only the keyboard: the feedback dialog closes back to the menu button
   await expect(account).toBeFocused();
 });
 
+test('the question, the privacy page and its dialog are accessible and fit', async ({ page }) => {
+  test.setTimeout(120_000);
+  await createUser(page);
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    for (const width of [1440, 768, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of ['/dashboard', '/privacy']) {
+        const name = `${path} ${colorScheme} ${width}`;
+        await page.goto(path);
+        await expect(page.getByRole('button', { name: 'Yes' }), name).toBeVisible();
+        await expect(page.getByText('Loading…')).toHaveCount(0);
+        await expectAccessible(page, name);
+        expect(await sideways(page), name).toBeLessThanOrEqual(0);
+      }
+    }
+  }
+  await page.getByRole('button', { name: /Delete (my )?account/ }).click();
+  await expectAccessible(page, 'the dialog to delete the account');
+  expect(await sideways(page)).toBeLessThanOrEqual(0);
+});
+
+test('with only the keyboard: say no, then delete the account', async ({ page }) => {
+  const user = await createUser(page);
+  await page.goto('/dashboard');
+  await tabTo(page, page.getByRole('button', { name: 'No' }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('region', { name: /May Sweety count/ })).toBeHidden();
+
+  await page.goto('/privacy');
+  const remove = page.getByRole('button', { name: /Delete (my )?account/ });
+  await tabTo(page, remove);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(remove).toBeFocused();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('alertdialog');
+  await tabTo(page, dialog.getByLabel('Your password', { exact: true }));
+  await page.keyboard.type(user.password);
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Your account and your diary have been deleted.')).toBeVisible();
+});
+
 test('a message of the owner reaches every page of a user', async ({ page }) => {
   await openConsole(page, MESSAGE);
   await page.goto('/owner/settings');
