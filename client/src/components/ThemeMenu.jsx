@@ -14,14 +14,20 @@ export default function ThemeMenu() {
   // public/theme.js has already read the saved choice.
   const [theme, setTheme] = useState(document.documentElement.dataset.theme ?? 'system');
   const { Icon: CurrentIcon } = THEMES.find((one) => one.value === theme);
+  // The icon turns when the theme changes, and not each time a page opens.
+  const [hasChanged, setHasChanged] = useState(false);
 
   function handleChange(newTheme) {
     changeTheme(newTheme);
     setTheme(newTheme);
+    setHasChanged(true);
   }
 
   return (
-    <Menu label="Theme" trigger={<CurrentIcon key={theme} className="size-5 animate-turn" />}>
+    <Menu
+      label="Theme"
+      trigger={<CurrentIcon key={theme} className={`size-5 ${hasChanged ? 'animate-turn' : ''}`} />}
+    >
       <DropdownMenu.RadioGroup value={theme} onValueChange={handleChange}>
         {THEMES.map(({ value, label, Icon }) => (
           <DropdownMenu.RadioItem key={value} value={value} className={MENU_ITEM}>
