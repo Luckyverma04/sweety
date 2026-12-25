@@ -37,10 +37,10 @@ export function MonthCalendarShape({ from, to }) {
       <div className={GRID}>
         <Skeleton className="col-span-7 h-7" />
         {Array.from({ length: Math.ceil(cells / 7) * 7 }, (unused, cell) => (
-          <Skeleton key={cell} className="h-12" />
+          <Skeleton key={cell} className="h-12 px-px" />
         ))}
       </div>
-      <Skeleton className="mt-4 h-5.5 w-56" />
+      <Skeleton className="mt-4 h-5 w-56" />
     </div>
   );
 }

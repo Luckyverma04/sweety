@@ -21,13 +21,13 @@ export function SkeletonPanel({ children }) {
   );
 }
 
-// The head and the lines of a table.
+// The head and the lines of a table, as high as those of the Logbook.
 export function SkeletonTable({ lines }) {
   return (
-    <div className="grid gap-2">
-      <Skeleton className="h-10" />
+    <div>
+      <Skeleton className="h-11 pb-2 sm:h-16" />
       {Array.from({ length: lines }, (unused, line) => (
-        <Skeleton key={line} className="h-9" />
+        <Skeleton key={line} className="h-12 py-1" />
       ))}
     </div>
   );

@@ -39,10 +39,14 @@ function ReportShape({ type }) {
       <p className="sr-only" role="status">
         Loading…
       </p>
-      <Skeleton className="h-15 w-64" />
-      <div className="grid grid-cols-2 gap-px lg:grid-cols-4">
+      <Skeleton className="h-29.25 w-64 sm:h-14.25" />
+      {/* The panel of the 4 numbers, with the same lines and sizes. */}
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line lg:grid-cols-4">
         {['highest', 'lowest', 'average', 'count'].map((number) => (
-          <Skeleton key={number} className="h-26 sm:h-33" />
+          <div key={number} className="bg-surface p-4 sm:p-6">
+            <Skeleton className="h-6.25 w-20" />
+            <Skeleton className="mt-1 h-11.25 w-24 sm:h-15 lg:h-18.75" />
+          </div>
         ))}
       </div>
       {type !== 'daily' && (
