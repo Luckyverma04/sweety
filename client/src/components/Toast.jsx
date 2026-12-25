@@ -21,7 +21,7 @@ export default function Toast({ notice, onClose }) {
       aria-live="polite"
     >
       {notice && (
-        <div className="flex max-w-md animate-appear items-center gap-3 rounded-xl border border-line bg-raised py-1.5 pr-1.5 pl-4 shadow-float">
+        <div className="toast flex max-w-md animate-appear items-center gap-3 rounded-xl border border-line bg-raised py-1.5 pr-1.5 pl-4 shadow-float">
           <Icon className={`size-5 shrink-0 ${notice.isError ? 'text-danger' : 'text-accent'}`} />
           <p>{notice.text}</p>
           <button

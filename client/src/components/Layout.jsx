@@ -18,7 +18,7 @@ function MainNav() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:static md:gap-1 md:border-0 md:bg-transparent md:pb-0"
+      className="app-nav fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:static md:gap-1 md:border-0 md:bg-transparent md:pb-0"
     >
       {PAGES.map(({ to, label, Icon }) => (
         <NavLink
@@ -48,7 +48,8 @@ export default function Layout() {
       >
         Skip to content
       </a>
-      <header className="border-b border-line bg-surface print:hidden">
+      {/* Above the pages, so that an open menu is not drawn under the sky of the Dashboard. */}
+      <header className="app-header relative z-20 border-b border-line bg-surface print:hidden">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4 sm:px-6">
           <Logo />
           <MainNav />
