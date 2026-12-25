@@ -5,6 +5,7 @@ import { pool } from '../src/db.js';
 import { cleanUp } from '../src/services/cleanUp.js';
 import { flush } from '../src/services/record.js';
 import { getToday, readRange } from '../src/utils/dates.js';
+import { MOST_ENTRIES } from '../src/utils/journey.js';
 import { logInAs } from './helpers.js';
 import { logInOwner, makeOwner, openConsole } from './ownerHelpers.js';
 
@@ -288,4 +289,37 @@ test('entries past their time are gone from the journey too', async () => {
   const all = (await pool.query('SELECT 1 FROM events WHERE user_id = $1', [annId])).rows;
   expect(all).toHaveLength(1);
   expect((await journey('')).summary.visits).toBe(1);
+});
+
+// So many entries a second apart, ending at 09:00, and one visit of two entries before them.
+async function noteMany(many) {
+  await page('2026-06-10 01:00:00', 'privacy');
+  await pool.query(
+    `INSERT INTO events (at, kind, name, user_id, browser, system, device)
+     SELECT '2026-06-10 09:00+05:30'::timestamptz - make_interval(secs => $2::int - n), 'usage',
+       'reading_added', $1, 'other', 'other', 'computer'
+     FROM generate_series(1, $2::int) AS n`,
+    [annId, many]
+  );
+}
+
+test('counts at most 20,000 entries, leaves out the cut visit and says so', async () => {
+  await page('2026-06-10 00:59:00', 'dashboard');
+  await noteMany(MOST_ENTRIES - 1);
+
+  const { isCut, summary, visits } = await journey();
+
+  // The visit of 00:59 and 01:00 lost its first entry to the limit, so none of it is counted.
+  expect(isCut).toBe(true);
+  expect(summary).toMatchObject({ visits: 1, pageViews: null });
+  expect(visits[0].steps.length + visits[0].moreSteps).toBe(MOST_ENTRIES - 1);
+});
+
+test('with exactly 20,000 entries nothing is cut', async () => {
+  await noteMany(MOST_ENTRIES - 1);
+
+  const { isCut, summary } = await journey();
+
+  expect(isCut).toBe(false);
+  expect(summary).toMatchObject({ visits: 2, pageViews: 1 });
 });

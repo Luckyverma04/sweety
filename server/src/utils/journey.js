@@ -6,6 +6,8 @@ import { EVENTS } from './eventList.js';
 
 // Entries with less than 30 minutes between them are one visit.
 const GAP = 30 * 60 * 1000;
+// The most entries of one range that are counted, so that an answer stays quick.
+export const MOST_ENTRIES = 20_000;
 // A visit can hold hundreds of entries. Only so many are sent.
 const MOST_STEPS = 200;
 
@@ -150,11 +152,15 @@ function describeFeatures(entries) {
 
 // entries are oldest first, of one person, from the day before the range to the day after, so that
 // a visit over midnight is whole. A visit belongs to the day on which it started.
-export function describeJourney(entries, { from, to, firstEntryAt }) {
+export function describeJourney(entries, { from, to, firstEntryAt, isCut }) {
   const isInRange = (day) => day >= from && day <= to;
   // A failed login can be anyone who knows the address, so it is no part of this person's visits.
   const own = entries.filter((entry) => entry.name !== 'login_failed');
-  const kept = toVisits(own).filter((visit) => isInRange(visit[0].day));
+  const all = toVisits(own);
+  // When older entries were not read, the oldest visit may lack its start, so it is left out. A
+  // visit that is the only one stays: without it the answer would say that there was none.
+  if (isCut && all.length > 1) all.shift();
+  const kept = all.filter((visit) => isInRange(visit[0].day));
   const visits = kept.map((visit) => describeVisit(visit, firstEntryAt));
   const features = describeFeatures(kept.flat());
   const failed = entries.filter((entry) => entry.name === 'login_failed' && isInRange(entry.day));

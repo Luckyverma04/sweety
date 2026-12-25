@@ -41,6 +41,9 @@ export default function PersonJourney({ user }) {
               {notice} Security entries are kept and shown as before.
             </p>
           )}
+          {journey.isCut && (
+            <p className="mb-5 font-semibold">Only the newest entries of these days are counted.</p>
+          )}
           {list.items.length === 0 && <Empty>No visit observed in these days.</Empty>}
           {list.items.length > 0 && (
             <>

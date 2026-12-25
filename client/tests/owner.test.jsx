@@ -470,3 +470,11 @@ test('a range that the server refuses is said, and can be changed', async () => 
   expect(await screen.findByText('Please choose 92 days or fewer.')).toBeVisible();
   expect(screen.getByLabelText('First day')).toBeVisible();
 });
+
+test('says when only the newest entries of a range are counted', async () => {
+  visitJourney('/owner/users/7?tab=journey', { ...JOURNEY, isCut: true });
+
+  expect(
+    await screen.findByText('Only the newest entries of these days are counted.')
+  ).toBeVisible();
+});
