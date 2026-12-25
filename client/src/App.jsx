@@ -30,18 +30,20 @@ function Pages() {
   // Until /me answers, nobody knows if the user is logged in, so no page may show yet.
   if (isLoading || loadError) {
     return (
-      <main className="mx-auto grid max-w-md gap-6 px-4 py-24">
-        <title>Sweety</title>
-        <h1>
-          <Logo />
-        </h1>
-        {loadError ? (
-          <LoadError error={{ message: loadError }} onRetry={() => window.location.reload()} />
-        ) : (
-          <p className="text-ink-soft" role="status">
-            {isSlow ? 'The server is waking up. This can take a minute.' : 'Loading…'}
-          </p>
-        )}
+      <main className="mx-auto max-w-md px-4 py-24">
+        <div className="tile grid gap-6 p-6">
+          <title>Sweety</title>
+          <h1>
+            <Logo />
+          </h1>
+          {loadError ? (
+            <LoadError error={{ message: loadError }} onRetry={() => window.location.reload()} />
+          ) : (
+            <p className="text-ink-soft" role="status">
+              {isSlow ? 'The server is waking up. This can take a minute.' : 'Loading…'}
+            </p>
+          )}
+        </div>
       </main>
     );
   }

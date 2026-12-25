@@ -136,7 +136,12 @@
   :root {
     color-scheme: light dark;
     /* How much of the page colour lies over the world behind the app (sky.css). */
-    --veil: 0.5;
+    --veil: 30%;
+  }
+
+  /* The pages of the owner have words straight on the page, and stay calm. */
+  :root:has(.owner-night) {
+    --veil: 90%;
   }
 
   :root[data-theme='light'] {
