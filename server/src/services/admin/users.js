@@ -2,6 +2,7 @@ import { pool } from '../../db.js';
 import { PAGE_SIZE, toPage } from '../../utils/adminQuery.js';
 import { HttpError } from '../../utils/httpError.js';
 import { shortEmail } from '../../utils/shortEmail.js';
+import { agreedSql } from '../../utils/usageConsent.js';
 
 // The owner's view of the accounts. It reads who has an account and never what is in the diary.
 // Every query has role = 'USER', so the owner cannot act on their own account by mistake.
@@ -9,8 +10,8 @@ import { shortEmail } from '../../utils/shortEmail.js';
 const COLUMNS = `u.id, u.name, u.email, u.created_at AS "createdAt",
   (SELECT max(seen_at) FROM logins l WHERE l.user_id = u.id) AS "lastActiveAt",
   CASE WHEN u.disabled_at IS NULL THEN 'active' ELSE 'disabled' END AS status,
-  CASE WHEN u.shares_usage IS NULL THEN 'not asked' WHEN u.shares_usage THEN 'yes' ELSE 'no' END
-    AS "sharesUsage"`;
+  CASE WHEN u.shares_usage IS NULL THEN 'not asked' WHEN NOT u.shares_usage THEN 'no'
+    WHEN ${agreedSql('u.')} THEN 'yes' ELSE 'asked again' END AS "sharesUsage"`;
 
 const ORDERS = {
   newest: 'u.id DESC',

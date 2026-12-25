@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { confirmOwnerCookie } from '../api.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import Logo from '../components/Logo.jsx';
 import PasswordField from '../components/PasswordField.jsx';
@@ -21,7 +22,9 @@ export default function OwnerLogin({ onOpen, Title }) {
     setIsSending(true);
     setError(null);
     try {
-      onOpen(await ownerApi('/login', { method: 'POST', body }));
+      const opened = await ownerApi('/login', { method: 'POST', body });
+      await confirmOwnerCookie();
+      onOpen(opened);
     } catch (failure) {
       setError(failure);
     }

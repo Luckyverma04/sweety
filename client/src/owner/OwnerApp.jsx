@@ -63,7 +63,7 @@ export default function OwnerApp() {
 
   if (!wasOpen) {
     return (
-      <main className="grid min-h-dvh content-start justify-items-center gap-4 px-4 py-12 md:py-24">
+      <main className="grid min-h-dvh content-start justify-items-center gap-4 bg-page px-4 py-12 md:py-24">
         {loadError && <LoadError error={loadError} onRetry={() => window.location.reload()} />}
         {session === null && <OwnerLogin onOpen={handleLogin} />}
         {session === undefined && !loadError && <p role="status">Loading…</p>}

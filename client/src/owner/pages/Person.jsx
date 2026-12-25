@@ -3,6 +3,9 @@ import { formatDate, formatWhen } from '../format.js';
 import OwnerPage, { Waiting } from '../OwnerPage.jsx';
 import PersonActions from '../PersonActions.jsx';
 import PersonActivity from '../PersonActivity.jsx';
+import PersonJourney from '../PersonJourney.jsx';
+import Tabs from '../Tabs.jsx';
+import { useFilters } from '../useFilters.js';
 import { useOwner, useOwnerData } from '../useOwner.js';
 import UserStatus from '../UserStatus.jsx';
 
@@ -15,8 +18,14 @@ function Fact({ name, children }) {
   );
 }
 
+const TABS = [
+  ['', 'Activity'],
+  ['journey', 'Journey'],
+];
+
 export default function Person() {
   const { id } = useParams();
+  const tab = useFilters().params.get('tab');
   const { timeZone } = useOwner();
   const person = useOwnerData(`/users/${encodeURIComponent(id)}`);
   const sessions = useOwnerData(`/sessions?user=${encodeURIComponent(id)}`);
@@ -59,7 +68,10 @@ export default function Person() {
             </p>
           )}
           <PersonActions user={user} onChange={reload} />
-          <PersonActivity user={user} />
+          <div>
+            <Tabs label="Views of this person" path={`/owner/users/${user.id}`} tabs={TABS} />
+          </div>
+          {tab === 'journey' ? <PersonJourney user={user} /> : <PersonActivity user={user} />}
         </>
       )}
     </OwnerPage>

@@ -102,6 +102,30 @@ function readReminderSecret() {
   return secret || undefined;
 }
 
+const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
+
+// The pages of other addresses that may call this server with the login cookie, when the client and
+// the API are hosted apart. Each is compared with the Origin header as it is, so it must be exact.
+function readFrontendOrigins() {
+  const addresses = (process.env.FRONTEND_URL || '').split(',').map((text) => text.trim());
+  return addresses.filter(Boolean).map((address) => {
+    const url = URL.parse(address);
+    const isSafe =
+      url &&
+      !url.hostname.includes('*') &&
+      (url.protocol === 'https:' || (url.protocol === 'http:' && LOCAL_HOSTS.includes(url.hostname)));
+    if (!isSafe || url.href !== `${url.origin}/`) {
+      throw new Error(
+        'FRONTEND_URL must be addresses such as https://sweety.example.com, with nothing after ' +
+          'them and commas between them, or empty. http is only for localhost.'
+      );
+    }
+    return url.origin;
+  });
+}
+
+const frontendOrigins = readFrontendOrigins();
+
 export const config = {
   isProduction,
   // A database made by npm run demo:owner. The Control Center then says that its data is invented.
@@ -115,6 +139,9 @@ export const config = {
   proxyCount: readWholeNumber('TRUST_PROXY', 0),
   appOrigin: readAppOrigin(),
   reminderSecret: readReminderSecret(),
+  frontendOrigins,
+  // Only an https page can be on another site. http is for localhost, where both are one site.
+  isCrossSite: frontendOrigins.some((origin) => origin.startsWith('https:')),
   isDemoSeedAllowed: process.env.ALLOW_DEMO_SEED === 'true',
   // An address that the privacy page gives for questions. Empty: it names none.
   privacyContact: process.env.PRIVACY_CONTACT || undefined,

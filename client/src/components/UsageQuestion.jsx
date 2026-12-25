@@ -3,13 +3,33 @@ import { useAuth } from '../context/useAuth.js';
 import ChoiceButtons from './ChoiceButtons.jsx';
 import TextLink from './TextLink.jsx';
 
-// Asked once, when there is an owner. Nothing is counted until the answer is Yes. It is part of
-// the page and not a box over it, so nobody has to answer to go on.
+// Someone who said yes before Sweety counted more is told what is new.
+const TEXTS = {
+  ask: {
+    question: 'May Sweety count which pages and features you use?',
+    about:
+      'The owner of this site sees it with your name: your path through the pages, about how long ' +
+      'each was open, which features you used, and that you turned reminders on or off or opened, ' +
+      'dismissed or put off one. What is in your readings is never part of it.',
+  },
+  again: {
+    question: 'May Sweety count more of what you use?',
+    about:
+      'New: your path through the pages, about how long each was open, when you open or close the ' +
+      'reading form, when you change the theme, and when you turn reminders on or off or open, ' +
+      'dismiss or put off one. Nothing is counted until you say yes. No also deletes what was ' +
+      'counted before.',
+  },
+};
+
+// Asked once for each list, when there is an owner. Nothing is counted until the answer is Yes. It
+// is part of the page and not a box over it, so nobody has to answer to go on.
 export default function UsageQuestion({ notify }) {
   const { usage, chooseUsage } = useAuth();
   const { pathname } = useLocation();
-  // The privacy page asks by itself.
-  if (usage !== 'ask' || pathname === '/privacy') return null;
+  const text = TEXTS[usage];
+  // The privacy and the settings page ask by themselves.
+  if (!text || pathname === '/privacy' || pathname === '/settings') return null;
 
   async function choose(share) {
     try {
@@ -30,10 +50,10 @@ export default function UsageQuestion({ notify }) {
     >
       <div className="max-w-prose">
         <h2 className="font-semibold" id="usage-question">
-          May Sweety count which pages and features you use?
+          {text.question}
         </h2>
         <p className="text-ink-soft">
-          It helps to improve the app. What is in your readings is never part of it.{' '}
+          {text.about}{' '}
           <TextLink to="/privacy">What is stored</TextLink>
         </p>
       </div>

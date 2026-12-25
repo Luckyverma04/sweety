@@ -1,4 +1,6 @@
 // Invented people and what they did in the last 90 days, for the demo of the Control Center only.
+import { USAGE_VERSION } from '../src/utils/usageConsent.js';
+
 const DAY = 24 * 60 * 60 * 1000;
 const FIRST = ['Asha', 'Ravi', 'Meena', 'Kiran', 'Divya', 'Arjun', 'Lata', 'Vikram', 'Nisha', 'Sunil'];
 const LAST = ['Rao', 'Iyer', 'Shah', 'Nair', 'Das', 'Menon'];
@@ -13,13 +15,23 @@ const DEVICES = [
 const VISIT = [
   ['usage', 'page_viewed', 'dashboard'],
   ['usage', 'page_viewed', 'readings'],
+  ['usage', 'reading_form_opened'],
   ['usage', 'reading_added'],
   ['usage', 'page_viewed', 'report_daily'],
   ['usage', 'report_viewed', 'daily'],
   ['usage', 'page_viewed', 'report_monthly'],
   ['usage', 'report_viewed', 'monthly'],
   ['usage', 'csv_exported', 'monthly'],
+  ['usage', 'page_viewed', 'settings'],
+  ['usage', 'theme_changed', 'dark'],
 ];
+// A form that is opened again and closed without saving, at the end of some visits.
+const LEFT_FORM = [
+  ['usage', 'reading_form_opened'],
+  ['usage', 'reading_form_closed'],
+];
+// What was not counted yet for a yes from before the list grew.
+const NEW_SINCE_THEN = ['reading_form_opened', 'reading_form_closed', 'theme_changed', 'settings'];
 const ROUTES = [
   ['GET /api/auth/me', 0.99],
   ['POST /api/auth/login', 0.7],
@@ -53,7 +65,8 @@ function insert(pool, table, rows) {
   );
 }
 
-// 60 people, joined over 90 days. 48 share their use, 6 said no and 6 were not asked.
+// 60 people, joined over 90 days. 48 said yes, 6 of them before Sweety counted more, 6 said no and
+// 6 were not asked.
 async function addPeople(pool) {
   const people = Array.from({ length: 60 }, (unused, index) => ({
     name: `${FIRST[index % 10]} ${LAST[index % 6]}`,
@@ -62,10 +75,11 @@ async function addPeople(pool) {
     password_hash: 'invented',
     created_at: ago(index < 4 ? index * DAY : (index / 60) * 90 * DAY),
     shares_usage: index % 10 === 9 ? null : index % 10 !== 8,
+    usage_version: index % 10 < 8 && index % 10 !== 7 ? USAGE_VERSION : null,
   }));
   await insert(pool, 'users', people);
   const { rows } = await pool.query(
-    "SELECT id, created_at, shares_usage FROM users WHERE role = 'USER' ORDER BY id"
+    "SELECT id, created_at, shares_usage, usage_version FROM users WHERE role = 'USER' ORDER BY id"
   );
   return rows;
 }
@@ -82,7 +96,13 @@ function visitsOf(person, index) {
     let time = Date.now() - day * DAY - chance() * 10 * 60 * 60 * 1000 - 60 * 60 * 1000;
     events.push(event(new Date(time), ['account', 'logged_in']));
     if (!person.shares_usage) continue;
-    for (const step of VISIT.slice(0, 2 + Math.floor(chance() * 7))) {
+    const steps = VISIT.slice(0, 2 + Math.floor(chance() * 10));
+    if (chance() < 0.25) steps.push(...LEFT_FORM);
+    const counted = steps.filter(
+      ([, name, detail]) =>
+        person.usage_version || !(NEW_SINCE_THEN.includes(name) || NEW_SINCE_THEN.includes(detail))
+    );
+    for (const step of counted) {
       time += 20_000 + chance() * 150_000;
       events.push(event(new Date(time), step));
     }

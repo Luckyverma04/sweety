@@ -49,13 +49,13 @@ function Reminders({ sendsEmails }) {
   );
 }
 
-function Running({ sendsEmails }) {
+function Running({ sendsEmails, isCollecting }) {
   return (
     <Panel title="To keep you logged in and safe">
       <Lines>
         <li>
           One cookie keeps you logged in, for at most 7 days. There are no cookies for advertising
-          or tracking. Your choice of theme stays in your browser.
+          or tracking. Your choice of theme is kept in your browser{isCollecting && ', and if you say yes to counting, a change of it is also counted'}.
         </li>
         <li>
           After you log out, the id of that login is kept until it would have expired, so that
@@ -105,10 +105,12 @@ function Statistics({ usageDays, accountDays, sendsEmails, isCountingOn = true }
           <p className="mb-3 font-semibold">Counting is switched off at the moment.</p>
         )}
         <p className="mb-3">
-          For {usageDays} days: which pages you open, which reports you view and save as a file, that
-          you added, changed or deleted a reading or sent a message, that you turned reminders on or off, and
-          opened, dismissed or put off one, that a page had an error and of what kind, and how long the
-          app took to open. Each has the time and the kind of browser, system and device.
+          For {usageDays} days: which pages you open and in what order, which reports you view and
+          save as a file, that you added, changed or deleted a reading or sent a message, that you
+          opened the reading form or closed it without saving, that you changed the theme and to
+          which one, that you turned reminders on or off, and opened, dismissed or put off one, that
+          a page had an error and of what kind, and how long the app took to open. Each has the time
+          and the kind of browser, system and device.
         </p>
         <Lines>
           <li>
@@ -116,7 +118,10 @@ function Statistics({ usageDays, accountDays, sendsEmails, isCountingOn = true }
             an internet address, a recording of your screen, or anything made to recognise your
             device.
           </li>
-          <li>Until you answer, and after a No, nothing of this is kept.</li>
+          <li>
+            Nothing of this is added until you say yes. A No deletes what was kept. If you said yes
+            before this list grew, nothing is added until you say yes again.
+          </li>
         </Lines>
       </Panel>
       <Panel title="Messages and numbers about the server">
@@ -146,6 +151,10 @@ function Statistics({ usageDays, accountDays, sendsEmails, isCountingOn = true }
             is shown only on request, which is recorded.
           </li>
           <li>
+            From the times of these entries the owner sees your visits, the pages in their order,
+            about how long a page was open (an estimate) and what you started and did not finish.
+          </li>
+          <li>
             If you enter a reading right after you measure, the time of the entry “a reading was
             added” tells roughly when you measured.
           </li>
@@ -172,7 +181,7 @@ export default function PrivacyFacts({ facts }) {
   return (
     <>
       <Diary isCollecting={isCollecting} />
-      <Running sendsEmails={facts.sendsEmails} />
+      <Running sendsEmails={facts.sendsEmails} isCollecting={isCollecting} />
       <Reminders sendsEmails={facts.sendsEmails} />
       {isCollecting ? (
         <Statistics

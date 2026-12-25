@@ -164,8 +164,8 @@ authRouter.get('/me', requireAuth, async (req, res) => {
 
 authRouter.put('/usage', requireAuth, async (req, res) => {
   if (!getUsageChoice(req.user)) throw addressNotFound();
-  const { share } = req.body ?? {};
+  const { share, version } = req.body ?? {};
   check(typeof share === 'boolean', 'share', 'Please choose yes or no.');
-  await chooseUsage(req.userId, share);
+  await chooseUsage(req.userId, share, version);
   res.status(204).end();
 });

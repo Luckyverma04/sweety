@@ -18,7 +18,7 @@ let annId;
 beforeEach(async () => {
   owner = await makeOwner();
   ann = await logInAs('ann');
-  await ann.put('/api/auth/usage').send({ share: true });
+  await ann.put('/api/auth/usage').send({ share: true, version: 2 });
   await ann.post('/api/readings').send({ date: '1999-03-04', slot: 'after_lunch', value: VALUES[0] });
   await ann.post('/api/readings').send({ date: '1999-03-04', slot: 'after_dinner', value: VALUES[1] });
   await ann.get('/api/reports/daily?date=1999-03-04');

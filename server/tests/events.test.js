@@ -40,7 +40,7 @@ const addReading = (agent, slot = 'after_lunch') =>
 const send = (agent, body) => agent.post('/api/events').send(body);
 const logIn = (email, password = 'long-enough') =>
   request(app).post('/api/auth/login').set('User-Agent', PHONE).send({ email, password });
-const choose = (agent, share) => agent.put('/api/auth/usage').send({ share });
+const choose = (agent, share) => agent.put('/api/auth/usage').send({ share, version: 2 });
 
 async function setUp({ shares = true } = {}) {
   await makeOwner();
@@ -126,7 +126,7 @@ test('a no stops counting at once, and deletes what was counted and nothing else
 test('the database refuses usage of someone who does not share, whatever the request says', async () => {
   await setUp({ shares: false });
   const { rows } = await pool.query("SELECT id FROM users WHERE name = 'ann'");
-  const claims = { id: rows[0].id, role: 'USER', sharesUsage: true, hasOwner: true };
+  const claims = { id: rows[0].id, role: 'USER', sharesUsage: true, usageVersion: 2, hasOwner: true };
 
   record({ get: () => PHONE }, 'reading_added', { who: claims });
 
@@ -136,7 +136,7 @@ test('the database refuses usage of someone who does not share, whatever the req
 test('the owner’s own use is never stored', async () => {
   await makeOwner();
   const owner = await logInOwner();
-  await pool.query('UPDATE users SET shares_usage = true');
+  await pool.query('UPDATE users SET shares_usage = true, usage_version = 2');
 
   await addReading(owner);
 
@@ -203,6 +203,14 @@ test.each([
   ['what only the server says', { name: 'logged_in' }],
   ['a reading the browser made up', { name: 'reading_added' }],
   ['a name of every object', { name: 'constructor', detail: 'dashboard' }],
+  ['a word for a form, which has none', { name: 'reading_form_opened', detail: 'dashboard' }],
+  ['a value with a form', { name: 'reading_form_closed', value: 120 }],
+  ['a date with a form', { name: 'reading_form_opened', date: '2026-07-25' }],
+  ['a theme that is not one', { name: 'theme_changed', detail: 'blue' }],
+  ['a theme without a word', { name: 'theme_changed' }],
+  ['another person', { name: 'page_viewed', detail: 'dashboard', user_id: 1 }],
+  ['a list for a name', { name: ['reading_form_opened'] }],
+  ['a list for a word', { name: 'page_viewed', detail: ['dashboard'] }],
   ['nothing', {}],
 ])('refuses %s, and stores nothing', async (what, body) => {
   const ann = await setUp();
@@ -357,4 +365,124 @@ test('what was noted is not written once the owner is gone', async () => {
   await pool.query("UPDATE users SET role = 'USER' WHERE role = 'OWNER_ADMIN'");
 
   expect(await stored()).toEqual([]);
+});
+
+test('stores the theme, the form and the settings page by fixed words only', async () => {
+  const ann = await setUp();
+
+  for (const body of [
+    { name: 'theme_changed', detail: 'dark' },
+    { name: 'reading_form_opened' },
+    { name: 'reading_form_closed' },
+    { name: 'page_viewed', detail: 'settings' },
+  ]) {
+    expect((await send(ann, body)).status).toBe(204);
+  }
+
+  expect(await stored()).toEqual([
+    'theme_changed dark ann',
+    'reading_form_opened ann',
+    'reading_form_closed ann',
+    'page_viewed settings ann',
+  ]);
+});
+
+test('a name in a list is refused, and a failed login of the same moment is kept', async () => {
+  const ann = await setUp();
+  await logIn('ann@example.com', 'not-the-one');
+
+  expect((await send(ann, { name: ['reading_form_opened'] })).status).toBe(400);
+
+  expect(await stored()).toEqual(['login_failed ann']);
+});
+
+test('a row that the database refuses does not lose the others of its batch', async () => {
+  await setUp();
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { rows } = await pool.query("SELECT id FROM users WHERE name = 'ann'");
+  const who = { id: rows[0].id, role: 'USER', sharesUsage: true, usageVersion: 2, hasOwner: true };
+  const req = { get: () => PHONE };
+  record(req, 'reading_added', { who });
+  // Not a word: a list passes for the name it holds, and the table refuses it.
+  record(req, ['reading_form_opened'], { who });
+  record(req, 'login_failed', { who });
+
+  expect(await stored()).toEqual(['reading_added ann', 'login_failed ann']);
+  expect(getRecordingState().notRecorded).toBe(1);
+  expect(log).toHaveBeenCalledOnce();
+});
+
+test('row by row stops at the first error that is not about the row', async () => {
+  await setUp();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { rows } = await pool.query("SELECT id FROM users WHERE name = 'ann'");
+  const who = { id: rows[0].id, role: 'USER', sharesUsage: true, usageVersion: 2, hasOwner: true };
+  const req = { get: () => PHONE };
+  record(req, 'reading_added', { who });
+  record(req, ['reading_form_opened'], { who });
+  record(req, 'reading_changed', { who });
+  record(req, 'login_failed', { who });
+  // The batch, then the first row, and then the database goes away.
+  const query = pool.query.bind(pool);
+  let inserts = 0;
+  vi.spyOn(pool, 'query').mockImplementation((text, values) => {
+    if (text.includes('INSERT INTO events') && (inserts += 1) === 3) {
+      return Promise.reject(new Error('Connection terminated'));
+    }
+    return query(text, values);
+  });
+
+  await flush();
+
+  expect(inserts).toBe(3);
+  expect(getRecordingState().notRecorded).toBe(3);
+  vi.mocked(pool.query).mockRestore();
+  expect(await stored()).toEqual(['reading_added ann']);
+});
+
+// Waits until a statement of this database waits for a row.
+async function waitForLock() {
+  await vi.waitFor(async () => {
+    const { rows } = await pool.query(
+      `SELECT 1 FROM pg_stat_activity
+       WHERE datname = current_database() AND wait_event_type = 'Lock'`
+    );
+    expect(rows).toHaveLength(1);
+  });
+}
+
+test('a no that comes while a batch is being written leaves no usage behind', async () => {
+  const ann = await setUp();
+  await send(ann, { name: 'page_viewed', detail: 'dashboard' });
+  await logIn('ann@example.com', 'not-the-one');
+  // The answer No is under way: its row is changed, and not yet committed.
+  const client = await pool.connect();
+  let writing;
+  try {
+    await client.query('BEGIN');
+    await client.query("UPDATE users SET shares_usage = false WHERE name = 'ann'");
+    writing = flush();
+    await waitForLock();
+    await client.query('COMMIT');
+  } finally {
+    client.release();
+  }
+  await writing;
+
+  expect(await stored()).toEqual(['login_failed ann']);
+});
+
+// An array of one name reads as that name, and the database then refuses its whole batch.
+test.each([
+  ['a name in a list', { name: ['page_viewed'], detail: 'dashboard' }],
+  ['a detail in a list', { name: 'page_viewed', detail: ['dashboard'] }],
+])('%s is refused, and what waits beside it is still stored', async (title, body) => {
+  const ann = await setUp();
+  await logIn('ann@example.com', 'wrong-password');
+
+  const response = await send(ann, body);
+
+  expect(response.status).toBe(400);
+  expect(response.body.error.message).toBe('This is not an event.');
+  expect(await stored()).toEqual(['login_failed ann']);
 });

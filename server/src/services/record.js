@@ -1,6 +1,7 @@
 import { pool } from '../db.js';
 import { describeDevice } from '../utils/describeDevice.js';
 import { EVENTS } from '../utils/eventList.js';
+import { agreedSql, hasAgreed } from '../utils/usageConsent.js';
 import { resetEmailLog, writeEmails } from './emailLog.js';
 import { resetRequestLog, writeRequests } from './requestLog.js';
 import { writeSeen } from './seenLogins.js';
@@ -75,15 +76,15 @@ function isTooMany(isUsage, userId, detail) {
   return !(isOwnFine && count('all', LIMITS.all));
 }
 
-// Never throws and is never awaited. who is { id, hasOwner, role, sharesUsage }, as far as the
-// request knows it. The database checks all of it again when the list is written.
+// Never throws and is never awaited. who is { id, hasOwner, role, sharesUsage, usageVersion }, as
+// far as the request knows it. The database checks all of it again when the list is written.
 export function record(req, name, { detail = null, who = req.user } = {}) {
   try {
     const event = EVENTS[name];
     if (!event || who?.hasOwner === false) return;
     if (event.details ? !event.details.includes(detail) : detail !== null) return;
     const isUsage = event.kind === 'usage';
-    if (isUsage && !(who?.sharesUsage === true && who.role === 'USER')) return;
+    if (isUsage && !(who?.role === 'USER' && hasAgreed(who))) return;
     if (isUsage && who.settings?.countUsage === false) return;
     if ((isUsage && isFull) || isTooMany(isUsage, who?.id, detail)) {
       notRecorded += 1;
@@ -112,28 +113,56 @@ async function checkSize() {
 // All rules in one statement: only with an owner, usage only of a user who says yes now, and nothing
 // of an account that has been deleted meanwhile. The lock makes a "No" at the same moment wait, so
 // that it deletes these rows too.
+function insertEvents(events) {
+  return pool.query(
+      `WITH e AS (
+       SELECT * FROM jsonb_to_recordset($1) AS e(at timestamptz, kind text, name text,
+         detail text, user_id int, browser text, system text, device text)
+     ), people AS (
+       SELECT id, role, shares_usage, usage_version FROM users
+       WHERE id IN (SELECT user_id FROM e) FOR SHARE
+     )
+     INSERT INTO events (at, kind, name, detail, user_id, browser, system, device)
+     SELECT e.at, e.kind, e.name, e.detail, e.user_id, e.browser, e.system, e.device
+     FROM e LEFT JOIN people u ON u.id = e.user_id
+     WHERE EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN')
+       AND (e.user_id IS NULL OR u.id IS NOT NULL)
+       AND (e.kind = 'account' OR (${agreedSql('u.')} AND u.role = 'USER' AND NOT EXISTS (
+         SELECT 1 FROM app_settings WHERE name = 'countUsage' AND value = 'false')))`,
+    [JSON.stringify(events)]
+  );
+}
+
+// The database refuses a whole batch for one row that breaks a rule of the table. Then each row is
+// written by itself, in the same order, so that only the bad one is lost. Any other error ends it:
+// a database that does not answer would only make each row wait in turn.
+async function insertOneByOne(events) {
+  for (const [index, event] of events.entries()) {
+    try {
+      await insertEvents([event]);
+    } catch (error) {
+      const isThisRowOnly = isBadRow(error);
+      notRecorded += isThisRowOnly ? 1 : events.length - index;
+      console.error('An event was not written:', error.message);
+      if (!isThisRowOnly) return;
+    }
+  }
+}
+
+// Classes 22 and 23 of PostgreSQL: a value or a rule of the table, not the database itself.
+const isBadRow = (error) => /^2[23]/.test(error.code);
+
 async function writeEvents() {
   if (waiting.length === 0) return;
   const events = waiting;
   waiting = [];
   try {
-    await pool.query(
-      `WITH e AS (
-         SELECT * FROM jsonb_to_recordset($1) AS e(at timestamptz, kind text, name text,
-           detail text, user_id int, browser text, system text, device text)
-       ), people AS (
-         SELECT id, role, shares_usage FROM users
-         WHERE id IN (SELECT user_id FROM e) FOR SHARE
-       )
-       INSERT INTO events (at, kind, name, detail, user_id, browser, system, device)
-       SELECT e.at, e.kind, e.name, e.detail, e.user_id, e.browser, e.system, e.device
-       FROM e LEFT JOIN people u ON u.id = e.user_id
-       WHERE EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN')
-         AND (e.user_id IS NULL OR u.id IS NOT NULL)
-         AND (e.kind = 'account' OR (u.shares_usage AND u.role = 'USER' AND NOT EXISTS (
-           SELECT 1 FROM app_settings WHERE name = 'countUsage' AND value = 'false')))`,
-      [JSON.stringify(events)]
-    );
+    try {
+      await insertEvents(events);
+    } catch (error) {
+      if (!isBadRow(error)) throw error;
+      await insertOneByOne(events);
+    }
     await checkSize();
   } catch (error) {
     // Not tried again: old notes are not worth the memory.

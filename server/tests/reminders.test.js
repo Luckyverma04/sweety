@@ -266,7 +266,9 @@ test('reminders are kept for 30 days', async () => {
 test('counts what is done with reminders only after a yes', async () => {
   await makeOwner();
   const ben = await logInAs('ben');
-  await ann.put('/api/auth/usage').send({ share: true });
+  await ann.put('/api/auth/usage').send({ share: true, version: 2 });
+  // A yes from before the list grew: nothing is counted for Ben.
+  await ben.put('/api/auth/usage').send({ share: true });
 
   for (const agent of [ann, ben]) {
     await save({}, agent);

@@ -6,7 +6,7 @@ import { STORED_SETTINGS } from './settings.js';
 // password.
 export async function findLoggedInUser({ userId, passwordVersion, loginId }) {
   const { rows } = await pool.query(
-    `SELECT id, name, email, role, shares_usage AS "sharesUsage",
+    `SELECT id, name, email, role, shares_usage AS "sharesUsage", usage_version AS "usageVersion",
        time_zone AS "timeZone",
        email_confirmed_at IS NOT NULL AS "isEmailConfirmed",
        (SELECT slots FROM reminder_settings s WHERE s.user_id = users.id AND s.is_on)

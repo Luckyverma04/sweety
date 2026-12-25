@@ -191,6 +191,10 @@ CREATE OR REPLACE TRIGGER audit_log_rows BEFORE UPDATE OR DELETE ON audit_log
 CREATE OR REPLACE TRIGGER audit_log_truncate BEFORE TRUNCATE ON audit_log
   FOR EACH STATEMENT EXECUTE FUNCTION protect_audit_log();
 
+-- User journey. usage_version says which list of counted things a person said yes to: see
+-- src/utils/usageConsent.js. It is empty for a yes from before, so that person is asked again.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS usage_version INTEGER;
+
 -- Reminders (feature/smart-reading-reminders). Only adds, and can run again and again.
 
 -- The person's own time zone decides their "today". Empty: APP_TIMEZONE, as before.

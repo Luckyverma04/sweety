@@ -11,9 +11,12 @@ export const eventsRouter = Router();
 eventsRouter.post('/', requireAuth, (req, res) => {
   if (!req.user.hasOwner) throw addressNotFound();
   const { name, detail, ...rest } = req.body ?? {};
-  const event = Object.hasOwn(EVENTS, name) ? EVENTS[name] : undefined;
-  const isKnown =
-    event?.fromBrowser && event.details.includes(detail) && Object.keys(rest).length === 0;
+  // Only text: ['page_viewed'] would be read as the name, and then the database refuses the row. A
+  // detail must be exactly one of the words of the list, and an event without words takes none.
+  const isName = typeof name === 'string' && Object.hasOwn(EVENTS, name);
+  const event = isName ? EVENTS[name] : undefined;
+  const isKnownWord = event?.details ? event.details.includes(detail) : detail === undefined;
+  const isKnown = event?.fromBrowser && isKnownWord && Object.keys(rest).length === 0;
   check(isKnown, null, 'This is not an event.');
   record(req, name, { detail });
   res.status(204).end();

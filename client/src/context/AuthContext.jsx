@@ -2,12 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
   ACCOUNT_CHANGED,
   api,
+  confirmLogin,
   getFirstProfile,
   LOGIN_NEEDED,
   setAccountId,
   setSharingUsage,
 } from '../api.js';
 import { noteAppOpened } from '../usageEvents.js';
+import { USAGE_VERSION } from '../usageVersion.js';
 import { AuthContext } from './useAuth.js';
 
 const NOBODY = { user: null, today: null, hour: null, hasLoggedOut: false };
@@ -138,13 +140,14 @@ export function AuthProvider({ children }) {
     const answer = await api(path, { method: 'POST', body: details });
     if (!answer.user) return answer;
     tellOtherTabs();
-    setProfile(await api('/api/auth/me'));
+    setProfile(await confirmLogin('/api/auth/me'));
     setTyped(null);
     return answer;
   }
 
   async function chooseUsage(share) {
-    await api('/api/auth/usage', { method: 'PUT', body: { share } });
+    const body = share ? { share, version: USAGE_VERSION } : { share };
+    await api('/api/auth/usage', { method: 'PUT', body });
     setProfile((old) => ({ ...old, usage: share ? 'on' : 'off' }));
   }
 

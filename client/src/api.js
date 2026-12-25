@@ -1,8 +1,15 @@
 export const LOGIN_NEEDED = 'login-needed';
 export const ACCOUNT_CHANGED = 'account-changed';
 
+// Where the API is, when it is not behind the same address as the page. Vite writes it into the app
+// while building, and vite.config.js stops the build when it is wrong. Usually empty.
+const API_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/$/, '');
+
 const UNREACHABLE = 'Cannot reach the server. Please try again in a moment.';
 const TOO_SLOW = 'The server took too long to answer. Please try again.';
+const COOKIE_BLOCKED =
+  'Your browser blocked the login cookie of this site, so you are not logged in. Allow cookies ' +
+  'for this site, or try a normal window or another browser, then log in again.';
 const TIME_LIMIT = 10_000;
 // A free hosted server sleeps when nobody uses it, and needs about a minute to wake up.
 const WAKE_TRY_LIMIT = 35_000;
@@ -34,11 +41,16 @@ export function setSharingUsage(isSharing) {
   isSharingUsage = isSharing;
 }
 
+// Every request goes out through here. The login cookie is sent to another address only when asked.
+function request(path, options) {
+  return fetch(API_URL + path, { ...options, ...(API_URL && { credentials: 'include' }) });
+}
+
 // Tells the server one thing from its list. Nothing waits for it and nothing comes of a failure.
 // Not through api(), because a 401 or 409 there logs out or reloads the page.
 export function sendEvent(name, detail) {
   if (!isSharingUsage) return;
-  fetch('/api/events', {
+  request('/api/events', {
     method: 'POST',
     // So it arrives also when the page is left at once.
     keepalive: true,
@@ -54,10 +66,11 @@ export async function api(path, { method = 'GET', body, timeLimit = TIME_LIMIT }
   let response;
   let data;
   try {
-    response = await fetch(path, {
+    response = await request(path, {
       method,
       headers: {
-        'Content-Type': 'application/json',
+        // Left out without a body when the API is elsewhere: there it costs one more request.
+        ...((!API_URL || body !== undefined) && { 'Content-Type': 'application/json' }),
         ...(accountId && { 'X-Account-Id': accountId }),
       },
       body: JSON.stringify(body),
@@ -71,7 +84,9 @@ export async function api(path, { method = 'GET', body, timeLimit = TIME_LIMIT }
     const isTooSlow = error.name === 'TimeoutError';
     // A server that wakes up is slow, or something in front of it answers with a page. 502 is not
     // one of these: Vite sends it at once when the local API is not running.
-    const isMaybeWaking = isTooSlow || (response !== undefined && response.status !== 502);
+    // From another address, a page like that has no CORS headers, so it looks like no answer.
+    const isMaybeWaking =
+      isTooSlow || (response === undefined ? API_URL !== '' : response.status !== 502);
     throw new ApiError(isTooSlow ? TOO_SLOW : UNREACHABLE, null, 0, isMaybeWaking);
   }
 
@@ -83,6 +98,23 @@ export async function api(path, { method = 'GET', body, timeLimit = TIME_LIMIT }
   // Every other 409 names the field that is already in use.
   if (response.status === 409 && !field) window.dispatchEvent(new Event(ACCOUNT_CHANGED));
   throw new ApiError(message, field, response.status);
+}
+
+// Asks for something that only the new cookie of a login can open. From another address a browser can
+// keep that cookie out although the login succeeded, and the person has to be told.
+export async function confirmLogin(path) {
+  try {
+    return await api(path);
+  } catch (error) {
+    const isRefused = error.status === 401 || error.field === 'login';
+    if (API_URL && isRefused) error.message = COOKIE_BLOCKED;
+    throw error;
+  }
+}
+
+// The console has a second cookie. Behind one address it cannot be lost, so nothing is asked.
+export async function confirmOwnerCookie() {
+  if (API_URL) await confirmLogin('/api/admin/session');
 }
 
 // Only for the first question of a visit, who is logged in. It waits for a server that is waking up.

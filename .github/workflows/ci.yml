@@ -90,8 +90,19 @@ jobs:
       - run: npm ci
         working-directory: e2e
       - run: npx playwright install --with-deps chromium
+        id: browser
         working-directory: e2e
-      - run: npm test
+      # The four runs of `npm test`, one step each: after one has failed, the others still run.
+      - run: npx playwright test
+        working-directory: e2e
+      - run: npx playwright test -c playwright.email.config.js
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        working-directory: e2e
+      - run: npx playwright test -c playwright.owner.config.js
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
+        working-directory: e2e
+      - run: npx playwright test -c playwright.sites.config.js
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         working-directory: e2e
       - uses: actions/upload-artifact@v7
         if: failure()

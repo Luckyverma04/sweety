@@ -23,6 +23,9 @@ const NAMES = {
   reminder_snoozed: 'Put off a reminder',
   reminders_turned_on: 'Turned reminders on',
   reminders_turned_off: 'Turned reminders off',
+  theme_changed: 'Changed the theme',
+  reading_form_opened: 'Opened the reading form',
+  reading_form_closed: 'Closed the form without saving',
 };
 
 const DETAILS = {
@@ -40,6 +43,10 @@ const DETAILS = {
   report_month_to_date: 'Month to date report',
   report_monthly: 'Monthly report',
   privacy: 'Privacy',
+  settings: 'Settings',
+  light: 'Light',
+  dark: 'Dark',
+  system: 'Same as device',
   type_error: 'TypeError',
   reference_error: 'ReferenceError',
   range_error: 'RangeError',

@@ -14,6 +14,13 @@ export function toVisits(events) {
 
 export function describeLength(visit) {
   if (visit.length === 1) return 'One action';
-  const minutes = Math.round((new Date(visit[0].at) - new Date(visit.at(-1).at)) / 60_000);
-  return minutes < 1 ? 'Less than a minute' : `About ${minutes} min`;
+  return describeSeconds((new Date(visit[0].at) - new Date(visit.at(-1).at)) / 1000);
+}
+
+export function describeSeconds(seconds) {
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 1) return 'Less than a minute';
+  if (minutes < 60) return `About ${minutes} min`;
+  const rest = minutes % 60;
+  return `About ${(minutes - rest) / 60} h${rest ? ` ${rest} min` : ''}`;
 }
