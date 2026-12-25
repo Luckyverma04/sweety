@@ -3,10 +3,10 @@ import { passwordChangedEmail, resetPasswordEmail } from '../emails/messages.js'
 import { logEmailError, sendEmail } from '../emails/sendEmail.js';
 import { HttpError } from '../utils/httpError.js';
 import { checkCode, createCode } from './emailCodes.js';
-import { changePassword, hasAccount } from './users.js';
+import { canResetPassword, changePassword } from './users.js';
 
 async function sendIfAccount(email, code) {
-  if (await hasAccount(email)) await sendEmail(email, resetPasswordEmail(code));
+  if (await canResetPassword(email)) await sendEmail(email, resetPasswordEmail(code));
 }
 
 export async function requestPasswordReset(email) {

@@ -23,3 +23,19 @@ export const pool = new Pool({
 pool.on('error', (error) => {
   console.error('Lost a database connection:', error.message);
 });
+
+// Runs the statements of `work` together: all of them happen, or none.
+export async function inTransaction(work) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}

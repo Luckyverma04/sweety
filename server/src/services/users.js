@@ -55,11 +55,21 @@ export async function hasAccount(email) {
   return rows.length > 0;
 }
 
+// The owner's password cannot be reset by email: whoever takes over the mailbox must not get the
+// account. `npm run owner` sets it.
+export async function canResetPassword(email) {
+  const { rows } = await pool.query("SELECT 1 FROM users WHERE email = $1 AND role = 'USER'", [
+    email,
+  ]);
+  return rows.length > 0;
+}
+
 // Every login with the old password ends, on all devices. False when there is no such account.
 export async function changePassword(email, password) {
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
   const { rowCount } = await pool.query(
-    'UPDATE users SET password_hash = $2, password_version = password_version + 1 WHERE email = $1',
+    `UPDATE users SET password_hash = $2, password_version = password_version + 1
+     WHERE email = $1 AND role = 'USER'`,
     [email, passwordHash]
   );
   return rowCount === 1;

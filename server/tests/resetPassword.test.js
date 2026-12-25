@@ -263,3 +263,28 @@ test('with EMAIL_VERIFICATION off, a password cannot be reset', async () => {
   expect((await reset('000000')).body).toEqual(WRONG_CODE);
   expect(fetch).not.toHaveBeenCalled();
 });
+
+// Whoever takes over the owner's mailbox must not get the account.
+test('the owner gets no reset email and keeps the password, with the same answers', async () => {
+  await pool.query("UPDATE users SET role = 'OWNER_ADMIN'");
+
+  const asked = await forgot();
+  const unknown = await forgot(NOBODY);
+
+  expect([asked.status, asked.body]).toEqual([unknown.status, unknown.body]);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  expect(sentEmails).toEqual([]);
+
+  // Also with a code from before the account became the owner's.
+  await pool.query('DELETE FROM email_codes');
+  await pool.query("UPDATE users SET role = 'USER'");
+  const oldCode = await requestCode();
+  await pool.query("UPDATE users SET role = 'OWNER_ADMIN'");
+  sentEmails.length = 0;
+  const response = await reset(oldCode);
+
+  expect(response.status).toBe(204);
+  expect(sentEmails).toEqual([]);
+  expect((await login(ANN.password)).status).toBe(200);
+  expect((await login(NEW_PASSWORD)).status).toBe(401);
+});
