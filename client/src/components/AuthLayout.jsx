@@ -42,13 +42,13 @@ export default function AuthLayout() {
           {line}
         </p>
       </header>
-      <main className="relative flex flex-col p-4 md:p-8">
+      <main className="flex flex-col p-4 md:p-8">
         {/* The button stands on the sky or the world, so it has its own patch behind it. */}
         <div className="self-end rounded-xl bg-surface max-md:absolute max-md:top-3 max-md:right-3">
           <ThemeMenu />
         </div>
         <div className="tile mx-auto my-2 w-full max-w-108 overflow-hidden md:my-auto">
-          <Scene name={art} className="scene-fade-down h-28 w-full sm:h-40" />
+          <Scene name={art} className="mt-3 h-36 w-full sm:h-48" />
           <div className="p-5 sm:p-8">
             <Outlet />
           </div>

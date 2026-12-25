@@ -17,7 +17,7 @@ export default function SlotPicture({ slot, isRecorded = false, className = 'siz
       data-recorded={isRecorded}
       aria-hidden="true"
     >
-      <Scene name={SCENE_OF[slot]} width={320} height={150} className="size-full" />
+      <Scene name={SCENE_OF[slot]} width={320} height={150} fill className="size-full" />
     </div>
   );
 }

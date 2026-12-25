@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react';
-import { expect, test } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
 import Sky from '../src/components/sky/Sky.jsx';
 
 test('is only a picture, hidden from screen readers', () => {
@@ -11,8 +11,15 @@ test('is only a picture, hidden from screen readers', () => {
 });
 
 test('holds the mountains of the day and of the night, with nothing to read out', () => {
+  vi.useFakeTimers();
   const { container } = render(<Sky />);
-  const pictures = [...container.querySelectorAll('.sky-mountains img')];
+  const found = () => [...container.querySelectorAll('.sky-mountains img')];
+
+  // By day only the day is loaded at first, and the night once the page is idle.
+  expect(found()).toHaveLength(1);
+  act(() => vi.advanceTimersByTime(1500));
+  const pictures = found();
+  vi.useRealTimers();
 
   expect(pictures.map((one) => one.getAttribute('src'))).toEqual([
     expect.stringContaining('hero-day'),

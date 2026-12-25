@@ -83,21 +83,9 @@
   opacity: var(--sky);
 }
 
-/* Pictures melt into the panel under or beside them, with no hard edge. */
-.scene-fade-down {
-  mask-image: linear-gradient(#000 60%, #0000);
-}
-
-@media (width >= 40rem) {
-  .scene-fade-left {
-    mask-image: linear-gradient(90deg, #0000, #000 40%);
-  }
-}
-
-@media (width < 40rem) {
-  .scene-fade-left {
-    mask-image: linear-gradient(#000 60%, #0000);
-  }
+/* A page picture is a small model on a clear ground, shown whole. A slot picture fills its box. */
+.scene-whole img {
+  object-fit: contain;
 }
 
 /* A drawing without a night picture is only a little darker then. */

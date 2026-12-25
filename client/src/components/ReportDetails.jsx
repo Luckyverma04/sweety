@@ -59,7 +59,7 @@ function ReportButtons({ type, report, canSave }) {
     <div className="flex gap-2 print:hidden">
       {canSave && (
         <button
-          className={buttonClass('outline', 'bg-surface')}
+          className={buttonClass('outline', 'bg-surface px-4')}
           type="button"
           onClick={() => {
             downloadCsv(report);
@@ -70,7 +70,7 @@ function ReportButtons({ type, report, canSave }) {
           Save as CSV
         </button>
       )}
-      <button className={buttonClass('outline', 'bg-surface')} type="button" onClick={() => window.print()}>
+      <button className={buttonClass('outline', 'bg-surface px-4')} type="button" onClick={() => window.print()}>
         <Printer className="size-4" />
         Print
       </button>
