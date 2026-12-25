@@ -65,10 +65,13 @@
 }
 
 /* A picture of src/art: day, and night over it when there is one. */
-.scene {
-  position: relative;
-  display: block;
-  overflow: hidden;
+/* In a layer, so that a page can still hide or place its picture with a class. */
+@layer components {
+  .scene {
+    position: relative;
+    display: block;
+    overflow: hidden;
+  }
 }
 
 .scene img {
@@ -308,6 +311,18 @@
    higher. --step is the moment of the present hour: -3, -1, 1 or 3. The stars stay away from the
    words. */
 /* A soft shade behind the greeting, so a bright peak or the moon never takes it away. */
+/* The paper of the panel and its words change at the same moment. The glass of the header
+   follows the theme at once, which would leave old words on a new panel for half a second. */
+.sky-hero .glass {
+  background: color-mix(in srgb, var(--sky-paper) 76%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sky-hero .glass {
+    background: var(--sky-paper);
+  }
+}
+
 .sky-hero .sky::after {
   content: '';
   position: absolute;
@@ -329,6 +344,14 @@
   /* The land is low enough to show the sun and the moon above or beside its summits. */
   --land: 70%;
   --star-mask: linear-gradient(#000 55%, #0000 80%);
+}
+
+/* A phone has no free sky on the left of the sun and moon: at every hour they stand at the right,
+   beside the greeting and not on it. */
+@media (width < 40rem) {
+  .sky-hero {
+    --at: 10deg;
+  }
 }
 
 @media (width >= 40rem) {
@@ -356,6 +379,7 @@
 @media (40rem <= width < 64rem) {
   .sky-hero {
     --cx: 78%;
+    --spread: 4deg;
   }
 }
 
