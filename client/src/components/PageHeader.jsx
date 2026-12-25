@@ -7,7 +7,7 @@ export default function PageHeader({ title, tabTitle = title, subtitle, isPendin
   return (
     <div className="tile relative mb-4 overflow-hidden sm:flex print:mb-2">
       <title>{`${tabTitle} – Sweety`}</title>
-      <Scene name={art} className="h-28 w-full sm:order-2 sm:h-auto sm:w-[38%] sm:max-w-md print:hidden" />
+      <Scene name={art} className="scene-fade-left h-20 w-full sm:order-2 sm:h-auto sm:w-[38%] sm:max-w-md print:hidden" />
       <div className="min-w-0 flex-1 bg-linear-to-r from-surface to-gold/40 p-4 sm:p-6 print:bg-none print:p-0">
         <h1 className="title wrap-anywhere">{title}</h1>
         <p className={`mt-1 min-h-7 text-ink-soft ${isPending ? 'invisible' : ''}`}>{subtitle}</p>

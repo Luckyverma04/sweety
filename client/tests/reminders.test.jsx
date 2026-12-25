@@ -155,9 +155,9 @@ test('after a move west the later day can be looked at, and nothing added to it'
   startServer({ profile: { lastDay: tomorrow }, readings: [reading] });
   const user = visit();
 
-  await user.click(await screen.findByRole('button', { name: 'Next day' }));
+  await user.click(await screen.findByRole('button', { name: /^26 Dec 2026, / }));
 
   expect(await screen.findByRole('button', { name: 'Edit After lunch' })).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Add After dinner' })).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Next day' })).toHaveAttribute('aria-disabled', 'true');
+  expect(screen.getByRole('button', { name: '27 Dec 2026' })).toBeDisabled();
 });

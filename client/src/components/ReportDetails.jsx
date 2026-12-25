@@ -26,7 +26,7 @@ function ReportNumber({ label, value, unit, note, isMain }) {
       className={`tile p-3 sm:p-4 print:p-0 ${isMain ? 'col-span-3 bg-linear-to-br! from-accent-soft to-surface lg:col-span-1' : ''}`}
     >
       <dt className="text-ink-soft">{label}</dt>
-      <dd className="flex flex-wrap items-baseline gap-x-1">
+      <dd className="flex flex-col sm:flex-row sm:items-baseline sm:gap-x-1">
         <strong
           className={`font-bold tracking-[-0.03em] ${isMain ? 'text-5xl sm:text-6xl' : 'text-3xl sm:text-5xl'} print:text-2xl`}
         >
@@ -104,18 +104,19 @@ function Overview({ type, from, to, readings }) {
   );
 }
 
-export default function ReportDetails({ type, covers, report, canSave = true }) {
+export default function ReportDetails({ type, report, canSave = true }) {
   const { from, to, count, readings } = report;
 
   return (
     <div className="grid gap-4 print:gap-1">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-[1.375rem] leading-8 font-bold">{formatRange(from, to)}</h2>
-          <p className="text-ink-soft">{covers}</p>
+      {/* The choice above and the date field already show the days, so the heading is for screen
+          readers and paper. On a wider screen the buttons share the line of the date field. */}
+      <h2 className="sr-only text-xl font-bold print:not-sr-only">{formatRange(from, to)}</h2>
+      {count > 0 && (
+        <div className="flex justify-end md:-mt-19.5 md:mb-0 md:h-15 md:items-center md:self-end print:hidden">
+          <ReportButtons type={type} report={report} canSave={canSave} />
         </div>
-        {count > 0 && <ReportButtons type={type} report={report} canSave={canSave} />}
-      </div>
+      )}
       {count === 0 ? (
         <EmptyReport to={to} />
       ) : (

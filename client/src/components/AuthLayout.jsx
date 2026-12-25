@@ -1,31 +1,32 @@
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Logo from './Logo.jsx';
+import Scene from './Scene.jsx';
 import Sky from './sky/Sky.jsx';
 import ThemeMenu from './ThemeMenu.jsx';
 
-// What each page shows of the valley: the thing by the water, the place of the sun in degrees from
-// the top of its arc, and the words on the picture.
+// What each page shows: its picture above the form, the place of the sun in degrees from the top of
+// its arc, and the words on the sky.
 const SCENES = {
-  '/login': { prop: 'cabin', at: 18, line: 'A day has four moments.' },
+  '/login': { art: 'login', at: 18, line: 'A day has four moments.' },
   // The sun stands low on the left: a day begins.
-  '/register': { prop: 'tree', at: -38, line: 'Start with one reading.' },
-  '/verify-email': { prop: 'mailbox', at: 6, line: 'The code is on its way.' },
-  '/forgot-password': { prop: 'lantern', at: 34, line: 'It happens. The way back is short.' },
-  '/reset-password': { prop: 'lantern', at: 34, line: 'Choose a new password.' },
+  '/register': { art: 'register', at: -38, line: 'Start with one reading.' },
+  '/verify-email': { art: 'verify', at: 6, line: 'The code is on its way.' },
+  '/forgot-password': { art: 'forgot', at: 34, line: 'It happens. The way back is short.' },
+  '/reset-password': { art: 'reset', at: 34, line: 'Choose a new password.' },
 };
 
 // The sun rises once, when Login is the first of these pages to open.
 let hasRisen = false;
 
-// The frame of every page for people who are not logged in: the valley on one side, the form on
-// the other. On a phone the valley is a band above the form. The valley stays while the pages
-// change, so it is not drawn anew each time.
+// The frame of every page for people who are not logged in: the sky and mountains on one side, the form on
+// the other. On a phone they are a band above the form. They stay while the pages
+// change, so they are not drawn anew each time.
 export default function AuthLayout() {
   // The router also accepts /Login and /login/, and spellings such as /login// that are not in the
-  // list. Those show the valley of Login.
+  // list. Those show what Login shows.
   const path = useLocation().pathname.toLowerCase().replace(/\/$/, '');
-  const { prop, at, line } = SCENES[path] ?? SCENES['/login'];
+  const { art, at, line } = SCENES[path] ?? SCENES['/login'];
   const [rises] = useState(() => path === '/login' && !hasRisen);
 
   useEffect(() => {
@@ -33,20 +34,24 @@ export default function AuthLayout() {
   }, []);
 
   return (
-    <div className="grid min-h-dvh grid-rows-[240px_1fr] bg-surface md:grid-cols-[1.15fr_1fr] md:grid-rows-1">
+    <div className="relative grid min-h-dvh grid-rows-[240px_1fr] md:grid-cols-[1.15fr_1fr] md:grid-rows-1">
       <header className="sky-frame sky-auth" style={{ '--at': `${at}deg` }}>
-        <Sky prop={prop} rises={rises} />
+        <Sky rises={rises} />
         <Logo className="absolute top-5 left-5 [&_svg]:text-current md:top-10 md:left-10" />
         <p className="absolute top-28 left-12 max-w-[9em] text-[3.25rem] leading-14 font-light tracking-[-0.03em] max-lg:hidden">
           {line}
         </p>
       </header>
-      <main className="relative flex p-5 md:p-8">
-        <div className="absolute top-7 right-3 md:top-8 md:right-8">
+      <main className="relative flex flex-col p-4 md:p-8">
+        {/* On a phone the button stands on the sky, so it has its own patch behind it. */}
+        <div className="self-end max-md:absolute max-md:top-3 max-md:right-3 max-md:rounded-xl max-md:bg-surface">
           <ThemeMenu />
         </div>
-        <div className="mx-auto w-full max-w-90 pt-3 md:my-auto">
-          <Outlet />
+        <div className="tile mx-auto my-2 w-full max-w-108 overflow-hidden md:my-auto">
+          <Scene name={art} className="scene-fade-down h-28 w-full sm:h-40" />
+          <div className="p-5 sm:p-8">
+            <Outlet />
+          </div>
         </div>
       </main>
     </div>

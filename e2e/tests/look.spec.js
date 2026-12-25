@@ -136,6 +136,8 @@ test.describe('on the narrowest phone', () => {
   test('the whole date fits in its field, beside the Today button', async ({ page, user }) => {
     for (const path of ['/dashboard', '/readings', '/reports/daily']) {
       await page.goto(`${path}?date=2020-01-01`);
+      // On the Dashboard the field opens from a button.
+      if (path === '/dashboard') await page.getByRole('button', { name: 'Choose a date' }).click();
       const today = page.getByRole('button', { name: 'Today' });
       await expect(today, path).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
@@ -413,7 +415,7 @@ for (const path of ['/readings', '/reports/daily', '/readings?date=2020-01-01'])
 
     release();
     await expect(page.getByText('Loading…')).toHaveCount(0);
-    await expect(page.getByText(/recorded$|^Selected date:/).first()).toBeVisible();
+    await expect(page.getByText(/recorded$|of the selected date\.$/).first()).toBeVisible();
     await page.evaluate(
       () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
     );
@@ -421,14 +423,3 @@ for (const path of ['/readings', '/reports/daily', '/readings?date=2020-01-01'])
     expect(await page.evaluate(() => window.shift)).toBeLessThan(0.01);
   });
 }
-
-// Below this width the words stand over the water, and the moon on it would hide them.
-test('the sun and moon have no reflection on a narrower Dashboard', async ({ page, user }) => {
-  await page.setViewportSize({ width: 768, height: 900 });
-  await page.goto('/dashboard');
-  await expect(greeting(page, user.name)).toBeVisible();
-
-  for (const glints of await page.locator('.sky-hero .sky-glints').all()) {
-    await expect(glints).toBeHidden();
-  }
-});

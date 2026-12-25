@@ -30,20 +30,19 @@ export default function NextReading({ readings, hour, isToday }) {
   const { user, reminderSlots } = useAuth();
   let next = { title: 'Next reading', note: '\u00a0' };
   if (!isToday) {
-    next = { title: 'Another day is shown', note: 'Choose Today for the next reading.' };
+    next = { title: 'Another day is shown', note: 'Choose Today to see what is next.' };
   } else if (readings) {
     next = describe(readings.map((reading) => reading.slot), hour, reminderSlots);
   }
 
   return (
-    <div className="mt-auto flex min-h-16 flex-wrap items-center justify-between gap-x-3 rounded-xl bg-gold px-3 py-2">
-      <p>
-        <strong className="block">{next.title}</strong>
-        <span>{next.note}</span>
-      </p>
+    <div className="mt-auto flex min-h-10 flex-wrap items-center gap-x-2 rounded-xl bg-gold px-3 py-1.5 max-sm:text-sm">
+      <strong>{next.title}</strong>
+      <span>{next.note}</span>
+      {/* The margins of the link keep its touch target of 44px without a taller box. */}
       {next.canRemind && !user.isOwner && (
         <Link
-          className="inline-flex min-h-11 items-center font-semibold whitespace-nowrap underline underline-offset-4"
+          className="-my-2 ml-auto inline-flex min-h-11 items-center font-semibold whitespace-nowrap underline underline-offset-4"
           to="/settings#reminders"
         >
           Set a reminder

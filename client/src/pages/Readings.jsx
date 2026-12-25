@@ -29,7 +29,9 @@ export default function Readings() {
         subtitle={`${formatFullDate(date)}: ${day.data?.readings.length ?? 0} of 4 recorded`}
         isPending={!day.data}
       >
-        <DateNav label="Show readings for" />
+        <div className="sm:max-w-sm">
+          <DateNav label="Show readings for" />
+        </div>
       </PageHeader>
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_25rem]">
         {day.error ? (
