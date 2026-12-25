@@ -219,10 +219,14 @@ test('with only the keyboard: the feedback dialog closes back to the menu button
   const account = page.getByRole('button', { name: /Account of/ });
   await tabTo(page, account);
   await page.keyboard.press('Enter');
-  const item = page.getByRole('menuitem', { name: 'Send feedback' });
-  for (let step = 0; step < 6; step += 1) {
-    if (await item.evaluate((element) => element === document.activeElement)) break;
+  // The menu moves the focus a moment after the key, so each step is waited for before the next.
+  const items = page.getByRole('menuitem');
+  await expect(items.first()).toBeFocused();
+  const index = (await items.allInnerTexts()).findIndex((text) => text.includes('Send feedback'));
+  expect(index).toBeGreaterThanOrEqual(0);
+  for (let step = 1; step <= index; step += 1) {
     await page.keyboard.press('ArrowDown');
+    await expect(items.nth(step)).toBeFocused();
   }
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Send feedback' })).toBeVisible();
