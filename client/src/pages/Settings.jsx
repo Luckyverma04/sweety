@@ -6,6 +6,7 @@ import DeleteAccount from '../components/DeleteAccount.jsx';
 import FeedbackDialog from '../components/FeedbackDialog.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
+import RemindersSettings from '../components/RemindersSettings.jsx';
 import ThemeChoice from '../components/ThemeChoice.jsx';
 import UsageChoice from '../components/UsageChoice.jsx';
 import { useAuth } from '../context/useAuth.js';
@@ -82,7 +83,8 @@ export default function Settings() {
           <ThemeChoice />
         </Panel>
         {canSendFeedback && <Feedback notify={notify} />}
-        {/* The reminders get a section of their own here. */}
+        {/* The owner is never reminded. */}
+        {!user.isOwner && <RemindersSettings className="lg:col-span-3" />}
         {usage && (
           <UsageChoice
             className="lg:col-span-2"

@@ -10,11 +10,11 @@ const STATES = {
   missing: ['Not recorded', Minus],
 };
 
-function CardValue({ slot, reading, state }) {
+function CardValue({ slot, reading, state, times }) {
   if (!reading) {
     return (
       <p className="text-ink-soft">
-        {state === 'upcoming' ? describeUsualTime(slot) : 'No reading yet'}
+        {state === 'upcoming' ? describeUsualTime(slot, times) : 'No reading yet'}
       </p>
     );
   }
@@ -69,6 +69,8 @@ export default function SlotCard({
   reading,
   state = reading ? 'recorded' : 'missing',
   isLoading,
+  times,
+  canAdd = true,
   onEdit,
   onDelete,
 }) {
@@ -96,13 +98,15 @@ export default function SlotCard({
             <span className="h-9 w-28 animate-pulse rounded-xl bg-quiet" />
           ) : (
             <>
-              <CardValue slot={slot} reading={reading} state={state} />
-              <CardButtons
-                slot={slot}
-                hasReading={Boolean(reading)}
-                onEdit={onEdit}
-                onDelete={onDelete}
-              />
+              <CardValue slot={slot} reading={reading} state={state} times={times} />
+              {(reading || canAdd) && (
+                <CardButtons
+                  slot={slot}
+                  hasReading={Boolean(reading)}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                />
+              )}
             </>
           )}
         </div>

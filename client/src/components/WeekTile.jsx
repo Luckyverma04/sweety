@@ -7,10 +7,10 @@ const LETTERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 // The week of the selected date: how many readings each day has, and a way to open it. readings is
 // undefined until they have loaded.
-export default function WeekTile({ monday, date, today, readings, onPick, children }) {
+export default function WeekTile({ monday, date, today, lastDay = today, readings, onPick, children }) {
   const previous = addDays(date, -7);
-  const next = addDays(date, 7) < today ? addDays(date, 7) : today;
-  const isLastWeek = addDays(monday, 6) >= today;
+  const next = addDays(date, 7) < lastDay ? addDays(date, 7) : lastDay;
+  const isLastWeek = addDays(monday, 6) >= lastDay;
   const arrow = 'w-11 aria-disabled:cursor-default aria-disabled:opacity-40';
 
   return (
@@ -43,7 +43,7 @@ export default function WeekTile({ monday, date, today, readings, onPick, childr
       <div className="grid grid-cols-7 gap-1 text-center">
         {listDays(monday, addDays(monday, 6)).map((day, index) => {
           const count = readings?.filter((reading) => reading.date === day).length;
-          const isFuture = day > today;
+          const isFuture = day > lastDay;
           return (
             <button
               key={day}

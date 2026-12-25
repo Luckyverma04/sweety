@@ -1,7 +1,9 @@
 import { CalendarDays, ChartLine, LayoutDashboard } from 'lucide-react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useAuth } from '../context/useAuth.js';
 import Logo from './Logo.jsx';
+import ReminderBell from './ReminderBell.jsx';
 import ThemeMenu from './ThemeMenu.jsx';
 import Toast from './Toast.jsx';
 import SiteMessage from './SiteMessage.jsx';
@@ -80,6 +82,7 @@ export default function Layout() {
   const notify = useCallback((text, isError = false) => setNotice({ text, isError }), []);
   const closeNotice = useCallback(() => setNotice(null), []);
   const content = usePageFade();
+  const { user } = useAuth();
 
   return (
     <>
@@ -98,6 +101,8 @@ export default function Layout() {
           <Logo />
           <MainNav />
           <div className="ml-auto flex items-center gap-1">
+            {/* The owner is never reminded. */}
+            {!user.isOwner && <ReminderBell notify={notify} />}
             <ThemeMenu />
             <UserMenu notify={notify} />
           </div>

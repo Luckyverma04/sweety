@@ -8,12 +8,12 @@ import { useApi } from '../hooks/useApi.js';
 import { useSelectedDate } from '../hooks/useSelectedDate.js';
 
 export default function Readings() {
-  const { date, today, showDate } = useSelectedDate();
+  const { date, today, lastDay, showDate } = useSelectedDate();
   const { from, to } = getMonth(date);
   const day = useApi(`/api/readings?date=${encodeURIComponent(date)}`);
-  // The server refuses a range that ends after today.
+  // The server refuses a range that ends after the last day.
   const month = useApi(
-    `/api/readings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to < today ? to : today)}`
+    `/api/readings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to < lastDay ? to : lastDay)}`
   );
 
   function reload() {
@@ -58,6 +58,7 @@ export default function Readings() {
             to={to}
             date={date}
             today={today}
+            lastDay={lastDay}
             readings={month.data.readings}
             onPick={showDate}
           />

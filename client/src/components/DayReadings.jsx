@@ -3,7 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { useAuth } from '../context/useAuth.js';
 import { formatDate } from '../dates.js';
 import { SLOT_LABELS, SLOTS } from '../slots.js';
-import { getSlotState } from '../slotTimes.js';
+import { getSlotState, getUsualTimes } from '../slotTimes.js';
 import DeleteDialog from './DeleteDialog.jsx';
 import ReadingDialog from './ReadingDialog.jsx';
 import SlotCard from './SlotCard.jsx';
@@ -19,7 +19,8 @@ export default function DayReadings({
   className,
 }) {
   const { notify } = useOutletContext();
-  const { today, hour } = useAuth();
+  const { today, hour, lastDay, reminderSlots, refreshProfile } = useAuth();
+  const times = getUsualTimes(reminderSlots);
   // The open dialog, if any: { action, reading }. A reading without an id is a new one.
   const [dialog, setDialog] = useState(null);
   // The button that gets the focus once the dialog is closed: { id, date }.
@@ -43,9 +44,11 @@ export default function DayReadings({
   }
 
   // Every way out of a dialog loads the day again, because another tab may have changed it too.
+  // The bell and the last day that can be looked at may have changed with it.
   function closeDialog() {
     setDialog(null);
     reload();
+    if (reminderSlots || lastDay) refreshProfile();
   }
 
   function handleSaved(saved) {
@@ -64,6 +67,8 @@ export default function DayReadings({
     notify(message);
     nextFocus.current = { id: `edit-${slot}`, date };
     closeDialog();
+    // A day after today can only be looked at while it has a reading.
+    if (date > today) showDate(today);
   }
 
   return (
@@ -83,7 +88,11 @@ export default function DayReadings({
                 isRecorded: Boolean(reading),
                 isToday: date === today,
                 hour,
+                times,
               })}
+              times={times}
+              // After a move west a later day can be looked at, but nothing can be added to it.
+              canAdd={date <= today}
               isLoading={!readings}
               onEdit={() => openDialog('edit', reading ?? { date, slot })}
               onDelete={() => openDialog('delete', reading)}
