@@ -11,6 +11,7 @@ import { eventsRouter } from './routes/events.js';
 import { feedbackRouter } from './routes/feedback.js';
 import { privacyRouter } from './routes/privacy.js';
 import { readingsRouter } from './routes/readings.js';
+import { remindersRouter } from './routes/reminders.js';
 import { reportsRouter } from './routes/reports.js';
 import { addressNotFound } from './utils/httpError.js';
 
@@ -40,6 +41,7 @@ app.use('/api/events', eventsRouter);
 app.use('/api/feedback', feedbackRouter);
 app.use('/api/readings', readingsRouter);
 app.use('/api/reports', reportsRouter);
+app.use('/api/reminders', remindersRouter);
 app.use('/api/admin', adminRouter);
 
 app.use(() => {

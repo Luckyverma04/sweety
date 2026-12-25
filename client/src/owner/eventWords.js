@@ -18,6 +18,11 @@ const NAMES = {
   page_error: 'A page had an error',
   app_opened: 'Opened the app',
   feedback_sent: 'Sent a message',
+  reminder_opened: 'Opened a reminder',
+  reminder_dismissed: 'Dismissed a reminder',
+  reminder_snoozed: 'Put off a reminder',
+  reminders_turned_on: 'Turned reminders on',
+  reminders_turned_off: 'Turned reminders off',
 };
 
 const DETAILS = {

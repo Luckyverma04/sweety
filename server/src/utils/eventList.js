@@ -20,6 +20,11 @@ export const EVENTS = {
   reading_changed: usage(),
   reading_deleted: usage(),
   feedback_sent: usage(),
+  reminder_opened: usage(),
+  reminder_dismissed: usage(),
+  reminder_snoozed: usage(),
+  reminders_turned_on: usage(),
+  reminders_turned_off: usage(),
   report_viewed: usage(REPORTS),
   page_viewed: usage(
     ['dashboard', 'readings', ...REPORTS.map((report) => `report_${report}`), 'privacy'],

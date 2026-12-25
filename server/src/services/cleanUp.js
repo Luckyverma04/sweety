@@ -30,6 +30,7 @@ export async function cleanUp() {
       accountDays,
     ]);
     await pool.query('DELETE FROM logins WHERE expires_at < now()');
+    await pool.query("DELETE FROM reminders WHERE created_at < now() - interval '30 days'");
     // Also without an owner: these are the accounts that were never confirmed.
     await deleteOldRegistrations();
     await deleteOldCodes();

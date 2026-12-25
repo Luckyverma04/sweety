@@ -7,6 +7,7 @@ import { canSendFeedback } from '../services/feedback.js';
 import { cancelLogin, rememberLogin } from '../services/logins.js';
 import { requestPasswordReset, resetPassword } from '../services/passwordReset.js';
 import { record } from '../services/record.js';
+import { readUnreadForPage } from '../services/reminders.js';
 import { noteOwner } from '../services/requestLog.js';
 import { readSettings, toPageSettings } from '../services/settings.js';
 import {
@@ -140,10 +141,11 @@ authRouter.delete('/account', limitLogins, requireAuth, async (req, res) => {
   res.status(204).end();
 });
 
-authRouter.get('/me', requireAuth, (req, res) => {
+authRouter.get('/me', requireAuth, async (req, res) => {
   const usage = getUsageChoice(req.user);
   const user = toPublicUser(req.user);
   const settings = toPageSettings(req.user.settings);
+  const reminders = await readUnreadForPage(req.user);
   res.json({
     user,
     today: getUserToday(req.user),
@@ -151,6 +153,7 @@ authRouter.get('/me', requireAuth, (req, res) => {
     ...(usage && { usage }),
     ...(canSendFeedback(req.user) && { canSendFeedback: true }),
     ...(Object.keys(settings).length > 0 && { settings }),
+    ...reminders,
   });
 });
 
