@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import AxeBuilder from '@axe-core/playwright';
 import { api, expect, heading, test } from './helpers.js';
 
@@ -46,4 +47,62 @@ test('with only the keyboard: open the list and close it', async ({ page, user }
   await page.keyboard.press('Escape');
   await expect(bell).toBeFocused();
   expect(user.id).toBeGreaterThan(0);
+});
+
+// 28 reminders of the last 7 days, so there are 2 pages. No slot is on, so no run adds any.
+async function fillList(page, user) {
+  const slot = { isOn: false, time: '07:00' };
+  const slots = {
+    morning_fasting: slot,
+    after_breakfast: slot,
+    after_lunch: slot,
+    after_dinner: slot,
+  };
+  const settings = { isOn: true, byEmail: false, timeZone: null, slots };
+  expect((await api(page, 'PUT', '/api/reminders/settings', settings)).status).toBe(200);
+  execFileSync('node', ['tests/addRemindersForTests.js', String(user.id), user.today], {
+    cwd: '../server',
+    env: { ...process.env, NODE_ENV: 'test' },
+  });
+}
+
+async function openList(page) {
+  await page.goto('/dashboard');
+  await page.getByRole('button', { name: /^Reminders/ }).click();
+  return page.getByRole('dialog', { name: 'Reminders' });
+}
+
+test('a full list: turn the pages with the keyboard, and act on reminders', async ({
+  page,
+  user,
+}) => {
+  await fillList(page, user);
+  const dialog = await openList(page);
+  const items = dialog.getByRole('listitem');
+  const newer = dialog.getByRole('button', { name: 'Newer' });
+  const older = dialog.getByRole('button', { name: 'Older' });
+  await expect(items).toHaveCount(20);
+
+  await older.focus();
+  await page.keyboard.press('Enter');
+  await expect(items).toHaveCount(8);
+  await expect(older).toBeFocused();
+  await expect(older).toHaveAttribute('aria-disabled', 'true');
+  await newer.focus();
+  await page.keyboard.press('Enter');
+  await expect(items).toHaveCount(20);
+  await expect(newer).toBeFocused();
+
+  const first = items.nth(0);
+  await first.getByRole('button', { name: /^In 1 hour/ }).click();
+  await expect(first).toContainText('Again at');
+  const second = items.nth(1);
+  await second.getByRole('button', { name: /^Mark read/ }).click();
+  await expect(second).toContainText('Read');
+  const third = items.nth(2);
+  await third.getByRole('button', { name: /^Dismiss/ }).click();
+  await expect(third).toContainText('Dismissed');
+  await items.nth(3).getByRole('link', { name: /^Open day/ }).click();
+  await expect(page).toHaveURL(/\/readings\?date=/);
+  await expect(page.getByRole('button', { name: 'Reminders, 24 unread' })).toBeVisible();
 });

@@ -89,6 +89,8 @@ const DONE = {
 export default function ReminderCenter({ notify, onClose, onLeave }) {
   const { reminderSlots, setUnread } = useAuth();
   const [page, setPage] = useState(1);
+  // After the first turn the two buttons stay, also while a page loads, so they keep the focus.
+  const [hasTurned, setHasTurned] = useState(false);
   const { data, error, reload } = useApi(`/api/reminders?page=${page}`);
   const [failure, setFailure] = useState(null);
   const [status, setStatus] = useState('');
@@ -97,6 +99,16 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
   useEffect(() => {
     if (data) setUnread(data.unread);
   }, [data, setUnread]);
+
+  function turnTo(number) {
+    setPage(number);
+    setHasTurned(true);
+  }
+
+  const isFirst = page === 1;
+  const isLast = !data?.hasMore;
+  // aria-disabled and not disabled: a disabled button would lose the keyboard focus.
+  const turner = buttonClass('ghost', 'aria-disabled:cursor-default aria-disabled:opacity-40');
 
   async function send(path, action) {
     setIsBusy(true);
@@ -176,21 +188,21 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
           ))}
         </ul>
       )}
-      {(page > 1 || data?.hasMore) && (
+      {(hasTurned || data?.hasMore) && (
         <div className="mt-3 flex justify-between gap-2">
           <button
-            className={buttonClass('ghost')}
+            className={turner}
             type="button"
-            disabled={page === 1}
-            onClick={() => setPage(page - 1)}
+            aria-disabled={isFirst}
+            onClick={() => !isFirst && turnTo(page - 1)}
           >
             Newer
           </button>
           <button
-            className={buttonClass('ghost')}
+            className={turner}
             type="button"
-            disabled={!data?.hasMore}
-            onClick={() => setPage(page + 1)}
+            aria-disabled={isLast}
+            onClick={() => !isLast && turnTo(page + 1)}
           >
             Older
           </button>
