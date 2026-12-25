@@ -142,7 +142,7 @@ export default function OwnerLayout() {
           <div className="mr-auto hidden text-ink-soft md:block">
             <ConfirmedUntil />
           </div>
-          {owner.isDemoData && <p className="font-semibold">Invented data</p>}
+          {owner.isDemoData && <p className="hidden font-semibold md:block">Invented data</p>}
           <Link className="hidden min-h-11 items-center text-ink-soft hover:text-ink md:flex" to="/dashboard">
             Back to my diary
           </Link>
@@ -155,6 +155,8 @@ export default function OwnerLayout() {
           </div>
         </header>
         <main id="content" tabIndex={-1} className="max-w-310 px-4 pt-6 pb-16 outline-none md:px-8">
+          {/* On a phone the bar has no room for it. */}
+          {owner.isDemoData && <p className="mb-3 font-semibold md:hidden">Invented data</p>}
           <Outlet context={{ notify }} />
         </main>
       </div>
