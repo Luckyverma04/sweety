@@ -1,6 +1,11 @@
 import { defineConfig } from '@playwright/test';
 
 const isCI = Boolean(process.env.CI);
+// Changeable, for a computer where the usual ports are in use.
+const API_PORT = process.env.E2E_API_PORT || '4000';
+const WEB_PORT = process.env.E2E_WEB_PORT || '5173';
+const API_URL = `http://localhost:${API_PORT}`;
+const WEB_URL = `http://localhost:${WEB_PORT}`;
 
 export default defineConfig({
   testDir: './tests',
@@ -10,9 +15,8 @@ export default defineConfig({
   retries: isCI ? 1 : 0,
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    // The API accepts changes only from its own page, and the two ports below are fixed: the client
-    // sends /api to port 4000 (client/vite.config.js).
-    baseURL: 'http://localhost:5173',
+    // The API accepts changes only from its own page: the client passes /api on to the API.
+    baseURL: WEB_URL,
     // No motion, so nothing is clicked or measured halfway through it.
     contextOptions: { reducedMotion: 'reduce' },
     trace: 'on-first-retry',
@@ -23,15 +27,24 @@ export default defineConfig({
       command: 'node db/setup.js && node db/seed.js && node src/server.js',
       cwd: '../server',
       // All tests come from one address, so the limits must be far away.
-      env: { NODE_ENV: 'test', PORT: '4000', LOGIN_LIMIT: '1000', REGISTER_LIMIT: '1000' },
-      url: 'http://localhost:4000/api/health',
+      // Emails are off here, also when server/.env turns them on: no test may reach Brevo.
+      env: {
+        NODE_ENV: 'test',
+        PORT: API_PORT,
+        LOGIN_LIMIT: '1000',
+        REGISTER_LIMIT: '1000',
+        EMAIL_VERIFICATION: 'false',
+        APP_URL: '',
+      },
+      url: `${API_URL}/api/health`,
       // A server that is already running may hold real data.
       reuseExistingServer: false,
     },
     {
-      command: 'npm run build && npx vite preview --port 5173 --strictPort',
+      command: `npm run build && npx vite preview --port ${WEB_PORT} --strictPort`,
       cwd: '../client',
-      url: 'http://localhost:5173',
+      env: { API_URL },
+      url: WEB_URL,
       reuseExistingServer: false,
     },
   ],

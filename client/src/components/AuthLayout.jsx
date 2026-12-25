@@ -2,8 +2,8 @@ import DayArt from './DayArt.jsx';
 import Logo from './Logo.jsx';
 import ThemeMenu from './ThemeMenu.jsx';
 
-// The frame of Login and Register: a picture on one side, the form on the other. On a phone the
-// picture is a band above the form.
+// The frame of every page for people who are not logged in: a picture on one side, the form on the
+// other. On a phone the picture is a band above the form.
 export default function AuthLayout({ title, children }) {
   return (
     <div className="grid min-h-dvh grid-rows-[auto_1fr] bg-surface md:grid-cols-2 md:grid-rows-1">
@@ -28,7 +28,7 @@ export default function AuthLayout({ title, children }) {
           <ThemeMenu />
         </div>
         <div className="mx-auto w-full max-w-sm pt-3 md:my-auto">
-          <h1 className="mb-7 text-3xl font-bold tracking-tight max-sm:pr-12">{title}</h1>
+          <h1 className="mb-7 text-3xl font-bold tracking-tight max-md:pr-12">{title}</h1>
           {children}
         </div>
       </main>

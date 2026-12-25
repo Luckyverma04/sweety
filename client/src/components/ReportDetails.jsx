@@ -8,6 +8,7 @@ import ChartMissing from './ChartMissing.jsx';
 import DayArc from './DayArc.jsx';
 import Logbook from './Logbook.jsx';
 import Panel from './Panel.jsx';
+import { SkeletonCharts } from './Skeleton.jsx';
 
 // Recharts is bigger than the rest of the app, so it loads with the first chart and not before.
 const SlotCharts = lazy(() => import('./SlotCharts.jsx').catch(() => ({ default: ChartMissing })));
@@ -88,7 +89,7 @@ export default function ReportDetails({ type, covers, report }) {
           {/* The table has room on paper. The charts are as wide as the screen, so they stay off it. */}
           {type !== 'daily' && (
             <Panel title="Readings by day, in mg/dl" className="print:hidden">
-              <Suspense fallback={<div className="h-112 animate-pulse rounded-lg bg-quiet" />}>
+              <Suspense fallback={<SkeletonCharts />}>
                 <SlotCharts from={from} to={to} readings={readings} />
               </Suspense>
             </Panel>

@@ -1,12 +1,22 @@
+import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { pool, UNIQUE_VIOLATION } from '../db.js';
 import { HttpError } from '../utils/httpError.js';
 import { isTooLongForBcrypt } from '../utils/validateUser.js';
 
 export const BCRYPT_COST = 10;
+export const WRONG_LOGIN = 'Invalid email or password.';
 
-export async function createUser({ name, email, password }) {
-  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+// The hash of a password that nobody knows.
+const NOBODYS_HASH = bcrypt.hashSync(randomUUID(), BCRYPT_COST);
+
+// Also without a hash it compares, because a faster answer would tell that nobody uses the email.
+export async function isRightPassword(password, hash = NOBODYS_HASH) {
+  // Nobody can register a longer password, but bcrypt would accept it if its first 72 bytes match.
+  return !isTooLongForBcrypt(password) && bcrypt.compare(password, hash);
+}
+
+export async function addUser({ name, email, passwordHash }) {
   try {
     const { rows } = await pool.query(
       'INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email',
@@ -22,24 +32,35 @@ export async function createUser({ name, email, password }) {
   }
 }
 
-export async function checkLogin({ email, password }) {
-  const { rows } = await pool.query(
-    'SELECT id, name, email, password_hash FROM users WHERE email = $1',
-    [email]
-  );
-  const user = rows[0];
-  // Nobody can register a longer password, but bcrypt would accept it if its first 72 bytes match.
-  const isCorrect =
-    user &&
-    !isTooLongForBcrypt(password) &&
-    (await bcrypt.compare(password, user.password_hash));
-  if (!isCorrect) {
-    throw new HttpError(401, 'Invalid email or password.');
-  }
-  return { id: user.id, name: user.name, email: user.email };
+export async function createUser({ name, email, password }) {
+  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+  return addUser({ name, email, passwordHash });
 }
 
-export async function findUserById(id) {
-  const { rows } = await pool.query('SELECT id, name, email FROM users WHERE id = $1', [id]);
-  return rows[0];
+// Finds nobody when the email or the password is wrong. The version belongs to the password that was
+// compared, so a login cannot outlive a password that is changed at the same moment.
+export async function findUserByLogin({ email, password }) {
+  const { rows } = await pool.query(
+    'SELECT id, name, email, password_hash, password_version FROM users WHERE email = $1',
+    [email]
+  );
+  const found = rows[0];
+  if (!(await isRightPassword(password, found?.password_hash))) return {};
+  const user = { id: found.id, name: found.name, email: found.email };
+  return { user, passwordVersion: found.password_version };
+}
+
+export async function hasAccount(email) {
+  const { rows } = await pool.query('SELECT 1 FROM users WHERE email = $1', [email]);
+  return rows.length > 0;
+}
+
+// Every login with the old password ends, on all devices. False when there is no such account.
+export async function changePassword(email, password) {
+  const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
+  const { rowCount } = await pool.query(
+    'UPDATE users SET password_hash = $2, password_version = password_version + 1 WHERE email = $1',
+    [email, passwordHash]
+  );
+  return rowCount === 1;
 }

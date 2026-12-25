@@ -1,3 +1,4 @@
+import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -11,6 +12,7 @@ const NOT_LOGGED_IN = { error: { field: null, message: 'Please log in to continu
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 function register(body = TEST_USER) {
@@ -121,6 +123,16 @@ test('a wrong password and an unknown email give the same answer', async () => {
   expect(unknownEmail.body).toEqual(wrongPassword.body);
 });
 
+test('an unknown email costs the same password work as a wrong password', async () => {
+  await register();
+  const compare = vi.spyOn(bcrypt, 'compare');
+
+  await login({ ...TEST_USER, password: 'not-the-password' });
+  await login({ ...TEST_USER, email: 'nobody@example.com' });
+
+  expect(compare).toHaveBeenCalledTimes(2);
+});
+
 // bcrypt reads only 72 bytes, so without a check the longer password would match too.
 test.each([
   ['72 letters', 'a'.repeat(72), 'a'.repeat(73)],
@@ -146,6 +158,15 @@ test('/me returns the user and today in APP_TIMEZONE', async () => {
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual({ user: PUBLIC_TEST_USER, today: '2026-10-15' });
+});
+
+// The same query checks the login and reads the person, so it must not send more of the row.
+test('/me holds only the id, the name and the email of the user', async () => {
+  const agent = await logInAgent();
+
+  const { body } = await agent.get('/api/auth/me');
+
+  expect(Object.keys(body.user).sort()).toEqual(['email', 'id', 'name']);
 });
 
 test('/me without a cookie gives 401', async () => {

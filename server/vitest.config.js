@@ -10,6 +10,16 @@ export default defineConfig({
       LOGIN_LIMIT: '1000',
       REGISTER_LIMIT: '1000',
       TRUST_PROXY: '0',
+      APP_URL: '',
+      // Forced too, so a real key in server/.env is never used. The tests that need emails switch
+      // them on themselves, and answer for Brevo.
+      EMAIL_VERIFICATION: 'false',
+      BREVO_API_KEY: 'test-key',
+      BREVO_SENDER_EMAIL: 'sweety@example.com',
+      BREVO_SENDER_NAME: 'Sweety',
+      OTP_EXPIRY_MINUTES: '5',
+      OTP_RESEND_COOLDOWN_SECONDS: '60',
+      OTP_MAX_ATTEMPTS: '5',
     },
     // All test files share one database.
     fileParallelism: false,

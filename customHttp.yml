@@ -1,0 +1,22 @@
+# The headers of the client on AWS Amplify. The API sends its own, with Helmet.
+# client/vite.config.js reads the Content-Security-Policy from here, so the browser tests run with it.
+# 'unsafe-inline' for styles only: without it a dialog cannot stop the page behind it from scrolling.
+applications:
+  - appRoot: client
+    customHeaders:
+      - pattern: '**'
+        headers:
+          - key: Content-Security-Policy
+            value: "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+          - key: Strict-Transport-Security
+            value: max-age=31536000
+          - key: X-Content-Type-Options
+            value: nosniff
+          - key: Referrer-Policy
+            value: same-origin
+          - key: Permissions-Policy
+            value: camera=(), microphone=(), geolocation=()
+      - pattern: 'assets/**'
+        headers:
+          - key: Cache-Control
+            value: public, max-age=31536000, immutable

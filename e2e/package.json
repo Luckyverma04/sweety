@@ -9,7 +9,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test && playwright test -c playwright.email.config.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

@@ -72,7 +72,9 @@ export default function SlotCard({ slot, reading, isLoading, isUnderArc, onEdit,
           <CardValue reading={reading} />
         )}
       </div>
-      <div className="col-start-3 row-span-2 row-start-1 flex min-h-11 sm:col-span-full sm:row-span-1 sm:row-start-3">
+      {/* On the narrowest phone the buttons always get the same room, so that a slot's name wraps
+          the same before and after its reading arrives. */}
+      <div className="col-start-3 row-span-2 row-start-1 flex min-h-11 max-[22rem]:min-w-28 max-[22rem]:justify-end sm:col-span-full sm:row-span-1 sm:row-start-3">
         {!isLoading && (
           <CardButtons
             slot={slot}

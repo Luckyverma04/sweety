@@ -281,3 +281,68 @@ test('nothing on the Dashboard jumps when the readings arrive', async ({ page })
   // close to 0.
   expect(await page.evaluate(() => window.shift)).toBeLessThan(0.01);
 });
+
+for (const [path, request, ready] of [
+  ['/dashboard', '**/api/readings?**', (page) => page.getByRole('application')],
+  ['/readings', '**/api/readings?**', (page) => page.getByRole('region', { name: 'Calendar' })],
+  ['/reports/monthly', '**/api/reports/**', (page) => page.getByRole('application').first()],
+]) {
+  test(`${path} shows the shape of what is coming while it loads`, async ({ page }) => {
+    await logInByApi(page, DEMO);
+    let release;
+    const held = new Promise((resolve) => {
+      release = resolve;
+    });
+    await page.route(request, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(path);
+    // The grey boxes are hidden from screen readers, which hear one text instead.
+    const shape = page.locator('main [aria-hidden="true"].animate-late');
+
+    await expect(shape.first()).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toHaveCount(1);
+    await expectNoViolations(page, path);
+    release();
+
+    await expect(ready(page)).toBeVisible();
+    await expect(shape).toHaveCount(0);
+    await expect(page.getByText('Loading…')).toHaveCount(0);
+  });
+}
+
+// On the narrowest phone a line under a title or a slot's name can need two lines, so their room is
+// kept. The second address is a day without readings.
+for (const path of ['/readings', '/reports/daily', '/readings?date=2020-01-01']) {
+  test(`nothing on ${path} jumps on the narrowest phone when the answers arrive`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await logInByApi(page, DEMO);
+    await page.addInitScript(() => {
+      window.shift = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) window.shift += entry.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    let release;
+    const held = new Promise((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/api\/(readings|reports)/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(path);
+    await expect(page.getByText('Loading…')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    release();
+    await expect(page.getByText('Loading…')).toHaveCount(0);
+    await expect(page.getByText(/recorded$|^Selected date:/).first()).toBeVisible();
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    );
+
+    expect(await page.evaluate(() => window.shift)).toBeLessThan(0.01);
+  });
+}

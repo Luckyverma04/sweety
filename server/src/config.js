@@ -6,6 +6,17 @@ dotenv.config({ quiet: true });
 const required = ['DATABASE_URL', 'JWT_SECRET'];
 
 const isTest = process.env.NODE_ENV === 'test';
+const isProduction = process.env.NODE_ENV === 'production';
+
+// Production must say which it wants, so that nobody runs without the codes by forgetting a line.
+const emailSwitch = process.env.EMAIL_VERIFICATION || (isProduction ? '' : 'false');
+if (emailSwitch !== 'true' && emailSwitch !== 'false') {
+  throw new Error('EMAIL_VERIFICATION must be true or false. In production it cannot be left out.');
+}
+const isEmailOn = emailSwitch === 'true';
+if (isEmailOn) {
+  required.push('BREVO_API_KEY', 'BREVO_SENDER_EMAIL', 'BREVO_SENDER_NAME');
+}
 
 // Reads the name from the URL. It does not connect.
 function getDatabaseName(url) {
@@ -41,8 +52,6 @@ const EXAMPLE_JWT_SECRET = 'replace_with_a_long_random_text';
 // Anyone with an account has a token, and can try to guess a short secret with it.
 const MIN_SECRET_LENGTH = 32;
 
-const isProduction = process.env.NODE_ENV === 'production';
-
 if (isProduction && process.env.JWT_SECRET === EXAMPLE_JWT_SECRET) {
   throw new Error(
     'JWT_SECRET is still the example from server/.env.example. Set your own long random text.'
@@ -56,13 +65,29 @@ if (isProduction && process.env.JWT_SECRET.length < MIN_SECRET_LENGTH) {
   );
 }
 
+// fetch quotes a header with such a character in its error message, and that message goes to the log.
+if (isEmailOn && !/^[\x21-\x7e]+$/.test(process.env.BREVO_API_KEY)) {
+  throw new Error('BREVO_API_KEY has a space, a line break or another character that no key has.');
+}
+
 // A limit that is not a number would never be reached, so a typing mistake must stop the server.
-function readWholeNumber(name, standard) {
+function readWholeNumber(name, standard, lowest = 0) {
   const value = Number(process.env[name] || standard);
-  if (!Number.isInteger(value) || value < 0) {
-    throw new Error(`${name} must be a whole number, or empty for ${standard}.`);
+  if (!Number.isInteger(value) || value < lowest) {
+    throw new Error(`${name} must be a whole number from ${lowest}, or empty for ${standard}.`);
   }
   return value;
+}
+
+// The address that people open, only for a host that passes /api on to the server, such as Amplify.
+// It must be nothing but the address, because it is compared with the Origin header as it is.
+function readAppOrigin() {
+  if (!process.env.APP_URL) return undefined;
+  const url = URL.parse(process.env.APP_URL);
+  if (!url || !['http:', 'https:'].includes(url.protocol) || url.href !== `${url.origin}/`) {
+    throw new Error('APP_URL must be an address such as https://sweety.example.com, or empty.');
+  }
+  return url.origin;
 }
 
 export const config = {
@@ -74,5 +99,16 @@ export const config = {
   loginLimit: readWholeNumber('LOGIN_LIMIT', 10),
   registerLimit: readWholeNumber('REGISTER_LIMIT', 20),
   proxyCount: readWholeNumber('TRUST_PROXY', 0),
+  appOrigin: readAppOrigin(),
   isDemoSeedAllowed: process.env.ALLOW_DEMO_SEED === 'true',
+  isEmailOn,
+  brevo: {
+    apiKey: process.env.BREVO_API_KEY,
+    senderEmail: process.env.BREVO_SENDER_EMAIL,
+    senderName: process.env.BREVO_SENDER_NAME,
+  },
+  // With 0, no code would ever work, or two clicks would send two emails and only one code works.
+  codeMinutes: readWholeNumber('OTP_EXPIRY_MINUTES', 5, 1),
+  resendSeconds: readWholeNumber('OTP_RESEND_COOLDOWN_SECONDS', 60, 1),
+  codeAttempts: readWholeNumber('OTP_MAX_ATTEMPTS', 5, 1),
 };

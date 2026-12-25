@@ -1,9 +1,17 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
-import { ACCOUNT_CHANGED, api, LOGIN_NEEDED, setAccountId } from '../api.js';
+import {
+  ACCOUNT_CHANGED,
+  api,
+  getFirstProfile,
+  LOGIN_NEEDED,
+  setAccountId,
+} from '../api.js';
 import { AuthContext } from './useAuth.js';
 
 const NOBODY = { user: null, today: null, hasLoggedOut: false };
 const LOGIN_CHANGED = 'login-changed';
+// Longer than a server that is awake ever needs.
+const SLOW_AFTER = 4_000;
 
 // The browser sends a "storage" event to every other tab and window of the app. Only the time is
 // stored, never anything about the login.
@@ -15,6 +23,10 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(NOBODY);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [isSlow, setIsSlow] = useState(false);
+  // The email and password of someone who still has to enter the code from the email. They are kept
+  // in memory only, so after a refresh VerifyEmail asks for the password again.
+  const [typed, setTyped] = useState(null);
   const userId = profile.user?.id;
 
   // A layout effect runs before the other effects, so also the first request of a new page has the id.
@@ -25,19 +37,25 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     // React runs this twice in development. A late first answer must not undo a later log out.
     let isCurrent = true;
+    const slowTimer = setTimeout(() => setIsSlow(true), SLOW_AFTER);
     async function loadProfile() {
       try {
-        const loaded = await api('/api/auth/me');
+        const loaded = await getFirstProfile();
         if (isCurrent) setProfile(loaded);
       } catch (error) {
         // 401 only means that nobody is logged in.
         if (isCurrent && error.status !== 401) setLoadError(error.message);
       }
-      if (isCurrent) setIsLoading(false);
+      if (!isCurrent) return;
+      clearTimeout(slowTimer);
+      // Another tab can make this one load again, and that must not start with the message.
+      setIsSlow(false);
+      setIsLoading(false);
     }
     loadProfile();
     return () => {
       isCurrent = false;
+      clearTimeout(slowTimer);
     };
   }, []);
 
@@ -95,10 +113,15 @@ export function AuthProvider({ children }) {
     };
   }, [userId]);
 
-  async function logIn(details) {
-    await api('/api/auth/login', { method: 'POST', body: details });
+  // VerifyEmail sends the code to its own address. An answer without a user means that this person
+  // has to enter a code first.
+  async function logIn(details, path = '/api/auth/login') {
+    const answer = await api(path, { method: 'POST', body: details });
+    if (!answer.user) return answer;
     tellOtherTabs();
     setProfile(await api('/api/auth/me'));
+    setTyped(null);
+    return answer;
   }
 
   async function logOut() {
@@ -107,6 +130,15 @@ export function AuthProvider({ children }) {
     setProfile({ ...NOBODY, hasLoggedOut: true });
   }
 
-  const value = { ...profile, isLoading, loadError, logIn, logOut };
+  const value = {
+    ...profile,
+    isLoading,
+    isSlow,
+    loadError,
+    typed,
+    rememberPassword: setTyped,
+    logIn,
+    logOut,
+  };
   return <AuthContext value={value}>{children}</AuthContext>;
 }
