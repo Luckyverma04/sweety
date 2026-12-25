@@ -1,4 +1,5 @@
 import { findArt } from '../../art.js';
+import { TIMES as LAND_TIMES, useTimesToLoad } from '../../hooks/useTimesToLoad.js';
 import { STAR_GROUPS } from './stars.js';
 
 const TIMES = ['dusk', 'day', 'night'];
@@ -52,6 +53,8 @@ function Mountains({ time }) {
 // skip all of it. sky.css places and animates the layers, from back to front: the sky and stars,
 // the sun and moon, the clouds and the mountains. rises: the sun comes up once.
 export default function Sky({ rises = false }) {
+  const landTimes = useTimesToLoad();
+
   return (
     <div className="sky" aria-hidden="true">
       {/* Dusk lies under day and night, and shows by itself when the day fades. */}
@@ -83,8 +86,9 @@ export default function Sky({ rises = false }) {
       </div>
       <Clouds />
       <div className="sky-mountains">
-        <Mountains time="day" />
-        <Mountains time="night" />
+        {LAND_TIMES.filter((time) => landTimes.includes(time)).map((time) => (
+          <Mountains key={time} time={time} />
+        ))}
       </div>
     </div>
   );
