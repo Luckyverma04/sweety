@@ -142,6 +142,7 @@ export default function OwnerLayout() {
           <div className="mr-auto hidden text-ink-soft md:block">
             <ConfirmedUntil />
           </div>
+          {owner.isDemoData && <p className="font-semibold">Invented data</p>}
           <Link className="hidden min-h-11 items-center text-ink-soft hover:text-ink md:flex" to="/dashboard">
             Back to my diary
           </Link>

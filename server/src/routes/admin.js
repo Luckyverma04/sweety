@@ -47,22 +47,26 @@ export const adminRouter = Router();
 
 adminRouter.use(requireOwner);
 
+// What the frame of the console shows. It writes times and days in the time zone of the app, not of
+// the computer.
+async function describeConsole(confirmedUntil) {
+  const openFeedback = await countOpenFeedback();
+  const { timeZone, isDemoData } = config;
+  return { confirmedUntil, timeZone, openFeedback, ...(isDemoData && { isDemoData }) };
+}
+
 adminRouter.post('/login', async (req, res) => {
   const kind = await checkSecondStep(req.userId, req.body ?? {});
   const { token, confirmedUntil } = await startOwnerSession(req.userId, req.loginId);
   await writeAudit(null, 'console_opened', req.userId, kind);
   setOwnerCookie(res, token, SESSION_HOURS);
-  // The console writes times and days in the time zone of the app, not of the computer.
-  const openFeedback = await countOpenFeedback();
-  res.json({ confirmedUntil, timeZone: config.timeZone, openFeedback });
+  res.json(await describeConsole(confirmedUntil));
 });
 
 adminRouter.use(requireOwnerSession);
 
 adminRouter.get('/session', async (req, res) => {
-  const openFeedback = await countOpenFeedback();
-  const { confirmedUntil } = req.ownerSession;
-  res.json({ confirmedUntil, timeZone: config.timeZone, openFeedback });
+  res.json(await describeConsole(req.ownerSession.confirmedUntil));
 });
 
 adminRouter.post('/logout', async (req, res) => {

@@ -15,6 +15,7 @@
     "db:setup": "node db/setup.js",
     "db:seed": "node db/seed.js",
     "owner": "node db/owner.js",
+    "demo:owner": "node db/demoOwner.js",
     "test": "vitest run"
   },
   "dependencies": {

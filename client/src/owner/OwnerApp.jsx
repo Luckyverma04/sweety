@@ -74,6 +74,7 @@ export default function OwnerApp() {
   const value = {
     confirmedUntil: session?.confirmedUntil,
     timeZone: session?.timeZone,
+    isDemoData: session?.isDemoData,
     unlocks,
     openFeedback: session?.openFeedback,
     setOpenFeedback,
