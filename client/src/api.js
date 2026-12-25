@@ -27,6 +27,29 @@ export function setAccountId(id) {
   accountId = id;
 }
 
+// True only while the person on the page has said yes to counting.
+let isSharingUsage = false;
+
+export function setSharingUsage(isSharing) {
+  isSharingUsage = isSharing;
+}
+
+// Tells the server one thing from its list. Nothing waits for it and nothing comes of a failure.
+// Not through api(), because a 401 or 409 there logs out or reloads the page.
+export function sendEvent(name, detail) {
+  if (!isSharingUsage) return;
+  fetch('/api/events', {
+    method: 'POST',
+    // So it arrives also when the page is left at once.
+    keepalive: true,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(accountId && { 'X-Account-Id': accountId }),
+    },
+    body: JSON.stringify({ name, detail }),
+  }).catch(() => {});
+}
+
 export async function api(path, { method = 'GET', body, timeLimit = TIME_LIMIT } = {}) {
   let response;
   let data;

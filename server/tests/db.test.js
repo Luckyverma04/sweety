@@ -37,6 +37,7 @@ describe('a database that stops answering, or is slow', () => {
   const LIMIT = 1_000;
   let proxy;
   let slowPool;
+  let inTransaction;
 
   // Stands between a new pool and the test database. It can stop passing anything on, or wait
   // before it passes on an answer. The connections stay open either way.
@@ -72,7 +73,7 @@ describe('a database that stops answering, or is slow', () => {
     proxy = await startProxy();
     vi.stubEnv('TEST_DATABASE_URL', proxy.url);
     vi.resetModules();
-    ({ pool: slowPool } = await import('../src/db.js'));
+    ({ pool: slowPool, inTransaction } = await import('../src/db.js'));
     slowPool.options.query_timeout = LIMIT;
   }
 
@@ -113,5 +114,19 @@ describe('a database that stops answering, or is slow', () => {
 
     await expect(createTables()).resolves.toBeUndefined();
     await expect(slowPool.query('SELECT 1')).rejects.toThrow('Query read timeout');
+  });
+
+  test('a transaction fails after one wait, and leaves nothing open', async () => {
+    await startPool();
+    const start = performance.now();
+
+    const work = inTransaction(async (client) => {
+      proxy.state.isSilent = true;
+      await client.query('SELECT 1');
+    });
+
+    await expect(work).rejects.toThrow('Query read timeout');
+    expect(performance.now() - start).toBeLessThan(LIMIT * 1.8);
+    expect(slowPool.totalCount).toBe(0);
   });
 });

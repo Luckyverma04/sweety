@@ -26,3 +26,20 @@ export const pool = new Pool({
 pool.on('error', (error) => {
   console.error('Lost a database connection:', error.message);
 });
+
+// Runs the statements of `work` together: all of them happen, or none.
+export async function inTransaction(work) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const result = await work(client);
+    await client.query('COMMIT');
+    client.release();
+    return result;
+  } catch (error) {
+    // No ROLLBACK: a database that has stopped answering would make the person wait a second time.
+    // With the error, the pool closes the connection, and PostgreSQL undoes the transaction.
+    client.release(error);
+    throw error;
+  }
+}

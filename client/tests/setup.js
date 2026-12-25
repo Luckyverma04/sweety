@@ -18,6 +18,8 @@ globalThis.IntersectionObserver = class {
 
 // Every test starts with an empty page and nothing saved.
 afterEach(() => {
+  // bundle.test.js builds the app, and has no page.
+  if (typeof window === 'undefined') return;
   cleanup();
   setAccountId(undefined);
   localStorage.clear();

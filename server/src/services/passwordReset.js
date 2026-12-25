@@ -3,10 +3,10 @@ import { passwordChangedEmail, resetPasswordEmail } from '../emails/messages.js'
 import { logEmailError, sendEmail } from '../emails/sendEmail.js';
 import { HttpError } from '../utils/httpError.js';
 import { checkCode, createCode } from './emailCodes.js';
-import { changePassword, hasAccount } from './users.js';
+import { canResetPassword, changePassword } from './users.js';
 
 async function sendIfAccount(email, code) {
-  if (await hasAccount(email)) await sendEmail(email, resetPasswordEmail(code));
+  if (await canResetPassword(email)) await sendEmail(email, resetPasswordEmail(code));
 }
 
 export async function requestPasswordReset(email) {
@@ -22,8 +22,10 @@ export async function requestPasswordReset(email) {
 
 export async function resetPassword({ email, code, password }) {
   await checkCode(email, 'reset_password', code);
-  if (await changePassword(email, password)) {
+  const account = await changePassword(email, password);
+  if (account) {
     // The password has changed already, so a problem with this email must not look like a failure.
     sendEmail(email, passwordChangedEmail()).catch(logEmailError);
   }
+  return account;
 }

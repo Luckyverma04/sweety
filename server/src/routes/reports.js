@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { record } from '../services/record.js';
 import { getReport } from '../services/reports.js';
 import { checkDate, getToday } from '../utils/dates.js';
 
@@ -13,7 +14,9 @@ function sendReport(type) {
   return async (req, res) => {
     const { date } = req.query;
     checkDate(date, getToday());
-    res.json({ report: await getReport(req.userId, type, date) });
+    const report = await getReport(req.userId, type, date);
+    record(req, 'report_viewed', { detail: type.replace(/-/g, '_') });
+    res.json({ report });
   };
 }
 

@@ -21,6 +21,7 @@ Status is one of: Not started, In progress, Done.
 | 10 | Submit | Reply sent to Kenpath | Not started |
 | Final polish | Security fixes, new design, client and browser tests, CI workflow | All tests, lint, build, audit and the clean-install test pass | Done |
 | Second part | Email codes and password reset, performance measurements and preparation for hosting | All three are built, tested and documented | Done |
+| Control Center | One owner, a second login step and 13 pages to run the site, with consent for usage counting | All suites pass, not-owners get 404, the privacy page matches the code | Done |
 
 ## The brief from Kenpath
 
@@ -264,6 +265,8 @@ CREATE TABLE IF NOT EXISTS registrations (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ```
+
+The tables of the Control Center are in [server/db/schema.sql](server/db/schema.sql), with a comment on each.
 
 `db:setup` can run again on a database with data: it only adds what is missing. Save emails in lowercase, so the same address cannot register twice.
 

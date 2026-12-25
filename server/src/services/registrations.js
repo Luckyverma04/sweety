@@ -6,11 +6,15 @@ import { HttpError } from '../utils/httpError.js';
 import { checkCode, createCode, forgetCode } from './emailCodes.js';
 import { addUser, BCRYPT_COST, hasAccount, isRightPassword, WRONG_LOGIN } from './users.js';
 
+export async function deleteOldRegistrations() {
+  await pool.query("DELETE FROM registrations WHERE created_at < now() - interval '1 day'");
+}
+
 // Used with EMAIL_VERIFICATION=true. Someone who registers becomes a user only after entering the
 // code from the email. Until then nobody owns the address, so a later registration replaces this one.
 export async function startRegistration({ name, email, password }) {
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
-  await pool.query("DELETE FROM registrations WHERE created_at < now() - interval '1 day'");
+  await deleteOldRegistrations();
   await pool.query(
     `INSERT INTO registrations (name, email, password_hash) VALUES ($1, $2, $3)
      ON CONFLICT (email) DO UPDATE SET
@@ -52,7 +56,7 @@ export async function finishRegistration({ email, password, code }) {
   const registration = await findRegistration({ email, password });
   if (!registration) throw new HttpError(401, WRONG_LOGIN);
   await checkCode(email, 'register', code);
-  const user = await addUser(registration);
+  const added = await addUser(registration);
   await pool.query('DELETE FROM registrations WHERE email = $1', [email]);
-  return user;
+  return added;
 }

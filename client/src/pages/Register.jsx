@@ -56,6 +56,9 @@ export default function Register() {
       <p className="mt-3">
         Already have an account? <TextLink to="/login">Log in</TextLink>
       </p>
+      <p>
+        <TextLink to="/privacy">What Sweety stores about you</TextLink>
+      </p>
     </AuthForm>
   );
 }

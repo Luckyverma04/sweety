@@ -4,6 +4,7 @@ import LoadError from '../components/LoadError.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import ReportDetails from '../components/ReportDetails.jsx';
 import Skeleton, { SkeletonCharts, SkeletonPanel, SkeletonTable } from '../components/Skeleton.jsx';
+import { useAuth } from '../context/useAuth.js';
 import { formatFullDate } from '../dates.js';
 import { useApi } from '../hooks/useApi.js';
 import { useSelectedDate } from '../hooks/useSelectedDate.js';
@@ -21,7 +22,11 @@ function ReportTabs({ type }) {
       {REPORTS.map((one) => (
         <Link
           key={one.type}
-          className="flex h-11 flex-1 items-center justify-center rounded-lg px-2 font-semibold whitespace-nowrap text-ink-soft hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-accent sm:px-6"
+          className={
+            'flex h-11 flex-1 items-center justify-center rounded-lg px-2 font-semibold ' +
+            'whitespace-nowrap text-ink-soft hover:text-ink aria-[current=page]:bg-surface ' +
+            'aria-[current=page]:text-accent sm:px-6'
+          }
           to={`/reports/${one.type}${search}`}
           aria-current={one.type === type ? 'page' : undefined}
         >
@@ -63,6 +68,7 @@ function ReportShape({ type }) {
 
 function Report({ type, covers }) {
   const { date } = useSelectedDate();
+  const { settings } = useAuth();
   const { data, error, reload } = useApi(`/api/reports/${type}?date=${encodeURIComponent(date)}`);
 
   return (
@@ -77,7 +83,14 @@ function Report({ type, covers }) {
       </PageHeader>
       <ReportTabs type={type} />
       {error && <LoadError error={error} onRetry={reload} />}
-      {data && <ReportDetails type={type} covers={covers} report={data.report} />}
+      {data && (
+        <ReportDetails
+          type={type}
+          covers={covers}
+          report={data.report}
+          canSave={!settings?.isCsvOff}
+        />
+      )}
       {!data && !error && <ReportShape type={type} />}
     </>
   );

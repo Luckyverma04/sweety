@@ -8,10 +8,14 @@ export const MENU_ITEM =
 
 // A button that opens a list, after the Dropdown Menu of shadcn/ui (MIT). Radix adds the arrow
 // keys, Escape and the roles for screen readers. label is only for a trigger without words.
-export default function Menu({ label, trigger, children }) {
+export default function Menu({ label, trigger, triggerRef, children }) {
   return (
     <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger className={buttonClass('ghost', 'min-w-11 px-2')} aria-label={label}>
+      <DropdownMenu.Trigger
+        ref={triggerRef}
+        className={buttonClass('ghost', 'min-w-11 px-2')}
+        aria-label={label}
+      >
         {trigger}
       </DropdownMenu.Trigger>
       <DropdownMenu.Content

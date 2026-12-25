@@ -1,5 +1,5 @@
 // 4 dots on an arc: the 4 readings of a day. public/favicon.svg draws the same.
-export default function Logo({ className = '' }) {
+export default function Logo({ name = 'Sweety', className = '' }) {
   return (
     <span
       className={`inline-flex items-center gap-2.5 text-xl font-bold tracking-tight ${className}`}
@@ -22,7 +22,7 @@ export default function Logo({ className = '' }) {
         <circle cx="18.5" cy="4.5" r="3.5" />
         <circle cx="24.5" cy="15.5" r="3.5" />
       </svg>
-      Sweety
+      {name}
     </span>
   );
 }

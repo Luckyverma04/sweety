@@ -16,12 +16,20 @@ export default function Toast({ notice, onClose }) {
 
   return (
     <div
-      className="fixed inset-x-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 flex justify-center md:right-8 md:bottom-8 md:justify-end print:hidden"
+      className={
+        'fixed inset-x-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 flex ' +
+        'justify-center md:right-8 md:bottom-8 md:justify-end print:hidden'
+      }
       role="status"
       aria-live="polite"
     >
       {notice && (
-        <div className="toast flex max-w-md animate-appear items-center gap-3 rounded-xl border border-line bg-raised py-1.5 pr-1.5 pl-4 shadow-float">
+        <div
+          className={
+            'toast flex max-w-md animate-appear items-center gap-3 rounded-xl border ' +
+            'border-line bg-raised py-1.5 pr-1.5 pl-4 shadow-float'
+          }
+        >
           <Icon className={`size-5 shrink-0 ${notice.isError ? 'text-danger' : 'text-accent'}`} />
           <p>{notice.text}</p>
           <button

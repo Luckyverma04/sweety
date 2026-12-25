@@ -1,13 +1,13 @@
 import { config } from '../config.js';
+import { noteEmail } from '../services/emailLog.js';
 
 const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
 // Shorter than the 10 seconds that the client waits, so the person sees our own message.
 const TIME_LIMIT = 8000;
 
-// Sends one email, and tries only once: after no answer, the first one may arrive all the same.
-export async function sendEmail(address, { subject, html, text }) {
+function callBrevo(address, { subject, html, text }) {
   const { apiKey, senderEmail, senderName } = config.brevo;
-  const response = await fetch(BREVO_URL, {
+  return fetch(BREVO_URL, {
     method: 'POST',
     headers: { 'api-key': apiKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -21,11 +21,26 @@ export async function sendEmail(address, { subject, html, text }) {
     redirect: 'error',
     signal: AbortSignal.timeout(TIME_LIMIT),
   });
+}
+
+// Sends one email, and tries only once: after no answer, the first one may arrive all the same.
+// What came of it is noted for the owner, without the address.
+export async function sendEmail(address, message) {
+  const start = performance.now();
+  const note = (result, reason) =>
+    noteEmail(message.purpose, result, reason, Math.round(performance.now() - start));
+
+  const response = await callBrevo(address, message).catch((error) => {
+    note('no_answer');
+    throw error;
+  });
   if (!response.ok) {
     // Only Brevo's short code goes to the log. Its message can hold the address or the key.
     const { code = 'without a code' } = await response.json().catch(() => ({}));
+    note('refused', code);
     throw new Error(`Brevo answered ${response.status} ${code}`);
   }
+  note('sent');
 }
 
 export function logEmailError(error) {

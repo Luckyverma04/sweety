@@ -1,4 +1,6 @@
+import { noteServerError } from '../services/requestLog.js';
 import { HttpError } from '../utils/httpError.js';
+import { describeRoute } from './measureRequests.js';
 
 function toHttpError(error) {
   if (error instanceof HttpError) return error;
@@ -16,6 +18,7 @@ export function errorHandler(error, req, res, next) {
   if (status === 500) {
     // Only the stack: a PostgreSQL error object can also hold the row, with its password hash.
     console.error(error.stack);
+    noteServerError(describeRoute(req), error);
   }
   res.status(status).json({ error: { field, message } });
 }

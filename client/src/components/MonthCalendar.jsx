@@ -20,7 +20,11 @@ function SlotDots({ recorded }) {
         <span
           key={slot}
           // The 2 outer dots are lower.
-          className={`keep-fill size-1.5 rounded-full border ${index % 3 === 0 ? 'translate-y-0.5' : ''} ${recorded.includes(slot) ? 'border-accent bg-accent' : 'border-line-strong'}`}
+          className={[
+            'keep-fill size-1.5 rounded-full border',
+            index % 3 === 0 ? 'translate-y-0.5' : '',
+            recorded.includes(slot) ? 'border-accent bg-accent' : 'border-line-strong',
+          ].join(' ')}
         />
       ))}
     </span>
@@ -87,7 +91,12 @@ export default function MonthCalendar({ from, to, date, today, readings, onPick 
               key={day}
               type="button"
               // The selected day has a ring of ink, so it does not depend on its pale colour.
-              className="grid h-12 place-content-center justify-items-center gap-1 rounded-xl border-2 border-transparent hover:bg-quiet disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent aria-[current=date]:border-ink aria-[current=date]:bg-accent-soft"
+              className={
+                'grid h-12 place-content-center justify-items-center gap-1 rounded-xl border-2 ' +
+                'border-transparent hover:bg-quiet disabled:cursor-default disabled:opacity-40 ' +
+                'disabled:hover:bg-transparent aria-[current=date]:border-ink ' +
+                'aria-[current=date]:bg-accent-soft'
+              }
               style={index === 0 ? { gridColumnStart: getFirstColumn(from) } : undefined}
               aria-label={`${formatDate(day)}, ${recorded.length} of 4 recorded`}
               aria-current={day === date ? 'date' : undefined}

@@ -24,7 +24,8 @@ export default defineConfig({
   webServer: [
     {
       // NODE_ENV=test makes the server use TEST_DATABASE_URL, never the real data.
-      command: 'node db/setup.js && node db/seed.js && node src/server.js',
+      command:
+        'node db/setup.js && node tests/removeOwnerForTests.js && node db/seed.js && node src/server.js',
       cwd: '../server',
       // All tests come from one address, so the limits must be far away.
       // Emails are off here, also when server/.env turns them on: no test may reach Brevo.

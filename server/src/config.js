@@ -92,6 +92,8 @@ function readAppOrigin() {
 
 export const config = {
   isProduction,
+  // A database made by npm run demo:owner. The Control Center then says that its data is invented.
+  isDemoData: Boolean(getDatabaseName(isTest ? process.env.TEST_DATABASE_URL : process.env.DATABASE_URL)?.endsWith('_demo')),
   port: Number(process.env.PORT || 4000),
   databaseUrl: isTest ? process.env.TEST_DATABASE_URL : process.env.DATABASE_URL,
   jwtSecret: process.env.JWT_SECRET,
@@ -101,6 +103,8 @@ export const config = {
   proxyCount: readWholeNumber('TRUST_PROXY', 0),
   appOrigin: readAppOrigin(),
   isDemoSeedAllowed: process.env.ALLOW_DEMO_SEED === 'true',
+  // An address that the privacy page gives for questions. Empty: it names none.
+  privacyContact: process.env.PRIVACY_CONTACT || undefined,
   isEmailOn,
   brevo: {
     apiKey: process.env.BREVO_API_KEY,

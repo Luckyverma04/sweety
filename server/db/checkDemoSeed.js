@@ -2,7 +2,7 @@ import { Client } from 'pg';
 
 const THIS_COMPUTER = ['localhost', '127.0.0.1', '::1'];
 
-function isOnThisComputer(databaseUrl) {
+export function isOnThisComputer(databaseUrl) {
   // Reads the host from the URL. It does not connect.
   const { host } = new Client({ connectionString: databaseUrl });
   // A path is a socket file, which only programs on this computer can use.

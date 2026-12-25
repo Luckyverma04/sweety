@@ -49,7 +49,10 @@ export default function ReportLinks({ search }) {
         {REPORTS.map(({ type, label, covers }) => (
           <li key={type}>
             <Link
-              className="grid h-full content-start gap-3 rounded-card border border-line bg-surface p-5 shadow-card transition-colors hover:bg-quiet"
+              className={
+                'grid h-full content-start gap-3 rounded-card border border-line bg-surface p-5 ' +
+                'shadow-card transition-colors hover:bg-quiet'
+              }
               to={`/reports/${type}${search}`}
             >
               <DayDots count={DAYS_DRAWN[type]} />

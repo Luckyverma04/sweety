@@ -18,7 +18,12 @@ export default function DayHero({ name, hour, readings }) {
     >
       <Sky />
       {/* The space below keeps the moments free, and lets a long name make the box higher. */}
-      <h1 className="title relative px-5.5 pt-5.5 pb-58 wrap-anywhere lg:max-w-[calc(min(42%,66%_-_300px)+4.5rem)] lg:px-9 lg:pt-8 lg:pb-36">
+      <h1
+        className={
+          'title relative px-5.5 pt-5.5 pb-58 wrap-anywhere ' +
+          'lg:max-w-[calc(min(42%,66%_-_300px)+4.5rem)] lg:px-9 lg:pt-8 lg:pb-36'
+        }
+      >
         {getGreeting(hour)}, {name}
       </h1>
       {SLOTS.map((slot, index) => (
@@ -26,7 +31,12 @@ export default function DayHero({ name, hour, readings }) {
           <SlotNode slot={slot} isRecorded={recorded.includes(slot)} />
         </span>
       ))}
-      <p className="absolute top-[calc(100%-9.5rem)] left-(--cx) -translate-x-1/2 text-center whitespace-nowrap lg:top-[calc(100%-10.5rem)]">
+      <p
+        className={
+          'absolute top-[calc(100%-9.5rem)] left-(--cx) -translate-x-1/2 text-center ' +
+          'whitespace-nowrap lg:top-[calc(100%-10.5rem)]'
+        }
+      >
         <strong className="block text-[2.75rem] leading-tight font-semibold">
           {readings ? `${readings.length} of 4` : '– of 4'}
         </strong>

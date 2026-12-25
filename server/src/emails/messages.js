@@ -7,17 +7,18 @@ const MINUTES = `${config.codeMinutes} ${config.codeMinutes === 1 ? 'minute' : '
 const CODE_RULES = `The code works for ${MINUTES}, and only once. Never give it to anyone: Sweety will not ask you for it.`;
 
 export function verifyEmail(code) {
-  return buildEmail({
+  const email = buildEmail({
     subject: 'Verify your email for Sweety',
     title: 'Verify your email',
     intro: 'Enter this code in Sweety to finish your account.',
     code,
     notes: [CODE_RULES, 'If you did not create an account, you can ignore this email.'],
   });
+  return { purpose: 'verify', ...email };
 }
 
 export function accountExistsEmail() {
-  return buildEmail({
+  const email = buildEmail({
     subject: 'You already have a Sweety account',
     title: 'You already have an account',
     intro:
@@ -27,10 +28,11 @@ export function accountExistsEmail() {
       'If it was not you, you can ignore this email.',
     ],
   });
+  return { purpose: 'account_exists', ...email };
 }
 
 export function resetPasswordEmail(code) {
-  return buildEmail({
+  const email = buildEmail({
     subject: 'Choose a new password for Sweety',
     title: 'Choose a new password',
     intro: 'Enter this code in Sweety, together with your new password.',
@@ -40,10 +42,11 @@ export function resetPasswordEmail(code) {
       'If you did not ask for it, you can ignore this email. Your password stays the same.',
     ],
   });
+  return { purpose: 'reset', ...email };
 }
 
 export function passwordChangedEmail() {
-  return buildEmail({
+  const email = buildEmail({
     subject: 'Your Sweety password was changed',
     title: 'Your password was changed',
     intro: 'Your Sweety account has a new password. All devices were logged out.',
@@ -51,4 +54,5 @@ export function passwordChangedEmail() {
       'If it was not you, someone else can read your email. Change the password of your email first. Then choose “Forgot password?” on the Log in page of Sweety.',
     ],
   });
+  return { purpose: 'password_changed', ...email };
 }
