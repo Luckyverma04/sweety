@@ -343,3 +343,19 @@ test('with EMAIL_VERIFICATION off, nobody needs a code and no email is sent', as
   expect((await login(STRANGER)).body).toEqual(WRONG_LOGIN);
   expect(fetch).not.toHaveBeenCalled();
 });
+
+test('the code from the email confirms the address', async () => {
+  await createAccount();
+
+  const { rows } = await pool.query('SELECT email_confirmed_at AS at FROM users');
+  expect(rows[0].at).toBeInstanceOf(Date);
+});
+
+test('without email codes no address is confirmed', async () => {
+  config.isEmailOn = false;
+
+  await register();
+
+  const { rows } = await pool.query('SELECT email_confirmed_at AS at FROM users');
+  expect(rows).toEqual([{ at: null }]);
+});
