@@ -1,10 +1,11 @@
 import { pool } from '../db.js';
 
-// Finds nobody when the login was cancelled, or when its user was deleted or has a new password.
+// Finds nobody when the login was cancelled, or when its user was deleted, disabled or has a new
+// password.
 export async function findLoggedInUser({ userId, passwordVersion, loginId }) {
   const { rows } = await pool.query(
-    `SELECT id, name, email FROM users
-     WHERE id = $1 AND password_version = $2
+    `SELECT id, name, email, role FROM users
+     WHERE id = $1 AND password_version = $2 AND disabled_at IS NULL
        AND NOT EXISTS (SELECT 1 FROM cancelled_logins WHERE login_id = $3)`,
     [userId, passwordVersion, loginId]
   );

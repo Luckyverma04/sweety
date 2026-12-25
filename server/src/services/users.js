@@ -16,6 +16,12 @@ export async function isRightPassword(password, hash = NOBODYS_HASH) {
   return !isTooLongForBcrypt(password) && bcrypt.compare(password, hash);
 }
 
+// What a page gets to know about its user. Only the owner's answer says that there is an owner.
+export function toPublicUser({ id, name, email, role }) {
+  const user = { id, name, email };
+  return role === 'OWNER_ADMIN' ? { ...user, isOwner: true } : user;
+}
+
 export async function addUser({ name, email, passwordHash }) {
   try {
     const { rows } = await pool.query(
@@ -41,13 +47,17 @@ export async function createUser({ name, email, password }) {
 // compared, so a login cannot outlive a password that is changed at the same moment.
 export async function findUserByLogin({ email, password }) {
   const { rows } = await pool.query(
-    'SELECT id, name, email, password_hash, password_version FROM users WHERE email = $1',
+    `SELECT id, name, email, role, disabled_at, password_hash, password_version
+     FROM users WHERE email = $1`,
     [email]
   );
   const found = rows[0];
   if (!(await isRightPassword(password, found?.password_hash))) return {};
-  const user = { id: found.id, name: found.name, email: found.email };
-  return { user, passwordVersion: found.password_version };
+  return {
+    user: toPublicUser(found),
+    passwordVersion: found.password_version,
+    isDisabled: found.disabled_at !== null,
+  };
 }
 
 export async function hasAccount(email) {

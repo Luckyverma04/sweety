@@ -4,10 +4,11 @@ import helmet from 'helmet';
 import { config } from './config.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { refuseOtherSites } from './middleware/refuseOtherSites.js';
+import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { readingsRouter } from './routes/readings.js';
 import { reportsRouter } from './routes/reports.js';
-import { HttpError } from './utils/httpError.js';
+import { addressNotFound } from './utils/httpError.js';
 
 export const app = express();
 
@@ -31,8 +32,9 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRouter);
 app.use('/api/readings', readingsRouter);
 app.use('/api/reports', reportsRouter);
+app.use('/api/admin', adminRouter);
 
 app.use(() => {
-  throw new HttpError(404, 'This address does not exist.');
+  throw addressNotFound();
 });
 app.use(errorHandler);

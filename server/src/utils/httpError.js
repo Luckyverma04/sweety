@@ -7,6 +7,11 @@ export class HttpError extends Error {
   }
 }
 
+// Also what the admin addresses answer to anyone but the owner, so that they look like no address.
+export function addressNotFound() {
+  return new HttpError(404, 'This address does not exist.');
+}
+
 export function check(isValid, field, message) {
   if (!isValid) throw new HttpError(400, message, field);
 }

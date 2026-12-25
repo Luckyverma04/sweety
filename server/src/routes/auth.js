@@ -10,7 +10,7 @@ import {
   sendVerificationCode,
   startRegistration,
 } from '../services/registrations.js';
-import { createUser, findUserByLogin, WRONG_LOGIN } from '../services/users.js';
+import { createUser, findUserByLogin, toPublicUser, WRONG_LOGIN } from '../services/users.js';
 import { getHour, getToday } from '../utils/dates.js';
 import { HttpError } from '../utils/httpError.js';
 import { clearLoginCookie, readLoginCookie, setLoginCookie } from '../utils/loginCookie.js';
@@ -36,7 +36,11 @@ authRouter.post('/register', limitRegistrations, async (req, res) => {
 
 authRouter.post('/login', limitLogins, async (req, res) => {
   const details = validateLogin(req.body);
-  const { user, passwordVersion } = await findUserByLogin(details);
+  const { user, passwordVersion, isDisabled } = await findUserByLogin(details);
+  // Said only after the right password, so it tells a stranger nothing about the address.
+  if (isDisabled) {
+    throw new HttpError(403, 'This account is disabled. Please contact the owner of this site.');
+  }
   if (user) {
     setLoginCookie(res, user.id, passwordVersion);
     res.json({ user });
@@ -71,5 +75,5 @@ authRouter.post('/logout', async (req, res) => {
 });
 
 authRouter.get('/me', requireAuth, (req, res) => {
-  res.json({ user: req.user, today: getToday(), hour: getHour() });
+  res.json({ user: toPublicUser(req.user), today: getToday(), hour: getHour() });
 });

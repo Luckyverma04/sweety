@@ -1,7 +1,7 @@
 import { config } from '../config.js';
 import { HttpError } from '../utils/httpError.js';
 
-const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+export const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
 function isFromOtherSite(req) {
   // Browsers add this header themselves, and no page can change it.

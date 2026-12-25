@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import { inTransaction, pool } from '../db.js';
 import { hashRecoveryCode } from '../utils/recoveryCodes.js';
 import { seal } from '../utils/secretBox.js';
+import { writeAudit } from './admin/audit.js';
 import { BCRYPT_COST } from './users.js';
 
 // Making, changing and removing the owner. Only db/owner.js uses this: no route does.
@@ -19,10 +20,6 @@ export async function findAccount(email) {
     [email]
   );
   return rows[0];
-}
-
-function writeAudit(client, action, userId) {
-  return client.query('INSERT INTO audit_log (action, user_id) VALUES ($1, $2)', [action, userId]);
 }
 
 function endOwnerSessions(client, userId) {
