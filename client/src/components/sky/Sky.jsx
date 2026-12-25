@@ -7,7 +7,9 @@ const TIMES = ['dusk', 'day', 'night'];
 function Clouds() {
   return (
     <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" fill="var(--cloud)">
-      <path d="M180 330c60-26 130-22 176-14 40-22 104-24 150 0 60-4 120 6 160 18-140 14-360 14-486-4Z" />
+      <path
+        className="sky-cloud-left"
+        d="M180 330c60-26 130-22 176-14 40-22 104-24 150 0 60-4 120 6 160 18-140 14-360 14-486-4Z" />
       <path
         opacity="0.8"
         d="M1010 250c50-20 110-18 150-10 44-16 92-10 120 4 50 0 90 4 120 14-120 12-290 10-390-8Z"
