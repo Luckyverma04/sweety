@@ -16,6 +16,7 @@ export default function PageHeader({ title, tabTitle = title, subtitle, isPendin
       <title>{`${tabTitle} – Sweety`}</title>
       <Scene
         name={art}
+        isFirst
         className={`${onPhone} sm:order-2 sm:h-auto sm:w-[38%] sm:max-w-md print:hidden`}
       />
       <div className="min-w-0 flex-1 p-4 sm:p-6 print:p-0">

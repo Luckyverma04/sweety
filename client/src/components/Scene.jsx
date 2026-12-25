@@ -13,7 +13,7 @@ export default function Scene({
   className = '',
 }) {
   const night = findArt(`${name}-night`);
-  const later = isFirst ? {} : { loading: 'lazy', decoding: 'async' };
+  const later = isFirst ? { fetchPriority: 'high' } : { loading: 'lazy', decoding: 'async' };
   const picture = { alt: '', width, height, ...later };
 
   return (
