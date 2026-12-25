@@ -23,6 +23,12 @@ export function isTooLongForBcrypt(password) {
   return Buffer.byteLength(password) > 72;
 }
 
+// The password alone, to prove again who is logged in.
+export function validatePassword(body = {}) {
+  checkPasswordIsFilled(body.password);
+  return body.password;
+}
+
 export function validateEmail(body = {}) {
   const email = cleanEmail(body.email);
   // Before the pattern, which takes seconds on a very long text.

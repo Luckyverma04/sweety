@@ -90,3 +90,42 @@ test('the choice can be changed on the privacy page, where it is asked once', as
     share: false,
   });
 });
+
+test('the account is deleted only with the password, and the page then says so', async () => {
+  const answers = [refusal(400, 'This password is wrong.', 'password'), reply(204)];
+  let isDeleted = false;
+  const fetch = fakeFetch((address, options) => {
+    if (address === '/api/auth/me') {
+      return isDeleted
+        ? refusal(401, 'Please log in to continue.')
+        : reply(200, { user: ANN, today: '2026-12-25', hour: 10 });
+    }
+    if (address === '/api/privacy') return reply(200, FACTS);
+    expect(options.method).toBe('DELETE');
+    isDeleted = answers.length === 1;
+    return answers.shift();
+  });
+  render(
+    <MemoryRouter initialEntries={['/privacy']}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>
+  );
+  const user = userEvent.setup();
+
+  await user.click(await screen.findByRole('button', { name: 'Delete my account' }));
+  const dialog = await screen.findByRole('alertdialog', { name: 'Delete your account?' });
+  const password = within(dialog).getByLabelText('Your password', { selector: 'input' });
+  await user.type(password, 'wrong-one');
+  await user.click(within(dialog).getByRole('button', { name: 'Delete my account' }));
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('This password is wrong.');
+
+  await user.clear(password);
+  await user.type(password, 'long-enough');
+  await user.click(within(dialog).getByRole('button', { name: 'Delete my account' }));
+
+  expect(await screen.findByText('Your account and your diary have been deleted.')).toBeVisible();
+  const requests = fetch.mock.calls.filter(([path]) => path === '/api/auth/account');
+  expect(JSON.parse(requests[1][1].body)).toEqual({ password: 'long-enough' });
+});

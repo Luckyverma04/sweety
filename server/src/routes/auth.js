@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { config } from '../config.js';
 import { limitLogins, limitRegistrations } from '../middleware/rateLimit.js';
 import { requireAuth } from '../middleware/requireAuth.js';
+import { deleteAccount } from '../services/account.js';
 import { cancelLogin, rememberLogin } from '../services/logins.js';
 import { requestPasswordReset, resetPassword } from '../services/passwordReset.js';
 import {
@@ -25,6 +26,7 @@ import {
   validateEmail,
   validateLogin,
   validateNewPassword,
+  validatePassword,
   validateRegistration,
   validateVerification,
 } from '../utils/validateUser.js';
@@ -84,6 +86,15 @@ authRouter.post('/reset-password', limitLogins, async (req, res) => {
 authRouter.post('/logout', async (req, res) => {
   const login = readLoginCookie(req);
   if (login?.loginId) await cancelLogin(login);
+  clearLoginCookie(res);
+  res.status(204).end();
+});
+
+authRouter.delete('/account', limitLogins, requireAuth, async (req, res) => {
+  if (req.user.role !== 'USER') {
+    throw new HttpError(403, 'The owner’s account can only be deleted after `npm run owner`.');
+  }
+  await deleteAccount(req.userId, validatePassword(req.body));
   clearLoginCookie(res);
   res.status(204).end();
 });

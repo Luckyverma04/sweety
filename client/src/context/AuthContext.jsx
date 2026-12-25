@@ -129,6 +129,12 @@ export function AuthProvider({ children }) {
     setProfile((old) => ({ ...old, usage: share ? 'on' : 'off' }));
   }
 
+  async function deleteAccount(password) {
+    await api('/api/auth/account', { method: 'DELETE', body: { password } });
+    tellOtherTabs();
+    setProfile({ ...NOBODY, hasLoggedOut: true });
+  }
+
   async function logOut() {
     await api('/api/auth/logout', { method: 'POST' });
     tellOtherTabs();
@@ -145,6 +151,7 @@ export function AuthProvider({ children }) {
     logIn,
     logOut,
     chooseUsage,
+    deleteAccount,
   };
   return <AuthContext value={value}>{children}</AuthContext>;
 }

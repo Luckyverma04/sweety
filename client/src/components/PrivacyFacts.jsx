@@ -48,8 +48,9 @@ function Running({ sendsEmails }) {
           </li>
         )}
         <li>
-          The companies that host this site can keep technical logs of their own. Whoever runs the
-          database can read everything in it.
+          The companies that host this site can keep technical logs of their own, and a backup of
+          the database for a while, also after something was deleted. Whoever runs the database can
+          read everything in it.
         </li>
       </Lines>
     </Panel>

@@ -1,5 +1,6 @@
-import { useOutletContext } from 'react-router-dom';
+import { useLocation, useOutletContext } from 'react-router-dom';
 import ChoiceButtons from '../components/ChoiceButtons.jsx';
+import DeleteAccount from '../components/DeleteAccount.jsx';
 import LoadError from '../components/LoadError.jsx';
 import Panel from '../components/Panel.jsx';
 import PrivacyFacts from '../components/PrivacyFacts.jsx';
@@ -36,7 +37,8 @@ function Choice() {
 }
 
 export default function Privacy() {
-  const { usage } = useAuth();
+  const { user, usage } = useAuth();
+  const isDeleted = useLocation().state?.isDeleted;
   const { data, error, reload } = useApi('/api/privacy');
 
   return (
@@ -48,12 +50,18 @@ export default function Privacy() {
           What this server stores about you, why, and for how long.
         </p>
       </div>
+      {isDeleted && !user && (
+        <p className="rounded-card border border-line bg-surface p-5 font-semibold" role="status">
+          Your account and your diary have been deleted.
+        </p>
+      )}
       {error && <LoadError error={error} onRetry={reload} />}
       {!data && !error && <Skeleton className="h-96" />}
       {data && (
         <>
           <PrivacyFacts facts={data} />
           {usage && <Choice />}
+          {user && !user.isOwner && <DeleteAccount />}
         </>
       )}
     </div>
