@@ -25,9 +25,9 @@ const TEXTS = {
 export default function UsageQuestion({ notify }) {
   const { usage, chooseUsage } = useAuth();
   const { pathname } = useLocation();
-  // The privacy page asks by itself.
   const text = TEXTS[usage];
-  if (!text || pathname === '/privacy') return null;
+  // The privacy and the settings page ask by themselves.
+  if (!text || pathname === '/privacy' || pathname === '/settings') return null;
 
   async function choose(share) {
     try {

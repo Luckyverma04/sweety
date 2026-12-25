@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, test } from 'vitest';
@@ -345,4 +345,128 @@ test("the owner's own entry has no link, and an empty filter says so", async () 
   await userEvent.selectOptions(screen.getByLabelText('Device'), 'phone');
 
   expect(await screen.findByText('Nothing matches these filters.')).toBeVisible();
+});
+
+const JOURNEY = {
+  from: '2026-11-26',
+  to: '2026-12-25',
+  usage: { answer: 'yes', isCollected: true },
+  summary: {
+    visits: 1,
+    activeDays: 1,
+    returnVisits: null,
+    pageViews: 2,
+    estimatedSeconds: 180,
+    visitsWithFormLeft: 1,
+    featuresObserved: 1,
+    failedLogins: null,
+  },
+  features: [
+    {
+      feature: 'reading_form',
+      opened: { source: 'browser', times: 1 },
+      completed: { source: 'confirmed', times: null },
+      closedUnsaved: { source: 'browser', times: 1 },
+      isObserved: true,
+    },
+  ],
+  flow: [{ from: 'dashboard', to: 'settings', times: 1 }],
+  entryPages: [{ page: 'dashboard', times: 1 }],
+  exitPages: [{ page: 'settings', times: 1 }],
+  pages: [{ page: 'settings', views: 1, estimatedSeconds: null, timedViews: 0 }],
+  visits: [
+    {
+      id: 4,
+      startedAt: '2026-12-25T03:00:00.000Z',
+      estimatedSeconds: 180,
+      isReturn: false,
+      devices: [{ browser: 'chrome', system: 'linux', device: 'computer' }],
+      entryPage: 'dashboard',
+      exitPage: 'settings',
+      isFormLeft: true,
+      moreSteps: 0,
+      steps: [
+        {
+          id: 4,
+          at: '2026-12-25T03:00:00.000Z',
+          name: 'page_viewed',
+          detail: 'dashboard',
+          source: 'browser',
+          estimatedSeconds: 180,
+        },
+      ],
+    },
+  ],
+  hasMore: false,
+};
+
+function visitJourney(path, journey = JOURNEY) {
+  return visit(path, (address) => {
+    if (address === '/api/admin/session') return session();
+    if (address === '/api/admin/users/7') return reply(200, { user: { ...PERSON } });
+    if (address.startsWith('/api/admin/sessions')) return reply(200, { sessions: [] });
+    if (address.startsWith('/api/admin/users/7/journey')) {
+      return journey ? reply(200, journey) : refusal(400, 'Please choose 92 days or fewer.', 'from');
+    }
+    return reply(200, { events: [], hasMore: false });
+  });
+}
+
+const asked = (fetch) =>
+  fetch.mock.calls.map(([path]) => path).filter((path) => path.includes('/journey'));
+
+test('the journey tab of a person says where each thing comes from and what was not seen', async () => {
+  const { user, fetch } = visitJourney('/owner/users/7');
+
+  await user.click(await screen.findByRole('link', { name: 'Journey' }));
+
+  expect(await screen.findByRole('heading', { name: 'Summary' })).toBeVisible();
+  const fact = (name) => screen.getByText(name).closest('div');
+  expect(fact('Returning visits')).toHaveTextContent('Not observed');
+  expect(fact('Time in visits')).toHaveTextContent('About 3 min (estimated)');
+  expect(screen.getByText(/^Finished:/)).toHaveTextContent('Finished: Not observed');
+  expect(screen.getByText(/^Opened: 1 time/)).toHaveTextContent('Reported by the browser');
+  const ways = screen.getByRole('list', { name: 'Ways between pages' });
+  expect(within(ways).getByRole('listitem')).toHaveTextContent('Dashboard →to Settings1 time');
+
+  await user.click(screen.getByText('Reading form left unsaved'));
+  expect(screen.getByText(/on the page \(estimated\)/)).toBeVisible();
+  expect(asked(fetch)).toEqual(['/api/admin/users/7/journey']);
+});
+
+test('the days of a journey are in the address and are sent together', async () => {
+  const { user, fetch } = visitJourney('/owner/users/7?tab=journey&from=2026-12-01');
+
+  await screen.findByRole('heading', { name: 'Summary' });
+  const last = screen.getByLabelText('Last day');
+  expect(screen.getByLabelText('First day')).toHaveValue('2026-12-01');
+  fireEvent.change(last, { target: { value: '2026-12-10' } });
+  await user.click(screen.getByRole('button', { name: 'Show' }));
+
+  await waitFor(() =>
+    expect(asked(fetch)).toEqual([
+      '/api/admin/users/7/journey?from=2026-12-01',
+      '/api/admin/users/7/journey?from=2026-12-01&to=2026-12-10',
+    ])
+  );
+});
+
+test('a journey without consent says so, and one without visits is not called empty use', async () => {
+  visitJourney('/owner/users/7?tab=journey', {
+    ...JOURNEY,
+    usage: { answer: 'no', isCollected: false },
+    visits: [],
+  });
+
+  expect(await screen.findByText(/said no to counting/)).toHaveTextContent(
+    'Security entries are kept and shown as before.'
+  );
+  expect(screen.getByText('No visit observed in these days.')).toBeVisible();
+});
+
+test('a range that the server refuses is said, and can be changed', async () => {
+  visitJourney('/owner/users/7?tab=journey&from=2026-01-01', null);
+
+  expect(await screen.findByText('Please choose 92 days or fewer.')).toBeVisible();
+  expect(screen.getByLabelText('First day')).toBeVisible();
 });

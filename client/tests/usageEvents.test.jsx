@@ -168,3 +168,9 @@ test('a change of theme is told once, and choosing the same one again is not', (
   ]);
   setSharingUsage(false);
 });
+
+test('the settings page is told by its name', async () => {
+  const { fetch } = visit('/settings', 'on');
+
+  await waitFor(() => expect(views(fetch)).toEqual(['settings']));
+});

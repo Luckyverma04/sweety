@@ -149,3 +149,13 @@ test.each([['again'], ['old']])('the privacy page shows no choice as taken for "
     expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-pressed', 'true');
   }
 });
+
+test('the settings page asks by itself, once, and sends the version', async () => {
+  const { user, fetch } = visit('/settings', { me: { usage: 'again' } });
+
+  expect(await screen.findByText(/before Sweety began to count more/)).toBeVisible();
+  expect(screen.getAllByRole('button', { name: 'Yes' })).toHaveLength(1);
+  await user.click(screen.getByRole('button', { name: 'Yes' }));
+
+  expect(JSON.parse(sent(fetch)[0][1].body)).toEqual({ share: true, version: 2 });
+});
