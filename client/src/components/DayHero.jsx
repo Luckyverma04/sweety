@@ -10,7 +10,7 @@ export default function DayHero({ name, hour, date, readings }) {
 
   return (
     <div
-      className="sky-frame sky-hero flex min-h-40 flex-col rounded-scene p-3 shadow-card sm:min-h-56 sm:p-6"
+      className="sky-frame sky-hero flex min-h-36 flex-col rounded-scene p-3 shadow-card sm:min-h-52 sm:p-6"
       style={{ '--step': getSunStep(hour) }}
     >
       <Sky />
@@ -31,7 +31,8 @@ export default function DayHero({ name, hour, date, readings }) {
             <span
               key={slot}
               className={`keep-fill h-1.5 w-11 sm:h-2 rounded-full border border-(--sky-fill) transition-colors duration-500 ${
-                recorded.includes(slot) ? 'bg-(--sky-fill)' : ''
+                // With forced colours the theme's own colour may vanish into the page.
+                recorded.includes(slot) ? 'bg-(--sky-fill) forced-colors:bg-[CanvasText]!' : ''
               }`}
             />
           ))}

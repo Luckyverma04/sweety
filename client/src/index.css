@@ -118,6 +118,23 @@
 @utility keep-fill {
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+
+  /* Forced colours keep it too: the mark is what tells a chart's colours apart. */
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+  }
+}
+
+/* Forced colours drop every background, and with it the mark on the present page, report or day. */
+@media (forced-colors: active) {
+  [aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  [aria-current]:focus-visible {
+    outline-offset: 2px;
+  }
 }
 
 /* 6 thin lines under the 6 digits of a code. A digit is 1ch wide, and the space after it 0.3em. */
