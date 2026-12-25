@@ -128,6 +128,27 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
       <p className="sr-only" role="status">
         {status}
       </p>
+      {/* Above the list, so that they are in view however long it is. */}
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+        <Link
+          className="mr-auto inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4"
+          to="/settings#reminders"
+          onClick={onLeave}
+        >
+          Settings
+        </Link>
+        {data?.unread > 0 && (
+          <button
+            className={buttonClass('outline', 'px-3')}
+            type="button"
+            disabled={isBusy}
+            onClick={() => send('/api/reminders/read-all', 'read-all')}
+          >
+            Mark all read
+          </button>
+        )}
+        <Dialog.Close className={buttonClass('outline', 'px-3')}>Close</Dialog.Close>
+      </div>
       {!reminderSlots && (
         <p className="mb-3 rounded-xl bg-quiet px-4 py-3">Reminders are off.</p>
       )}
@@ -175,26 +196,6 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
           </button>
         </div>
       )}
-      <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
-        <Link
-          className="mr-auto inline-flex min-h-11 items-center font-semibold text-accent underline underline-offset-4"
-          to="/settings#reminders"
-          onClick={onLeave}
-        >
-          Reminder settings
-        </Link>
-        {data?.unread > 0 && (
-          <button
-            className={buttonClass('outline', 'px-3')}
-            type="button"
-            disabled={isBusy}
-            onClick={() => send('/api/reminders/read-all', 'read-all')}
-          >
-            Mark all read
-          </button>
-        )}
-        <Dialog.Close className={buttonClass('outline', 'px-3')}>Close</Dialog.Close>
-      </div>
     </Modal>
   );
 }
