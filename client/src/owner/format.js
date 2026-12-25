@@ -10,3 +10,23 @@ export const formatDate = (value, timeZone) =>
 
 export const formatWhen = (value, timeZone) =>
   `${formatDate(value, timeZone)}, ${formatTime(value, timeZone)}`;
+
+const BROWSERS = {
+  chrome: 'Chrome',
+  edge: 'Edge',
+  firefox: 'Firefox',
+  safari: 'Safari',
+  samsung: 'Samsung Internet',
+  other: 'Another browser',
+};
+const SYSTEMS = {
+  windows: 'Windows',
+  macos: 'macOS',
+  android: 'Android',
+  ios: 'iOS',
+  linux: 'Linux',
+  other: 'another system',
+};
+
+export const describeDevice = ({ browser, system, device }) =>
+  `${BROWSERS[browser]} on ${SYSTEMS[system]}, ${device}`;

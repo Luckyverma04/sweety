@@ -60,9 +60,9 @@ async function isOwnersPassword(userId, password) {
 
 const asText = (value) => (typeof value === 'string' ? value : '');
 
-async function acceptCode(userId, sealed, code) {
+async function acceptCode(userId, sealed, code, message) {
   const kind = await useCode(userId, sealed, asText(code).replace(/\s/g, ''));
-  if (!kind) throw new HttpError(400, WRONG);
+  if (!kind) throw new HttpError(400, message);
   return kind;
 }
 
@@ -70,10 +70,10 @@ async function acceptCode(userId, sealed, code) {
 export async function checkSecondStep(userId, { password, code }) {
   const sealed = await countTry(userId);
   if (!(await isOwnersPassword(userId, asText(password)))) throw new HttpError(400, WRONG);
-  return acceptCode(userId, sealed, code);
+  return acceptCode(userId, sealed, code, WRONG);
 }
 
 // To confirm, in an open console, that it is still the owner at the keyboard.
 export async function checkFreshCode(userId, { code }) {
-  return acceptCode(userId, await countTry(userId), code);
+  return acceptCode(userId, await countTry(userId), code, 'That code is wrong or was used already.');
 }

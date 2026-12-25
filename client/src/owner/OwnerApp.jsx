@@ -7,6 +7,10 @@ import './owner.css';
 import { OWNER_LOCKED, ownerApi } from './ownerApi.js';
 import OwnerLayout from './OwnerLayout.jsx';
 import OwnerLogin from './OwnerLogin.jsx';
+import Person from './pages/Person.jsx';
+import Security from './pages/Security.jsx';
+import Sessions from './pages/Sessions.jsx';
+import Users from './pages/Users.jsx';
 import { OwnerContext } from './useOwner.js';
 
 // The Control Center: asks if the console is open, and puts the login in front of it when not.
@@ -65,6 +69,10 @@ export default function OwnerApp() {
       <Routes>
         <Route element={<OwnerLayout />}>
           <Route index element={<Navigate to="users" replace />} />
+          <Route path="users" element={<Users />} />
+          <Route path="users/:id" element={<Person />} />
+          <Route path="sessions" element={<Sessions />} />
+          <Route path="security" element={<Security />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

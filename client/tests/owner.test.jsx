@@ -91,3 +91,108 @@ test('the menu of the owner has the way to the console', async () => {
 
   expect(screen.getByRole('menuitem', { name: 'Control Center' })).toHaveAttribute('href', '/owner');
 });
+
+const PERSON = {
+  id: 7,
+  name: 'Asha Rao',
+  email: 'as•••@example.com',
+  createdAt: '2026-12-01T10:00:00.000Z',
+  lastActiveAt: null,
+  status: 'active',
+};
+const STALE = () =>
+  reply(200, { confirmedUntil: '2000-01-01T00:00:00.000Z', timeZone: 'Asia/Kolkata' });
+
+// The person's page. posts answers the requests that change something, in order.
+function visitPerson(first, posts) {
+  const person = { ...PERSON };
+  return visit('/owner/users/7', (path, options) => {
+    if (path === '/api/admin/session') return first();
+    if (options.method === 'POST') return posts.shift()(person);
+    if (path === '/api/admin/users/7') return reply(200, { user: { ...person } });
+    return reply(200, { sessions: [], hasMore: false });
+  });
+}
+
+const disabled = (person) => {
+  person.status = 'disabled';
+  return reply(204);
+};
+const posted = (fetch) =>
+  fetch.mock.calls.filter(([, options]) => options.method === 'POST').map(([path]) => path);
+
+async function openDisable(user) {
+  await user.click(await screen.findByRole('button', { name: 'Disable account' }));
+  return screen.findByRole('alertdialog', { name: 'Disable the account of Asha Rao?' });
+}
+
+test('disabling asks first, and Cancel sends nothing', async () => {
+  const { user, fetch } = visitPerson(session, [disabled]);
+
+  let dialog = await openDisable(user);
+  expect(within(dialog).queryByLabelText('Code from your phone')).not.toBeInTheDocument();
+  await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  expect(posted(fetch)).toEqual([]);
+
+  dialog = await openDisable(user);
+  await user.click(within(dialog).getByRole('button', { name: 'Disable account' }));
+
+  expect(await screen.findByRole('button', { name: 'Enable account' })).toBeVisible();
+  expect(posted(fetch)).toEqual(['/api/admin/users/7/disable']);
+});
+
+test('with an old code the dialog asks for a new one and sends it first', async () => {
+  const confirmed = () =>
+    reply(200, { confirmedUntil: new Date(Date.now() + 600_000).toISOString() });
+  const wrong = () => refusal(400, 'That code is wrong or was used already.');
+  const { user, fetch } = visitPerson(STALE, [wrong, confirmed, disabled]);
+
+  const dialog = await openDisable(user);
+  const code = within(dialog).getByLabelText('Code from your phone');
+  await user.type(code, '000000');
+  await user.click(within(dialog).getByRole('button', { name: 'Disable account' }));
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('That code is wrong');
+  await user.click(within(dialog).getByRole('button', { name: 'Disable account' }));
+
+  expect(await screen.findByRole('button', { name: 'Enable account' })).toBeVisible();
+  expect(posted(fetch)).toEqual([
+    '/api/admin/confirm',
+    '/api/admin/confirm',
+    '/api/admin/users/7/disable',
+  ]);
+});
+
+test('when the server wants a new code, the dialog asks and sends nothing by itself', async () => {
+  const old = () => refusal(403, 'Please enter a new code.', 'code');
+  const { user, fetch } = visitPerson(session, [old]);
+
+  const dialog = await openDisable(user);
+  await user.click(within(dialog).getByRole('button', { name: 'Disable account' }));
+
+  expect(await within(dialog).findByLabelText('Code from your phone')).toBeVisible();
+  expect(within(dialog).getByRole('alert')).toHaveTextContent('Please enter a new code.');
+  expect(posted(fetch)).toEqual(['/api/admin/users/7/disable']);
+});
+
+test('a lock during work opens the login over the page, and the search stays', async () => {
+  let isLocked = false;
+  const { user } = visit('/owner/users?search=asha', (path) => {
+    if (path === '/api/admin/login') {
+      isLocked = false;
+      return session();
+    }
+    if (path === '/api/admin/session') return session();
+    return isLocked ? LOCKED() : reply(200, { users: [PERSON], hasMore: false, waitingForCode: 0 });
+  });
+  await screen.findByRole('table', { name: 'Users' });
+
+  isLocked = true;
+  await user.click(screen.getByRole('button', { name: 'Refresh' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Confirm that it is you' });
+  await user.type(within(dialog).getByLabelText('Password', { selector: 'input' }), 'secret');
+  await user.type(within(dialog).getByLabelText('Code from your phone'), '123456');
+  await user.click(within(dialog).getByRole('button', { name: 'Open the Control Center' }));
+
+  expect(await screen.findByRole('table', { name: 'Users' })).toBeInTheDocument();
+  expect(screen.getByRole('searchbox')).toHaveValue('asha');
+});

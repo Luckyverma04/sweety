@@ -1,4 +1,5 @@
-import { createContext, useCallback, useContext } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
+import { useOutletContext } from 'react-router-dom';
 import { useApi } from '../hooks/useApi.js';
 import { ownerApi } from './ownerApi.js';
 
@@ -19,4 +20,26 @@ export function useOwnerData(path) {
     [unlocks]
   );
   return useApi(path, send);
+}
+
+// A list with "Show more". name is its key in the answer, and getCursor(items) makes the query
+// for the next page. A reload starts again with the first page.
+export function useOwnerList(path, name, getCursor) {
+  const { notify } = useOutletContext();
+  const { data, error, reload } = useOwnerData(path);
+  const [more, setMore] = useState({});
+  const extra = more.after === data ? more : { items: [], hasMore: data?.hasMore };
+  const items = data && [...data[name], ...(extra.items ?? [])];
+
+  async function showMore() {
+    const joint = path.includes('?') ? '&' : '?';
+    try {
+      const next = await ownerApi(`${path}${joint}${getCursor(items)}`);
+      setMore({ after: data, items: [...(extra.items ?? []), ...next[name]], hasMore: next.hasMore });
+    } catch (failure) {
+      notify(failure.message, true);
+    }
+  }
+
+  return { data, items, error, reload, showMore, hasMore: extra.hasMore };
 }

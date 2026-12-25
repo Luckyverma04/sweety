@@ -36,3 +36,72 @@
   line-height: 2rem;
   font-weight: 600;
 }
+
+.owner-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9375rem;
+}
+
+.owner-table th {
+  height: 2.5rem;
+  padding: 0 1rem;
+  font-weight: 400;
+  color: var(--color-ink-soft);
+  text-align: left;
+}
+
+.owner-table td {
+  height: 2.75rem;
+  padding: 0.25rem 1rem;
+  border-top: 1px solid var(--color-line);
+  overflow-wrap: anywhere;
+}
+
+@media (width < 64rem) {
+  .owner-table,
+  .owner-table tbody,
+  .owner-table td {
+    display: block;
+  }
+
+  /* Still read by a screen reader. */
+  .owner-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .owner-table tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1.25rem;
+    padding: 0.5rem 1rem 0.625rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .owner-table tbody tr:first-child {
+    border-top: 0;
+  }
+
+  .owner-table td {
+    height: auto;
+    padding: 0;
+    border: 0;
+    color: var(--color-ink-soft);
+  }
+
+  .owner-table td:first-child {
+    flex-basis: 100%;
+    color: var(--color-ink);
+    font-size: 1rem;
+  }
+
+  .owner-table td[data-label]::before {
+    content: attr(data-label) ' ';
+  }
+}

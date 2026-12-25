@@ -223,7 +223,10 @@ test('a code from the last 10 minutes is confirmed again, with one from the phon
   const used = await agent.post('/api/admin/confirm').send({ code: codeNow(owner) });
   const confirmed = await agent.post('/api/admin/confirm').send({ code: codeNow(owner, 1) });
 
-  expect([used.status, used.body]).toEqual([400, WRONG]);
+  expect([used.status, used.body.error.message]).toEqual([
+    400,
+    'That code is wrong or was used already.',
+  ]);
   expect(confirmed.status).toBe(200);
   expect(new Date(confirmed.body.confirmedUntil) - Date.now()).toBeGreaterThan(9 * 60_000);
 });
