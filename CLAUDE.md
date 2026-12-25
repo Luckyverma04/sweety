@@ -123,8 +123,8 @@ In the slot message, use the real slot name and the right article: "an After din
 
 - Handle reading dates as `YYYY-MM-DD` text everywhere.
 - Set `types.setTypeParser(1082, v => v)` so `pg` does not turn DATE into a JavaScript Date.
-- Work out "today" in `APP_TIMEZONE` (default `Asia/Kolkata`), not in the server's own time zone.
-- The server sends today in the `/api/auth/me` response. The client uses that date and never sets the time zone itself.
+- Work out "today" in the person's own saved time zone (chosen under reminders in Settings), or else in `APP_TIMEZONE` (default `Asia/Kolkata`). Never use the server's own time zone.
+- The server sends today in the `/api/auth/me` response. The client uses that date and never works out "today" itself.
 - The Monthly report is the whole month **before** the selected date.
 
 **Errors.** Every error response from the API has this shape:
