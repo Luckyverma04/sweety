@@ -28,7 +28,7 @@ const PAGES = [
 ];
 
 // Each recovery code works once, so every test that opens the console has its own.
-const [SEES, EVERY_PAGE, KEYBOARD, MESSAGE, LONG_NAME] = E2E_OWNER.recoveryCodes;
+const [SEES, EVERY_PAGE, KEYBOARD, MESSAGE, LONG_NAME, CHARTS] = E2E_OWNER.recoveryCodes;
 
 async function expectAccessible(page, name) {
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
@@ -96,6 +96,26 @@ test('the owner sees what was done, and no value from the diary', async ({ page 
   await expect(page.locator('main')).not.toContainText('120');
   await page.goto('/owner/feedback');
   await expect(page.getByText('Hard to read at # in the evening').first()).toBeVisible();
+});
+
+test('a day with a failed login has a bar that can be seen, also among 90 days', async ({
+  page,
+}) => {
+  const user = await createUser(page);
+  await page.context().clearCookies();
+  await page.request.post('/api/auth/login', { data: { ...user, password: 'wrong-password' } });
+  await openConsole(page, CHARTS);
+
+  const bar = page.locator('.recharts-bar-rectangle path').last();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    // What happened is written down every 10 seconds.
+    await expect(async () => {
+      await page.goto('/owner/security?days=90');
+      await expect(bar).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
+    expect((await bar.boundingBox()).width, `at ${width} px`).toBeGreaterThanOrEqual(2);
+  }
 });
 
 test('every page and dialog is accessible and fits, in both themes and at 4 widths', async ({
