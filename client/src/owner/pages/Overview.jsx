@@ -10,13 +10,19 @@ import Strip from '../Strip.jsx';
 import { useOwner, useOwnerData } from '../useOwner.js';
 
 // What is out of the ordinary, each with the page that says more.
-function toNeeds({ failedLogins, failedEmails, isFull }) {
+function toNeeds({ failedLogins, failedEmails, serverErrors, isFull }) {
   const { accounts, most } = failedLogins;
   return [
     failedEmails > 0 && {
       text: `${failedEmails} ${failedEmails === 1 ? 'email' : 'emails'} failed in 24 hours`,
       to: '/owner/emails',
       page: 'Emails',
+      isDanger: true,
+    },
+    serverErrors > 0 && {
+      text: `The server failed in ${serverErrors} ${serverErrors === 1 ? 'place' : 'places'} in 24 hours`,
+      to: '/owner/performance',
+      page: 'Performance',
       isDanger: true,
     },
     accounts > 0 && {

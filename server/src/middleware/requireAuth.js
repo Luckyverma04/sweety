@@ -1,4 +1,5 @@
 import { findLoggedInUser } from '../services/logins.js';
+import { noteOwner } from '../services/requestLog.js';
 import { noteSeen } from '../services/seenLogins.js';
 import { HttpError } from '../utils/httpError.js';
 import { readLoginCookie } from '../utils/loginCookie.js';
@@ -27,6 +28,7 @@ export async function requireAuth(req, res, next) {
     throw new HttpError(401, 'Please log in to continue.');
   }
   refusePageOfAnotherAccount(req, user);
+  noteOwner(user.hasOwner);
   // Without an owner there is no list of logins to keep up to date.
   if (user.hasOwner) noteSeen(login.loginId);
   req.userId = user.id;

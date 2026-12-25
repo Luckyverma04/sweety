@@ -10,7 +10,9 @@ import OwnerLogin from './OwnerLogin.jsx';
 import Activity from './pages/Activity.jsx';
 import Emails from './pages/Emails.jsx';
 import Features from './pages/Features.jsx';
+import Health from './pages/Health.jsx';
 import Overview from './pages/Overview.jsx';
+import Performance from './pages/Performance.jsx';
 import Person from './pages/Person.jsx';
 import Security from './pages/Security.jsx';
 import Sessions from './pages/Sessions.jsx';
@@ -78,6 +80,8 @@ export default function OwnerApp() {
           <Route path="website" element={<Website />} />
           <Route path="features" element={<Features />} />
           <Route path="emails" element={<Emails />} />
+          <Route path="health" element={<Health />} />
+          <Route path="performance" element={<Performance />} />
           <Route path="users" element={<Users />} />
           <Route path="users/:id" element={<Person />} />
           <Route path="sessions" element={<Sessions />} />

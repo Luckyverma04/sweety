@@ -6,6 +6,7 @@ import { deleteAccount } from '../services/account.js';
 import { cancelLogin, rememberLogin } from '../services/logins.js';
 import { requestPasswordReset, resetPassword } from '../services/passwordReset.js';
 import { record } from '../services/record.js';
+import { noteOwner } from '../services/requestLog.js';
 import {
   findRegistration,
   finishRegistration,
@@ -65,6 +66,7 @@ authRouter.post('/register', limitRegistrations, async (req, res) => {
 authRouter.post('/login', limitLogins, async (req, res) => {
   const details = validateLogin(req.body);
   const { user, passwordVersion, isDisabled, account } = await findUserByLogin(details);
+  noteOwner(account.hasOwner);
   // Said only after the right password, so it tells a stranger nothing about the address.
   if (isDisabled) {
     throw new HttpError(403, 'This account is disabled. Please contact the owner of this site.');

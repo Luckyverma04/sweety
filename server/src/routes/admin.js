@@ -14,6 +14,7 @@ import {
 } from '../services/admin/ownerSessions.js';
 import { checkFreshCode, checkSecondStep } from '../services/admin/secondStep.js';
 import { endSession, listSessions } from '../services/admin/sessions.js';
+import { readHealth, readPerformance } from '../services/admin/system.js';
 import {
   countWaiting,
   disableUser,
@@ -83,6 +84,14 @@ adminRouter.get('/features', async (req, res) => {
 
 adminRouter.get('/emails', async (req, res) => {
   res.json(await readEmails(readDays(req.query.days)));
+});
+
+adminRouter.get('/health', async (req, res) => {
+  res.json(await readHealth());
+});
+
+adminRouter.get('/performance', async (req, res) => {
+  res.json(await readPerformance(readDays(req.query.days)));
 });
 
 adminRouter.get('/events', async (req, res) => {

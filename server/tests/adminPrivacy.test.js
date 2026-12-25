@@ -70,6 +70,8 @@ async function everyRow() {
   const tables = [
     'events',
     'email_log',
+    'request_stats',
+    'server_errors',
     'logins',
     'audit_log',
     'owner_login',

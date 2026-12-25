@@ -118,6 +118,8 @@ export function removeOwner(ownerId) {
     // Nothing is collected without an owner, so nothing collected stays either.
     await client.query('DELETE FROM events');
     await client.query('DELETE FROM email_log');
+    await client.query('DELETE FROM request_stats');
+    await client.query('DELETE FROM server_errors');
     await writeAudit(client, 'owner_removed', ownerId);
   });
 }

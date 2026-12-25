@@ -123,6 +123,30 @@ CREATE TABLE IF NOT EXISTS email_log (
 );
 CREATE INDEX IF NOT EXISTS email_log_at ON email_log (at);
 
+-- How many requests each route had in an hour, and how many took under 100, 300 and 1000 ms.
+CREATE TABLE IF NOT EXISTS request_stats (
+  hour       TIMESTAMPTZ NOT NULL,
+  route      TEXT NOT NULL,
+  requests   INTEGER NOT NULL,
+  refused    INTEGER NOT NULL,
+  failures   INTEGER NOT NULL,
+  under_100  INTEGER NOT NULL,
+  under_300  INTEGER NOT NULL,
+  under_1000 INTEGER NOT NULL,
+  PRIMARY KEY (hour, route)
+);
+
+-- Where the server failed: the kind of error and the line of our code, never its message.
+CREATE TABLE IF NOT EXISTS server_errors (
+  route    TEXT NOT NULL,
+  type     TEXT NOT NULL,
+  place    TEXT NOT NULL,
+  first_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  times    INTEGER NOT NULL,
+  PRIMARY KEY (route, type, place)
+);
+
 -- What the owner did. user_id has no foreign key, so a line stays when the account is deleted.
 CREATE TABLE IF NOT EXISTS audit_log (
   id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

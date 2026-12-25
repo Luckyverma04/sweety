@@ -12,8 +12,8 @@ export default function Box({ title, className = '', children }) {
 export function Facts({ items }) {
   return (
     <dl className="divide-y divide-line">
-      {items.map(([name, value]) => (
-        <div key={name} className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 py-1.5">
+      {items.map(([name, value, key = name]) => (
+        <div key={key} className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 py-1.5">
           <dt>{name}</dt>
           <dd className="text-ink-soft tabular-nums">{value}</dd>
         </div>

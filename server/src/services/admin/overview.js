@@ -56,6 +56,15 @@ async function findFailedLogins() {
   return rows[0];
 }
 
+// Places in the code that failed in the last 24 hours.
+async function countServerErrors() {
+  const { rows } = await pool.query(
+    `SELECT count(*)::int AS errors FROM server_errors
+     WHERE last_at > now() - interval '24 hours'`
+  );
+  return rows[0].errors;
+}
+
 async function timeDatabase() {
   const start = performance.now();
   await pool.query('SELECT 1');
@@ -63,19 +72,20 @@ async function timeDatabase() {
 }
 
 export async function readOverview(days) {
-  const [people, active, perDay, failedLogins, emails, databaseMs] = await Promise.all([
+  const [people, active, perDay, failedLogins, emails, serverErrors, databaseMs] = await Promise.all([
     countPeople(),
     countActive(),
     countPerDay(days),
     findFailedLogins(),
     countLastDay(),
+    countServerErrors(),
     timeDatabase(),
   ]);
   return {
     ...people,
     ...active,
     perDay,
-    needs: { failedLogins, failedEmails: emails.failed, isFull: getRecordingState().isFull },
+    needs: { failedLogins, failedEmails: emails.failed, serverErrors, isFull: getRecordingState().isFull },
     running: {
       databaseMs,
       upSince: new Date(Date.now() - process.uptime() * 1000),

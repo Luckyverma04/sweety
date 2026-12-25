@@ -16,6 +16,13 @@ export const NAV = [
       { to: '/owner/features', label: 'Features' },
     ],
   },
-  { group: 'System', pages: [{ to: '/owner/emails', label: 'Emails' }] },
+  {
+    group: 'System',
+    pages: [
+      { to: '/owner/emails', label: 'Emails' },
+      { to: '/owner/health', label: 'Health' },
+      { to: '/owner/performance', label: 'Performance' },
+    ],
+  },
   { group: 'Control', pages: [{ to: '/owner/security', label: 'Security' }] },
 ];

@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { measureRequests } from './middleware/measureRequests.js';
 import { refuseOtherSites } from './middleware/refuseOtherSites.js';
 import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
@@ -24,6 +25,7 @@ app.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
+app.use(measureRequests);
 app.use(refuseOtherSites);
 app.use(express.json());
 app.use(cookieParser());
