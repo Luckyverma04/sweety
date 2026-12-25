@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, test, vi } from 'vitest';
@@ -102,7 +102,8 @@ test('Login sends the email and password, and shows the message beside its field
   await user.click(screen.getByRole('button', { name: 'Log in' }));
 
   expect(await screen.findByText('Please enter your password.')).toBeVisible();
-  expect(passwordField()).toHaveFocus();
+  // The focus moves in an effect, which may run after the message is there.
+  await waitFor(() => expect(passwordField()).toHaveFocus());
   expect(passwordField()).toHaveAccessibleDescription('Please enter your password.');
   expect(sentBody(fetch, 1)).toEqual({ email: 'test@example.com', password: '' });
 });

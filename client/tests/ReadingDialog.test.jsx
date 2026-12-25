@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
 import ReadingDialog from '../src/components/ReadingDialog.jsx';
@@ -69,7 +69,8 @@ test.each([
   expect(await screen.findByText(message)).toBeVisible();
   expect(input).toHaveAccessibleDescription(message);
   expect(input).toHaveAttribute('aria-invalid', 'true');
-  expect(input).toHaveFocus();
+  // The focus moves in an effect, which may run after the message is there.
+  await waitFor(() => expect(input).toHaveFocus());
   expect(onSaved).not.toHaveBeenCalled();
 });
 
