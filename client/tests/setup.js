@@ -3,6 +3,19 @@ import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 import { setAccountId } from '../src/api.js';
 
+// jsdom has no screen, so everything counts as near it.
+globalThis.IntersectionObserver = class {
+  constructor(callback) {
+    this.callback = callback;
+  }
+
+  observe(target) {
+    this.callback([{ isIntersecting: true, target }]);
+  }
+
+  disconnect() {}
+};
+
 // Every test starts with an empty page and nothing saved.
 afterEach(() => {
   cleanup();

@@ -3,6 +3,12 @@ import { buildDays, getTicks } from '../chartData.js';
 import { formatDay } from '../dates.js';
 import { SLOT_ICONS, SLOT_LABELS, SLOTS } from '../slots.js';
 import ChartTip from './ChartTip.jsx';
+import WhenNear from './WhenNear.jsx';
+
+// The text alternative of a chart, also while the chart is not drawn yet.
+function describeChart(slot) {
+  return `Chart of the ${SLOT_LABELS[slot]} readings by day, in mg/dl. The table below has the same numbers.`;
+}
 
 function SlotChart({ slot, days, ticks }) {
   return (
@@ -11,7 +17,7 @@ function SlotChart({ slot, days, ticks }) {
       style={{ width: '100%', height: 190 }}
       margin={{ top: 8, right: 16, bottom: 0, left: 0 }}
       data={days}
-      aria-label={`Chart of the ${SLOT_LABELS[slot]} readings by day, in mg/dl. The table below has the same numbers.`}
+      aria-label={describeChart(slot)}
     >
       <CartesianGrid vertical={false} stroke="var(--color-line)" />
       <XAxis
@@ -70,7 +76,10 @@ export default function SlotCharts({ from, to, readings }) {
               {SLOT_LABELS[slot]}
             </figcaption>
             {readings.some((reading) => reading.slot === slot) ? (
-              <SlotChart slot={slot} days={days} ticks={ticks} />
+              // As high as the chart, so nothing moves when it is drawn.
+              <WhenNear className="h-47.5" label={describeChart(slot)}>
+                <SlotChart slot={slot} days={days} ticks={ticks} />
+              </WhenNear>
             ) : (
               <p className="text-ink-soft">No readings.</p>
             )}
