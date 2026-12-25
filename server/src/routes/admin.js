@@ -16,6 +16,7 @@ import {
 import { checkFreshCode, checkSecondStep } from '../services/admin/secondStep.js';
 import { changeSetting, readAllSettings } from '../services/admin/settings.js';
 import { cleanUpNow, readRetention } from '../services/admin/retention.js';
+import { readSecurity } from '../services/admin/security.js';
 import { endSession, listSessions } from '../services/admin/sessions.js';
 import { readHealth, readPerformance } from '../services/admin/system.js';
 import {
@@ -137,6 +138,10 @@ adminRouter.get('/privacy', async (req, res) => {
 adminRouter.post('/privacy/clean-up', async (req, res) => {
   await cleanUpNow();
   res.status(204).end();
+});
+
+adminRouter.get('/security', async (req, res) => {
+  res.json(await readSecurity(readDays(req.query.days)));
 });
 
 adminRouter.get('/events', async (req, res) => {
