@@ -12,6 +12,7 @@ const PURPOSES = {
   account_exists: 'Notice: the account exists',
   reset: 'Code for a new password',
   password_changed: 'Notice: password changed',
+  reminder: 'Reminder',
 };
 const RESULTS = { sent: 'Sent', refused: 'Refused by Brevo', no_answer: 'No answer from Brevo' };
 

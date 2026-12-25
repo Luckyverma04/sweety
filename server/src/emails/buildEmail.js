@@ -24,6 +24,14 @@ function paragraph(look, style, text) {
   return `<p class="${look}" style="margin:0 0 16px;${style}">${text}</p>`;
 }
 
+// Our own address only: nothing that a person typed may be a link.
+const linkLine = ({ url, label }) =>
+  paragraph(
+    'soft',
+    'font-size:15px;line-height:23px',
+    `<a class="ink" href="${url}" style="color:#13252b">${label}</a>`
+  );
+
 const codeBox = (code) =>
   paragraph(
     'code',
@@ -33,7 +41,7 @@ const codeBox = (code) =>
     code
   );
 
-function buildBody({ title, intro, code, notes }) {
+function buildBody({ title, intro, code, notes, link }) {
   return [
     `<h1 class="ink" style="margin:0 0 12px;font-size:26px;line-height:32px;color:#13252b">${title}</h1>`,
     paragraph('ink', 'font-size:17px;line-height:26px;color:#13252b', intro),
@@ -41,6 +49,7 @@ function buildBody({ title, intro, code, notes }) {
     ...notes.map((note) =>
       paragraph('soft', 'font-size:15px;line-height:23px;color:#4d6067', note)
     ),
+    link ? linkLine(link) : '',
   ].join('\n');
 }
 
@@ -78,7 +87,8 @@ ${buildBody(content)}
 // The words must all be our own. Anyone can register another person's address with a name that is an
 // advertisement or a bad link, so nothing that a person typed belongs in an email.
 export function buildEmail(content) {
-  const { subject, title, intro, code, notes } = content;
-  const text = [title, intro, code, ...notes].filter(Boolean).join('\n\n');
+  const { subject, title, intro, code, notes, link } = content;
+  const linkText = link && `${link.label}: ${link.url}`;
+  const text = [title, intro, code, ...notes, linkText].filter(Boolean).join('\n\n');
   return { subject, html: buildHtml(content), text };
 }

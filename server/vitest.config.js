@@ -11,6 +11,7 @@ export default defineConfig({
       REGISTER_LIMIT: '1000',
       TRUST_PROXY: '0',
       APP_URL: '',
+      REMINDER_SECRET: '',
       // Forced too, so a real key in server/.env is never used. The tests that need emails switch
       // them on themselves, and answer for Brevo.
       EMAIL_VERIFICATION: 'false',

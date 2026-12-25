@@ -195,3 +195,24 @@ test.each(['OTP_EXPIRY_MINUTES', 'OTP_MAX_ATTEMPTS', 'OTP_RESEND_COOLDOWN_SECOND
     await expect(loadWithEmail({ [name]: '1' })).resolves.toBeDefined();
   }
 );
+
+function loadWithReminderSecret(secret) {
+  vi.stubEnv('REMINDER_SECRET', secret);
+  return loadConfig('postgresql://user:password@localhost:5432/app_test');
+}
+
+test.each(['short', 'a'.repeat(31), `${'a'.repeat(32)} b`])(
+  'does not start with %j as REMINDER_SECRET',
+  async (secret) => {
+    await expect(loadWithReminderSecret(secret)).rejects.toThrow('at least 32 characters');
+  }
+);
+
+test.each([
+  ['', undefined],
+  ['a'.repeat(32), 'a'.repeat(32)],
+])('reads REMINDER_SECRET %j', async (secret, expected) => {
+  const { config } = await loadWithReminderSecret(secret);
+
+  expect(config.reminderSecret).toBe(expected);
+});

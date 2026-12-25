@@ -5,7 +5,7 @@ const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
 // Shorter than the 10 seconds that the client waits, so the person sees our own message.
 const TIME_LIMIT = 8000;
 
-function callBrevo(address, { subject, html, text }) {
+function callBrevo(address, { subject, html, text, headers }) {
   const { apiKey, senderEmail, senderName } = config.brevo;
   return fetch(BREVO_URL, {
     method: 'POST',
@@ -16,6 +16,8 @@ function callBrevo(address, { subject, html, text }) {
       subject,
       htmlContent: html,
       textContent: text,
+      // Left out of the JSON when an email has none.
+      headers,
     }),
     // The key must never follow a redirect to another address.
     redirect: 'error',

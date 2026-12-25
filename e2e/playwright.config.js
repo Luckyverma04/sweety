@@ -36,6 +36,7 @@ export default defineConfig({
         REGISTER_LIMIT: '1000',
         EMAIL_VERIFICATION: 'false',
         APP_URL: '',
+        REMINDER_SECRET: '',
       },
       url: `${API_URL}/api/health`,
       // A server that is already running may hold real data.

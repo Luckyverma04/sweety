@@ -9,10 +9,12 @@ import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { eventsRouter } from './routes/events.js';
 import { feedbackRouter } from './routes/feedback.js';
+import { jobsRouter } from './routes/jobs.js';
 import { privacyRouter } from './routes/privacy.js';
 import { readingsRouter } from './routes/readings.js';
 import { remindersRouter } from './routes/reminders.js';
 import { reportsRouter } from './routes/reports.js';
+import { unsubscribeRouter } from './routes/unsubscribe.js';
 import { addressNotFound } from './utils/httpError.js';
 
 export const app = express();
@@ -28,6 +30,10 @@ app.use((req, res, next) => {
   next();
 });
 app.use(measureRequests);
+// Before the check of the origin: these two are not called by a page of ours, and they use no
+// cookie. A secret or a signed token in the request itself proves who may call them.
+app.use('/api/jobs', jobsRouter);
+app.use('/api/reminders', unsubscribeRouter);
 app.use(refuseOtherSites);
 app.use(express.json());
 app.use(cookieParser());

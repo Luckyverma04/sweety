@@ -2,8 +2,9 @@
 export const sentEmails = [];
 
 export async function fakeBrevo(url, { body }) {
-  const { to, subject, htmlContent, textContent } = JSON.parse(body);
-  sentEmails.push({ address: to[0].email, subject, html: htmlContent, text: textContent });
+  const { to, subject, htmlContent, textContent, headers } = JSON.parse(body);
+  const email = { address: to[0].email, subject, html: htmlContent, text: textContent };
+  sentEmails.push(headers ? { ...email, headers } : email);
   return Response.json({ messageId: '<1@example.com>' }, { status: 201 });
 }
 

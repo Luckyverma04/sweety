@@ -90,6 +90,18 @@ function readAppOrigin() {
   return url.origin;
 }
 
+// The secret of the address that makes reminders. Anyone can try to guess it, so it must be long.
+function readReminderSecret() {
+  const secret = process.env.REMINDER_SECRET;
+  if (secret && !/^[\x21-\x7e]{32,}$/.test(secret)) {
+    throw new Error(
+      'REMINDER_SECRET must have at least 32 characters and no spaces, or be empty to switch the ' +
+        'address off.'
+    );
+  }
+  return secret || undefined;
+}
+
 export const config = {
   isProduction,
   // A database made by npm run demo:owner. The Control Center then says that its data is invented.
@@ -102,6 +114,7 @@ export const config = {
   registerLimit: readWholeNumber('REGISTER_LIMIT', 20),
   proxyCount: readWholeNumber('TRUST_PROXY', 0),
   appOrigin: readAppOrigin(),
+  reminderSecret: readReminderSecret(),
   isDemoSeedAllowed: process.env.ALLOW_DEMO_SEED === 'true',
   // An address that the privacy page gives for questions. Empty: it names none.
   privacyContact: process.env.PRIVACY_CONTACT || undefined,

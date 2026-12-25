@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { SLOT_LABELS } from '../utils/slots.js';
 import { buildEmail } from './buildEmail.js';
 
 // An email can be read on a lock screen or by someone else, so none says what Sweety is for.
@@ -55,4 +56,21 @@ export function passwordChangedEmail() {
     ],
   });
   return { purpose: 'password_changed', ...email };
+}
+
+// unsubscribeUrl turns these emails off without a login. The headers let a mail program offer that
+// as a button of its own.
+export function reminderEmail(slot, unsubscribeUrl) {
+  const email = buildEmail({
+    subject: 'A reminder from Sweety',
+    title: 'Your reminder',
+    intro: `You asked for a reminder: ${SLOT_LABELS[slot]}`,
+    notes: ['You get this because you turned reminder emails on.'],
+    link: { url: unsubscribeUrl, label: 'Turn these emails off' },
+  });
+  const headers = {
+    'List-Unsubscribe': `<${unsubscribeUrl}>`,
+    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+  };
+  return { purpose: 'reminder', headers, ...email };
 }

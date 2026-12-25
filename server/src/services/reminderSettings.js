@@ -46,3 +46,7 @@ export function saveReminderSettings(userId, { isOn, byEmail, timeZone, slots },
     return wasOn;
   });
 }
+
+export async function turnEmailsOff(userId) {
+  await pool.query('UPDATE reminder_settings SET by_email = false WHERE user_id = $1', [userId]);
+}
