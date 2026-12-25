@@ -440,6 +440,30 @@ test('row by row stops at the first error that is not about the row', async () =
   expect(await stored()).toEqual(['reading_added ann']);
 });
 
+test('a failed size check loses no event, and counts none twice', async () => {
+  await setUp();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { rows } = await pool.query("SELECT id FROM users WHERE name = 'ann'");
+  const who = { id: rows[0].id, role: 'USER', sharesUsage: true, usageVersion: 2, hasOwner: true };
+  const req = { get: () => PHONE };
+  record(req, 'reading_added', { who });
+  record(req, ['reading_form_opened'], { who });
+  checkSizeAgain();
+  const query = pool.query.bind(pool);
+  vi.spyOn(pool, 'query').mockImplementation((text, values) =>
+    text.includes('pg_total_relation_size')
+      ? Promise.reject(new Error('Connection terminated'))
+      : query(text, values)
+  );
+
+  await flush();
+
+  // Only the row that the database refused.
+  expect(getRecordingState().notRecorded).toBe(1);
+  vi.mocked(pool.query).mockRestore();
+  expect(await stored()).toEqual(['reading_added ann']);
+});
+
 // Waits until a statement of this database waits for a row.
 async function waitForLock() {
   await vi.waitFor(async () => {

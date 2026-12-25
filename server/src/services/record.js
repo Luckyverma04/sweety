@@ -163,12 +163,15 @@ async function writeEvents() {
       if (!isBadRow(error)) throw error;
       await insertOneByOne(events);
     }
-    await checkSize();
   } catch (error) {
     // Not tried again: old notes are not worth the memory.
     notRecorded += events.length;
     console.error('Events were not written:', error.message);
   }
+  // By itself: when only this fails, the events are written, or already counted as lost.
+  await checkSize().catch((error) => {
+    console.error('The size of the events table was not read:', error.message);
+  });
 }
 
 // Writes what is waiting. One after the other, so that the last call ends after all writing.
