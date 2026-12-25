@@ -28,16 +28,17 @@ export default function preload() {
           },
           injectTo: 'head-prepend',
         },
-        // The land of the sky differs by theme and by screen, and only theme.js knows the chosen
-        // theme this early. It reads the addresses here and asks for the one that will be shown.
+        // Which picture is the first one differs by page, theme and screen, and only theme.js knows
+        // the chosen theme this early. It reads the addresses here and asks for the one needed.
         {
           tag: 'meta',
           attrs: Object.fromEntries([
-            ['name', 'sky-land'],
+            ['name', 'first-pictures'],
             ...['day', 'night', 'day-phone', 'night-phone'].map((name) => [
               `data-${name}`,
               findFile(bundle, `src/art/hero-${name}.webp`),
             ]),
+            ['data-readings', findFile(bundle, 'src/art/readings.webp')],
           ]),
           injectTo: 'head-prepend',
         },
