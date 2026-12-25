@@ -410,10 +410,12 @@
   pointer-events: none;
 }
 
+/* Short, because no click reaches the page while the old picture fades. The group is named too:
+   its own time counts for the end of the transition. */
+::view-transition-group(*),
 ::view-transition-old(*),
 ::view-transition-new(*) {
-  animation-duration: 600ms;
-  animation-delay: 300ms;
+  animation-duration: 400ms;
   animation-timing-function: ease-in-out;
 }
 
@@ -423,12 +425,6 @@
 
 ::view-transition-new(sky) {
   animation: none;
-}
-
-:root:not(:has(.sky-frame))::view-transition-old(*),
-:root:not(:has(.sky-frame))::view-transition-new(*) {
-  animation-duration: 350ms;
-  animation-delay: 0ms;
 }
 
 .app-header {
