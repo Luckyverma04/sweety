@@ -27,7 +27,10 @@ function Numbers({ data }) {
 
   return (
     <>
-      <Strip items={SERIES.map(({ key, label }) => [total(key), label.toLowerCase()])} />
+      <Strip items={SERIES.map(({ key, label }) => [
+        total(key),
+        label.charAt(0).toLowerCase() + label.slice(1),
+      ])} />
       {isQuiet ? (
         <p className="text-ink-soft">Nothing unusual.</p>
       ) : (

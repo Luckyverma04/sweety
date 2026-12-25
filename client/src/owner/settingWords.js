@@ -1,6 +1,6 @@
 // Each setting with its name and what it does.
 export const SWITCHES = [
-  ['registrationOpen', 'New accounts', 'Closed: nobody can register.'],
+  ['registrationOpen', 'New accounts', 'Off: nobody can register.'],
   ['countUsage', 'Usage counting', 'Off: nothing about use is stored, and nobody is asked.'],
   ['feedbackForm', 'Feedback form', 'Off: the form is hidden and takes no messages.'],
   [
