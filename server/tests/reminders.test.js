@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { app } from '../src/app.js';
+import { config } from '../src/config.js';
 import { pool } from '../src/db.js';
 import { cleanUp } from '../src/services/cleanUp.js';
 import { flush } from '../src/services/record.js';
@@ -51,6 +52,24 @@ test('reminders are off at first, with the suggested times', async () => {
   expect(await list()).toEqual({ reminders: [], hasMore: false, unread: 0 });
   expect(await me()).not.toHaveProperty('unreadReminders');
   expect(await listStored()).toEqual([]);
+});
+
+test.each([
+  [{}, 'unconfirmed'],
+  [{ reminderSecret: undefined }, 'off'],
+  [{ appOrigin: undefined }, 'off'],
+  [{ isEmailOn: false }, 'off'],
+])('a server set up for emails, but for %o, says %s', async (missing, emailState) => {
+  const before = { ...config };
+  Object.assign(config, {
+    isEmailOn: true,
+    reminderSecret: 'a'.repeat(32),
+    appOrigin: 'https://sweety.example.com',
+    ...missing,
+  });
+
+  expect((await readSettings()).emailState).toBe(emailState);
+  Object.assign(config, before);
 });
 
 test('saved settings come back, and the time zone decides today', async () => {
