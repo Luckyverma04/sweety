@@ -7,7 +7,7 @@ export default function CodeField({ error }) {
     <FormField
       label="6-digit code"
       name="code"
-      className="h-14 text-2xl font-bold tracking-[0.25em]"
+      className="code-lines h-15 text-[1.75rem] font-semibold tracking-[0.3em] tabular-nums"
       inputMode="numeric"
       autoComplete="one-time-code"
       autoFocus

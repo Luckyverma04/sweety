@@ -24,12 +24,6 @@
   --color-on-danger: light-dark(#ffffff, #33090c);
   --color-shade: rgb(12 19 38 / 0.6);
 
-  /* The picture on Login and Register. It is dark in both themes. */
-  --color-art: light-dark(#0a4b46, #0b2f2e);
-  --color-art-hill: light-dark(#0f5b54, #0f3a38);
-  --color-art-ink: #e6f5f2;
-  --color-art-dot: #7fdccd;
-
   /* Made for people with low vision, so 1, 7 and 0 cannot be mixed up. */
   --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
 
@@ -48,8 +42,6 @@
 
   --animate-appear: appear 160ms ease-out;
   --animate-turn: turn 200ms ease-out;
-  --animate-open: open 1100ms ease-out both;
-  --animate-pop: pop 320ms ease-out both;
 
   @keyframes appear {
     from {
@@ -61,20 +53,6 @@
     from {
       opacity: 0;
       rotate: -90deg;
-    }
-  }
-  @keyframes open {
-    from {
-      clip-path: inset(-2px 100% 0 0);
-    }
-    to {
-      clip-path: inset(-2px 0 0 0);
-    }
-  }
-  @keyframes pop {
-    from {
-      opacity: 0;
-      scale: 0.6;
     }
   }
 }
@@ -90,6 +68,18 @@
     font-size: 3rem;
     line-height: 3.25rem;
   }
+}
+
+/* 6 thin lines under the 6 digits of a code. A digit is 1ch wide, and the space after it 0.3em. */
+@utility code-lines {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--color-line-strong) 0 1ch,
+    transparent 1ch calc(1ch + 0.3em)
+  );
+  background-position: 0.75rem calc(100% - 0.6rem);
+  background-size: calc(6ch + 1.8em) 1.5px;
+  background-repeat: no-repeat;
 }
 
 @layer base {
