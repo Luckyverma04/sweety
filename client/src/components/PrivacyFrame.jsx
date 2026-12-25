@@ -11,7 +11,7 @@ export default function PrivacyFrame() {
 
   return (
     <>
-      <header className="mx-auto flex h-18 max-w-3xl items-center justify-between px-4 sm:px-6">
+      <header className="tile mx-4 mt-3 flex h-15 items-center justify-between rounded-2xl px-4 sm:mx-auto sm:max-w-[45rem]">
         <Link className="inline-flex min-h-11 items-center" to="/login" aria-label="Sweety, to the login">
           <Logo />
         </Link>
