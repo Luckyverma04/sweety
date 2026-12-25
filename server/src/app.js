@@ -2,6 +2,7 @@ import cookieParser from 'cookie-parser';
 import express from 'express';
 import helmet from 'helmet';
 import { config } from './config.js';
+import { allowFrontend } from './middleware/allowFrontend.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { measureRequests } from './middleware/measureRequests.js';
 import { refuseOtherSites } from './middleware/refuseOtherSites.js';
@@ -26,6 +27,7 @@ app.use((req, res, next) => {
   res.set('Cache-Control', 'no-store');
   next();
 });
+app.use(allowFrontend);
 app.use(measureRequests);
 app.use(refuseOtherSites);
 app.use(express.json());

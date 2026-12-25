@@ -242,7 +242,7 @@ If port 5173 is in use, the client takes the next free port and prints it.
 
 ## Environment variables
 
-The server reads them from `server/.env`. The client has none.
+The server reads them from `server/.env`. The client has only `VITE_API_URL`, which may stay empty (see [client/.env.example](client/.env.example)).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -258,6 +258,8 @@ The server reads them from `server/.env`. The client has none.
 | `REGISTER_LIMIT` | `20` | Tries to register or to ask for a password reset from one internet address in 15 minutes, also refused ones |
 | `TRUST_PROXY` | `0` | How many proxies stand in front of the server |
 | `APP_URL` | none | Only behind a rewrite, such as on AWS Amplify: the address that people open. See [docs/deployment.md](docs/deployment.md) |
+| `FRONTEND_URL` | none | Only when the client is on another address and calls the API directly: that address, or several with commas. See [docs/deployment.md](docs/deployment.md) |
+| `VITE_API_URL` (client, read while building) | none | The API's address, when it is not behind the address of the pages |
 | `ALLOW_DEMO_SEED` | `false` | `true` lets `db:seed` add the demo user in production or on another computer |
 | `EMAIL_VERIFICATION` | `false`, required in production | `true` asks a new account for a code from an email, and allows a password reset |
 | `BREVO_API_KEY` | none, required with emails | The API key of your Brevo account. A secret |
@@ -302,21 +304,22 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` runs the tests three times: with emails off, then the tests in `email-tests` with emails on, where a fake email server takes the place of Brevo, then the tests of the Control Center in `owner-tests`, which have an owner. One run at a time:
+`npm test` runs the tests four times: with emails off, then the tests in `email-tests` with emails on, where a fake email server takes the place of Brevo, then the tests of the Control Center in `owner-tests`, which have an owner, then the tests in `sites-tests`, where the client and the API are on two different sites, with and without third-party cookies blocked. These need `openssl`. One run at a time:
 
 ```bash
 npx playwright test
 npx playwright test -c playwright.email.config.js
 npx playwright test -c playwright.owner.config.js
+npx playwright test -c playwright.sites.config.js
 ```
 
-If port 4000, 5173 or 4025 is in use, choose other ones with `E2E_API_PORT`, `E2E_WEB_PORT` and `E2E_INBOX_PORT`, for example `E2E_API_PORT=4600 E2E_WEB_PORT=5600 npm test`.
+If port 4000, 5173, 4025 or 4443 is in use, choose other ones with `E2E_API_PORT`, `E2E_WEB_PORT`, `E2E_INBOX_PORT` and `E2E_API_TLS_PORT`, for example `E2E_API_PORT=4600 E2E_WEB_PORT=5600 npm test`.
 
 The browser tests use a build of the client with `vite preview`, which sends the Content-Security-Policy of [customHttp.yml](customHttp.yml).
 
 On Linux, `npx playwright install --with-deps chromium` also installs the system libraries that the browser needs. The tests use Chromium only, and leave their test users in the test database.
 
-GitHub Actions runs all three kinds of tests, lint and build for pull requests and for `main`: see [.github/workflows/ci.yml](.github/workflows/ci.yml).
+GitHub Actions runs all these tests, lint and build for pull requests and for `main`: see [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
 ## API
 
@@ -368,7 +371,7 @@ The statuses are 400, 401, 403, 404, 409, 413, 415, 429, 500, 502 and 503.
 ## Security
 
 - **Passwords** are stored as bcrypt hashes. No answer contains a password or a hash.
-- **The login** is a JWT in an httpOnly, `SameSite=Lax` cookie that lasts 7 days. A log out cancels it on the server too, so a copy of the cookie stops working.
+- **The login** is a JWT in an httpOnly, `SameSite=Lax` cookie (with `FRONTEND_URL`: `SameSite=None; Secure; Partitioned`) that lasts 7 days. A log out cancels it on the server too, so a copy of the cookie stops working.
 - **Your data only.** Every readings and reports query filters by the logged-in user. Another user's reading gives 404, the same as one that does not exist.
 - **Every request names the account on the page.** All tabs of a browser share one login. If another tab logged in as someone else, the server refuses the request and the page loads again, so nothing is saved for the wrong person.
 - **Guessing is limited.** After 10 failed logins (a login that sends a new code counts too), or 20 tries to register (also refused ones), from one internet address, the server refuses more for 15 minutes. A wrong email takes as long as a wrong password.
@@ -376,7 +379,7 @@ The statuses are 400, 401, 403, 404, 409, 413, 415, 429, 500, 502 and 503.
 - **An email that fails lets nobody in.**
 - **A new password** ends every login on every device.
 - **Emails** never say what Sweety is for, and hold no reading, no name, no link and no picture.
-- **Other websites cannot change anything.** The server refuses such requests. It sends security headers with Helmet, and tells the browser not to keep any answer.
+- **Other websites cannot change anything.** The server refuses such requests, except from the exact addresses in `FRONTEND_URL`, which alone get CORS headers. It sends security headers with Helmet, and tells the browser not to keep any answer.
 - **SQL** always uses parameters. The database also checks the value range, the slot names and one reading per slot.
 - **No other site.** The running app loads its fonts and icons from itself. It sends nothing elsewhere, except the emails to Brevo if you turn them on. Brevo then sees the addresses and the codes.
 
@@ -400,7 +403,7 @@ Its limits:
 - Without email codes, registration says when an email is already used, so it shows who has an account. With them, the pages and answers are the same for every address.
 - The limits count for each internet address. Someone with many addresses, or with patience, can still use up the emails of a day (Brevo's free plan sends 300), and then nobody gets a code until the next day.
 - With email codes, a stranger who knows an address can use up its 5 emails or 5 attempts, so its owner waits up to an hour for a new code. A stranger who registers the address while its owner waits for the code makes that code useless for the owner, who then registers again. The stranger gets nothing either way.
-- Helmet's security headers cover the API's answers. [customHttp.yml](customHttp.yml) sets those of the client's files on AWS Amplify, and another host must set them itself.
+- Helmet's security headers cover the API's answers. [customHttp.yml](customHttp.yml) sets those of the client's files on classic Amplify Hosting, and another host must set them itself. Amplify Gen 3 cannot: there the Content-Security-Policy is written into the page, when `VITE_API_URL` is set.
 
 ## Notes
 
@@ -424,7 +427,7 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 
 ### Known limits
 
-- It was not deployed. The files and steps for hosting are prepared, but not tried with a real account.
+- With the client and the API on two addresses, Safari before 26.2 cannot log in. See [Deploying](#deploying).
 - One browser holds one login. A log in or log out in one window reloads the others, and an open form there is lost.
 - `db:setup` adds missing tables and columns, and keeps all data. It is no full migration tool.
 - The demo user has no real inbox, so its password cannot be reset by email.
@@ -452,8 +455,9 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 The code is JavaScript with ES modules.
 
 ```text
-amplify.yml            how AWS Amplify builds the client
-customHttp.yml         the headers of the client on AWS Amplify
+amplify.jsonc          how AWS Amplify Gen 3 builds the client
+amplify.yml            how classic Amplify Hosting builds the client
+customHttp.yml         the headers of the client on classic Amplify Hosting
 server/db              tables, setup and demo data
 server/src             routes, services, middleware and helpers
 server/tests           API, rules, dates and demo data
@@ -509,21 +513,11 @@ The Dashboard did not get faster: its chart is near the top, so it is drawn at o
 
 ## Deploying
 
-**The app is not deployed.** It is prepared for AWS **Amplify Hosting** (not Amplify Gen 3) with Render, Neon and Brevo. The steps, costs, plan B and the way back are in [docs/deployment.md](docs/deployment.md).
+The client is on AWS **Amplify Gen 3** (`https://sweety.amplify.app`), the API on Render (`https://sweety-4394.onrender.com`), with Neon and Brevo. The steps, the checks and the way back are in [docs/deployment.md](docs/deployment.md).
 
-The client and the API must be on one address, because the login cookie and the check against other websites depend on it. So Amplify passes `/api` on to Render.
+The two are different sites, so the client is built with `VITE_API_URL` and the server has `FRONTEND_URL`. The login cookie is then `SameSite=None; Secure; Partitioned`, which **Safari before 26.2 does not keep**. For those browsers, host the client so that `/api` is on the same address (classic Amplify Hosting or a Render Static Site): the same document says how, with no change of code.
 
-**Facts, from the code and its tests:**
-
-- The first request of a visit waits up to 90 seconds for a sleeping server, and says so. A request that changes data is never repeated.
-- The Content-Security-Policy of `customHttp.yml` blocks nothing that the app does, in Chromium with `vite preview`.
-- `APP_URL` lets an old browser log in behind the rewrite, and only from exactly that address.
-
-**Must be checked after deploying:**
-
-- Whether cookies, `Set-Cookie`, the headers, PUT and DELETE pass the Amplify rewrite. No official page says so. If not, use plan B.
-- Amplify's limit of 30 seconds on a request that it passes on. It is reported in an issue, not by an official page.
-- `TRUST_PROXY`. The value `4` is a guess.
+**Not yet checked on the live services:** this setup was tested here only, in Chromium, on two invented sites. `TRUST_PROXY` must be measured again at the Render address.
 
 ## AI tools used
 

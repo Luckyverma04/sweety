@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 import { setAccountId } from '../src/api.js';
+
+// The first page of a test file can take longer than a second to appear on a busy computer.
+configure({ asyncUtilTimeout: 4_000 });
 
 // jsdom has no screen, so everything counts as near it.
 globalThis.IntersectionObserver = class {
