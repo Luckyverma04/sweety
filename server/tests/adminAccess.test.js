@@ -18,7 +18,7 @@ const ROUTES = adminRouter.stack
     Object.keys(layer.route.methods).map((method) => [method, layer.route.path])
   );
 // How many at least. Raise it with every new route.
-const AT_LEAST = 4;
+const AT_LEAST = 13;
 const OPEN_WITHOUT_FRESH_CODE = ['/login', '/logout', '/confirm'];
 
 const LOGIN_AGAIN = { error: { field: 'login', message: 'Please confirm that it is you.' } };
@@ -33,7 +33,8 @@ beforeEach(async () => {
   await logInAs('ann');
   const { rows } = await pool.query("SELECT id, password_version FROM users WHERE name = 'ann'");
   user = rows[0];
-  ids = { users: user.id, sessions: randomUUID() };
+  const logins = await pool.query('SELECT login_id FROM logins WHERE user_id = $1', [user.id]);
+  ids = { users: user.id, sessions: logins.rows[0].login_id };
 });
 
 // "/users/:id/disable" with a real id.

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireFreshCode, requireOwner, requireOwnerSession } from '../middleware/requireOwner.js';
-import { writeAudit } from '../services/admin/audit.js';
+import { listAudit, writeAudit } from '../services/admin/audit.js';
 import {
   confirmOwnerSession,
   endOwnerSession,
@@ -8,6 +8,17 @@ import {
   startOwnerSession,
 } from '../services/admin/ownerSessions.js';
 import { checkFreshCode, checkSecondStep } from '../services/admin/secondStep.js';
+import { endSession, listSessions } from '../services/admin/sessions.js';
+import {
+  countWaiting,
+  disableUser,
+  enableUser,
+  endAllSessions,
+  findUser,
+  listUsers,
+  showEmail,
+} from '../services/admin/users.js';
+import { readCount, readSessionId, readText, readUserId } from '../utils/adminQuery.js';
 import { clearOwnerCookie, setOwnerCookie } from '../utils/ownerCookie.js';
 
 // Every admin address is here, in one flat router, so that the order below protects them all and
@@ -43,3 +54,52 @@ adminRouter.post('/confirm', async (req, res) => {
 
 // Everything below that changes something needs a code from the last 10 minutes.
 adminRouter.use(requireFreshCode);
+
+adminRouter.get('/users', async (req, res) => {
+  const { search, status, sort, skip } = req.query;
+  const page = await listUsers({
+    search: readText(search),
+    status: readText(status),
+    sort: readText(sort),
+    skip: readCount(skip),
+  });
+  res.json({ ...page, waitingForCode: await countWaiting() });
+});
+
+adminRouter.get('/users/:id', async (req, res) => {
+  res.json({ user: await findUser(readUserId(req.params.id)) });
+});
+
+adminRouter.post('/users/:id/show-email', async (req, res) => {
+  res.json({ email: await showEmail(readUserId(req.params.id)) });
+});
+
+adminRouter.post('/users/:id/end-sessions', async (req, res) => {
+  await endAllSessions(readUserId(req.params.id));
+  res.status(204).end();
+});
+
+adminRouter.post('/users/:id/disable', async (req, res) => {
+  await disableUser(readUserId(req.params.id));
+  res.status(204).end();
+});
+
+adminRouter.post('/users/:id/enable', async (req, res) => {
+  await enableUser(readUserId(req.params.id));
+  res.status(204).end();
+});
+
+adminRouter.get('/sessions', async (req, res) => {
+  const { user, skip } = req.query;
+  const userId = user === undefined ? 0 : readUserId(user);
+  res.json(await listSessions({ userId, skip: readCount(skip) }));
+});
+
+adminRouter.post('/sessions/:id/end', async (req, res) => {
+  await endSession(readSessionId(req.params.id));
+  res.status(204).end();
+});
+
+adminRouter.get('/audit', async (req, res) => {
+  res.json(await listAudit(readCount(req.query.before, Number.MAX_SAFE_INTEGER)));
+});
