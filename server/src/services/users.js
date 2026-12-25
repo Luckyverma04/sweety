@@ -55,11 +55,6 @@ export async function hasAccount(email) {
   return rows.length > 0;
 }
 
-export async function findUserById(id) {
-  const { rows } = await pool.query('SELECT id, name, email FROM users WHERE id = $1', [id]);
-  return rows[0];
-}
-
 // Every login with the old password ends, on all devices. False when there is no such account.
 export async function changePassword(email, password) {
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);

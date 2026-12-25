@@ -21,5 +21,6 @@ export async function requireAuth(req, res, next) {
     throw new HttpError(409, 'Another account is logged in now. Please reload the page.');
   }
   req.userId = user.id;
+  req.user = user;
   next();
 }
