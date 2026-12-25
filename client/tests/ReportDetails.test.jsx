@@ -1,7 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
+import { setSharingUsage } from '../src/api.js';
 import ReportDetails from '../src/components/ReportDetails.jsx';
+import { fakeFetch, reply, sentBody } from './fakeFetch.js';
 
 const DAY = { from: '2026-10-15', to: '2026-10-15' };
 
@@ -56,4 +59,22 @@ test('never shows a missing reading as 0', () => {
     expect(cell).toHaveTextContent('No reading');
     expect(cell).not.toHaveTextContent('0');
   }
+});
+
+test('saving a report as a file is told by the kind of report only, and only after a yes', async () => {
+  const fetch = fakeFetch(() => reply(204));
+  URL.createObjectURL = () => 'blob:report';
+  URL.revokeObjectURL = () => {};
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  const readings = [{ id: 1, date: DAY.from, slot: 'after_lunch', value: 110 }];
+  show({ ...DAY, highest: 110, lowest: 110, average: 110, count: 1, readings });
+  const save = screen.getByRole('button', { name: 'Save as CSV' });
+
+  await userEvent.click(save);
+  expect(fetch).not.toHaveBeenCalled();
+  setSharingUsage(true);
+  await userEvent.click(save);
+  setSharingUsage(false);
+
+  expect(sentBody(fetch)).toEqual({ name: 'csv_exported', detail: 'daily' });
 });

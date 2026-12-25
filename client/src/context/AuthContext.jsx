@@ -5,7 +5,9 @@ import {
   getFirstProfile,
   LOGIN_NEEDED,
   setAccountId,
+  setSharingUsage,
 } from '../api.js';
+import { noteAppOpened } from '../usageEvents.js';
 import { AuthContext } from './useAuth.js';
 
 const NOBODY = { user: null, today: null, hour: null, hasLoggedOut: false };
@@ -32,7 +34,8 @@ export function AuthProvider({ children }) {
   // A layout effect runs before the other effects, so also the first request of a new page has the id.
   useLayoutEffect(() => {
     setAccountId(userId);
-  }, [userId]);
+    setSharingUsage(profile.usage === 'on');
+  }, [userId, profile.usage]);
 
   useEffect(() => {
     // React runs this twice in development. A late first answer must not undo a later log out.
@@ -41,7 +44,10 @@ export function AuthProvider({ children }) {
     async function loadProfile() {
       try {
         const loaded = await getFirstProfile();
-        if (isCurrent) setProfile(loaded);
+        if (isCurrent) {
+          setProfile(loaded);
+          noteAppOpened(loaded);
+        }
       } catch (error) {
         // 401 only means that nobody is logged in.
         if (isCurrent && error.status !== 401) setLoadError(error.message);

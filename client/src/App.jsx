@@ -6,6 +6,7 @@ import Logo from './components/Logo.jsx';
 import PrivacyFrame from './components/PrivacyFrame.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { useAuth } from './context/useAuth.js';
+import { usePageViews } from './hooks/usePageViews.js';
 import Dashboard from './pages/Dashboard.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import Login from './pages/Login.jsx';
@@ -22,6 +23,7 @@ const OwnerApp = lazy(() => import('./owner/OwnerApp.jsx'));
 
 export default function App() {
   const { user, isLoading, isSlow, loadError } = useAuth();
+  usePageViews();
 
   // Until /me answers, nobody knows if the user is logged in, so no page may show yet.
   if (isLoading || loadError) {

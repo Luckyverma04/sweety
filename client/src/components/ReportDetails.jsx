@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDate, formatRange } from '../dates.js';
 import { downloadCsv } from '../downloadCsv.js';
+import { noteExport } from '../usageEvents.js';
 import { buttonClass } from './buttonClass.js';
 import ChartMissing from './ChartMissing.jsx';
 import Logbook from './Logbook.jsx';
@@ -41,10 +42,17 @@ function ReportNumbers({ report }) {
   );
 }
 
-function ReportButtons({ report }) {
+function ReportButtons({ type, report }) {
   return (
     <div className="flex gap-2 print:hidden">
-      <button className={buttonClass('outline')} type="button" onClick={() => downloadCsv(report)}>
+      <button
+        className={buttonClass('outline')}
+        type="button"
+        onClick={() => {
+          downloadCsv(report);
+          noteExport(type);
+        }}
+      >
         <Download className="size-4" />
         Save as CSV
       </button>
@@ -83,7 +91,7 @@ export default function ReportDetails({ type, covers, report }) {
           <h2 className="text-[1.375rem] leading-8 font-semibold">{formatRange(from, to)}</h2>
           <p className="text-ink-soft">{covers}</p>
         </div>
-        {count > 0 && <ReportButtons report={report} />}
+        {count > 0 && <ReportButtons type={type} report={report} />}
       </div>
       {count === 0 ? (
         <EmptyReport to={to} />
