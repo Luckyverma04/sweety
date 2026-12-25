@@ -114,8 +114,9 @@ function Statistics({ usageDays, accountDays, sendsEmails, isCountingOn = true }
       <Panel title="What the owner of this site sees">
         <Lines>
           <li>
-            Your name, your address shortened, when you joined and were last active, your logins, and
-            the entries above. The whole address is shown only on request, which is recorded.
+            Your name, your address shortened, when you joined and were last active, whether you
+            said yes to counting, your logins, and the entries and messages above. The whole address
+            is shown only on request, which is recorded.
           </li>
           <li>
             If you enter a reading right after you measure, the time of the entry “a reading was
