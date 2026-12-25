@@ -100,13 +100,13 @@ function Statistics({ usageDays, accountDays, sendsEmails, isCountingOn = true }
             as words stay.
           </li>
           <li>
-            For {usageDays} days, without saying who: how many requests each part of the server had
+            Without saying who, for {usageDays} days: how many requests each part of the server had
             in an hour and how long they took, and where the server failed.
           </li>
           {sendsEmails && (
             <li>
-              For {usageDays} days: what kind of email was sent or failed and when, without the
-              address.
+              Without the address, for {usageDays} days: what kind of email was sent or failed,
+              and when.
             </li>
           )}
         </Lines>
