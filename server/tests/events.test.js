@@ -411,3 +411,35 @@ test('a row that the database refuses does not lose the others of its batch', as
   expect(getRecordingState().notRecorded).toBe(1);
   expect(log).toHaveBeenCalledOnce();
 });
+
+// Waits until a statement of this database waits for a row.
+async function waitForLock() {
+  await vi.waitFor(async () => {
+    const { rows } = await pool.query(
+      `SELECT 1 FROM pg_stat_activity
+       WHERE datname = current_database() AND wait_event_type = 'Lock'`
+    );
+    expect(rows).toHaveLength(1);
+  });
+}
+
+test('a no that comes while a batch is being written leaves no usage behind', async () => {
+  const ann = await setUp();
+  await send(ann, { name: 'page_viewed', detail: 'dashboard' });
+  await logIn('ann@example.com', 'not-the-one');
+  // The answer No is under way: its row is changed, and not yet committed.
+  const client = await pool.connect();
+  let writing;
+  try {
+    await client.query('BEGIN');
+    await client.query("UPDATE users SET shares_usage = false WHERE name = 'ann'");
+    writing = flush();
+    await waitForLock();
+    await client.query('COMMIT');
+  } finally {
+    client.release();
+  }
+  await writing;
+
+  expect(await stored()).toEqual(['login_failed ann']);
+});
