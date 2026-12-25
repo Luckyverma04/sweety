@@ -17,6 +17,20 @@ Sweety is a blood glucose diary for people with diabetes. You record up to 4 rea
 
 It gives no medical advice and never calls a reading high or low.
 
+## The owner's Control Center
+
+A server can have one owner. The owner has pages at `/owner` to run the site: an overview, users and what each did, open sessions, feedback, website and feature use, emails, health, performance, security with an audit log, settings and privacy.
+
+It never shows a glucose value, a reading's date or slot, or anything else about health. Without an owner, the app works as before: nothing is asked and nothing extra is stored.
+
+**Make the owner.** In `server`, with the database set up, run `npm run owner` yourself in a terminal. It asks for the database, `JWT_SECRET`, an email address, a password and an authenticator app (such as Google Authenticator), and shows 8 recovery codes once. Log in on the website as usual, open the account menu, choose the Control Center, and give the password again and a code from the phone. A change asks for a new code after 10 minutes. The same command changes the phone or password, moves the owner or removes it.
+
+**Look at it with invented data.** Create a database whose name ends in `_demo` (by default the name in `DATABASE_URL` with `_demo` added), then run `npm run demo:owner` in `server` and `npm run dev` in `client`. It empties that database, prints an invented owner with a password and recovery codes, and starts the API on port 4000.
+
+**What users see.** Once there is an owner, each user is asked once whether Sweety may count which pages and features they use. Nothing is counted until they say yes, a No deletes what was counted, and they can change the answer on the Privacy page. Security entries, such as logins, are kept without asking, and the Privacy page says so. Users can also delete their account there.
+
+**After a new `JWT_SECRET`** the phone's key can no longer be read: run `npm run owner` and choose a new phone.
+
 ## Screenshots
 
 | Log in | A message beside the field |
@@ -228,6 +242,8 @@ The server reads them from `server/.env`. The client has none.
 | `PORT` | `4000` | The port of the API |
 | `DATABASE_URL` | none, required | The database of the app |
 | `TEST_DATABASE_URL` | none, required for the tests | A database with another name. The tests empty it |
+| `PRIVACY_CONTACT` | none | An email address for questions, shown on the Privacy page |
+| `DEMO_DATABASE_URL` | `DATABASE_URL` with `_demo` added to the name | Only for `npm run demo:owner`, which empties it |
 | `JWT_SECRET` | none, required | Signs the logins. A long random text, at least 32 characters in production |
 | `APP_TIMEZONE` | `Asia/Kolkata` | Decides which date is today |
 | `LOGIN_LIMIT` | `10` | Failed logins, wrong codes and logins that lead to the code page, from one internet address in 15 minutes |
@@ -278,11 +294,12 @@ npx playwright install chromium
 npm test
 ```
 
-`npm test` runs the tests twice: first with emails off, then the tests in `email-tests` with emails on, where a fake email server takes the place of Brevo. Only the first run, or only the second:
+`npm test` runs the tests three times: with emails off, then the tests in `email-tests` with emails on, where a fake email server takes the place of Brevo, then the tests of the Control Center in `owner-tests`, which have an owner. One run at a time:
 
 ```bash
 npx playwright test
 npx playwright test -c playwright.email.config.js
+npx playwright test -c playwright.owner.config.js
 ```
 
 If port 4000, 5173 or 4025 is in use, choose other ones with `E2E_API_PORT`, `E2E_WEB_PORT` and `E2E_INBOX_PORT`, for example `E2E_API_PORT=4600 E2E_WEB_PORT=5600 npm test`.
@@ -316,6 +333,18 @@ GitHub Actions runs all three kinds of tests, lint and build for pull requests a
 
 `/me`, the readings and the reports need a login. The slots are `morning_fasting`, `after_breakfast`, `after_lunch` and `after_dinner`.
 
+More addresses, for the Privacy page, the usage choice, account deletion, events and feedback:
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/privacy` | What the Privacy page needs, for everyone |
+| `PUT /api/auth/usage` | Say yes or no with `share` |
+| `DELETE /api/auth/account` | Delete your account and diary, with `password` |
+| `POST /api/events` | A page tells one thing from a fixed list, only after a yes |
+| `POST /api/feedback` | Send `topic` and `message` to the owner |
+
+The owner's addresses are under `/api/admin`, listed in [server/src/routes/admin.js](server/src/routes/admin.js). Anyone else gets 404 there.
+
 With email codes, `register` answers 202 with `resendInSeconds` in place of the user, and so does `login` for an account that still waits for its code.
 
 A report has `from`, `to`, `highest`, `lowest`, `average`, `count` and `readings`. Without readings, `highest`, `lowest` and `average` are `null`.
@@ -343,7 +372,15 @@ The statuses are 400, 401, 403, 404, 409, 413, 415, 429, 500, 502 and 503.
 - **SQL** always uses parameters. The database also checks the value range, the slot names and one reading per slot.
 - **No other site.** The running app loads its fonts and icons from itself. It sends nothing elsewhere, except the emails to Brevo if you turn them on. Brevo then sees the addresses and the codes.
 
+- **The owner** needs the password and a code from a phone. The console's pages are not in the code that other users download, and every change is written to a log.
+
 Its limits:
+
+- The audit log stops the app and mistakes from changing it, not someone with the database password. Whoever runs the database can read everything in it, also the diaries.
+- The owner sees the time of the entry "a reading was added", which tells roughly when a person measured, if they share usage and enter readings at once.
+- A feedback message keeps numbers that are written as words.
+- Numbers for the console wait up to 10 seconds in memory, and are lost if the server is killed. A server that sleeps records no uptime and deletes nothing until it wakes.
+- The authenticator was tested with codes made by the tests, not with a real phone.
 
 - A login made by an older version of Sweety has no id, so a log out cannot cancel a copy of it. It ends after at most 7 days.
 - The login limit counts in the memory of one server. A restart clears it, people behind one address share it, and someone with many addresses can try more often.
@@ -379,7 +416,7 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 
 - It was not deployed. The files and steps for hosting are prepared, but not tried with a real account.
 - One browser holds one login. A log in or log out in one window reloads the others, and an open form there is lost.
-- `db:setup` adds missing tables and one missing column, and keeps all data. It is no full migration tool.
+- `db:setup` adds missing tables and columns, and keeps all data. It is no full migration tool.
 - The demo user has no real inbox, so its password cannot be reset by email.
 - Brevo's free plan has a daily limit of emails. Later ones can arrive after their code has expired.
 - If one user sends several edits at the same instant, one can fail with "Something went wrong. Please try again." Nothing wrong is saved.
@@ -398,7 +435,7 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 | Dialogs and menus | Radix UI | The focus, Escape, arrow keys and screen reader roles are easy to get wrong by hand |
 | Charts, icons, font | Recharts, Lucide, Atkinson Hyperlegible Next | The font was made for people with low vision. It is bundled with the app |
 | Server | Node.js, Express, bcrypt, jsonwebtoken, cookie-parser, dotenv, Helmet, express-rate-limit | A small API with well known parts |
-| Database | PostgreSQL with `pg` and plain SQL, no ORM | Five small tables and short queries |
+| Database | PostgreSQL with `pg` and plain SQL, no ORM | Small tables and short queries |
 | Emails | Brevo, with Node's own `fetch` | One request, so no package is needed |
 | Tests | Vitest, Supertest, Testing Library, jsdom, Playwright, axe | Server, client and whole app in a real browser |
 
@@ -414,6 +451,7 @@ client/src             pages, components, hooks and the logged-in user
 client/tests           parts of the client, with a faked network
 e2e/tests              the whole app in a browser
 e2e/email-tests        the same, with emails on
+e2e/owner-tests        the Control Center
 ```
 
 [PLAN.md](PLAN.md) has the build plan. [CLAUDE.md](CLAUDE.md) has the project rules and every error message.

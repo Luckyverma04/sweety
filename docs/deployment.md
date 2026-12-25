@@ -78,6 +78,8 @@ Open `https://YOUR-SERVICE.onrender.com/api/health` and expect `{"ok":true}`.
 
 Do this again after an update that changes `server/db/schema.sql`.
 
+**The owner (optional).** On your own computer, in `server`, run `npm run owner` and give it the Neon address and the `JWT_SECRET` of Render. After a new `JWT_SECRET`, run it again and choose a new phone.
+
 ## 3. AWS Amplify: the client
 
 Open the AWS console, then Amplify, and choose **Amplify Hosting**, **not Amplify Gen 3**. AWS recommends Gen 3 for new apps, but it cannot pass `/api` on to another server for a plain React app. If the page talks about `amplify.jsonc` or Gen 3, it is the wrong product, and login could not work.

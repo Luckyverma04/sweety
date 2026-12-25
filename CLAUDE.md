@@ -4,7 +4,7 @@ Read this file first, then `PLAN.md`. This file holds the summary and the rules.
 
 ## What this project is
 
-Sweety is a small web app where a diabetes patient records up to 4 blood glucose readings a day and views daily, month-to-date and monthly reports.
+Sweety is a small web app where a diabetes patient records up to 4 blood glucose readings a day and views daily, month-to-date and monthly reports. A server can also have one owner, who has a Control Center at `/owner` to run the site.
 
 It is a take-home assignment for Kenpath. Choose simple, readable code over clever code.
 
@@ -93,7 +93,7 @@ In the slot message, use the real slot name and the right article: "an After din
 - Return 401 when the logged-in user no longer exists.
 - Take the user from `req.userId` only, never from the request body or URL.
 - A request that changes data is never sent again by itself. Only the first `GET /api/auth/me` of a visit is repeated, while a hosted server wakes up.
-- The client sends every request through `api.js`, which names the account on the page in `X-Account-Id`. The server uses it only to refuse a request, never to choose the user.
+- The client sends every request through `api.js` (events too, with `sendEvent`), which names the account on the page in `X-Account-Id`. The server uses it only to refuse a request, never to choose the user.
 - Refuse a request that changes something when another website sends it. Never let an answer be cached. `APP_URL` is only for an old browser behind a rewrite: its `Origin` may be exactly that address. It never overrules `Sec-Fetch-Site`.
 - Limit failed logins, and registration tries (also refused ones), for each internet address. Wrong codes count with the logins, as does a login that sends a code (202), and requests for a password reset with the registrations. The tests set high limits in `vitest.config.js`.
 - Never add the demo user to a production database or one on another computer, unless `ALLOW_DEMO_SEED=true`.
@@ -105,6 +105,19 @@ In the slot message, use the real slot name and the right article: "an After din
 - Tests never send an email. They use `server/tests/fakeBrevo.js`.
 - Use `$1, $2` parameters in all SQL.
 - Never commit `.env` or a real secret.
+
+**Owner Control Center**
+
+- One owner at most. Only `npm run owner` makes, moves or removes it. The roles are `OWNER_ADMIN` and `USER`.
+- Every admin address is in `routes/admin.js`, in one router: not the owner gets 404, then the second step, and a change also needs a code from the last 10 minutes. `adminAccess.test.js` checks every route.
+- Every change by the owner is written to `audit_log`, which nobody can change for a year.
+- The owner never sees a glucose value, the date or slot of a reading, or other health information. No admin code reads `readings`.
+- Never store a password, a code, a token, what a person types (except a feedback message, with its digits replaced), an internet address or a device fingerprint.
+- Usage is counted only after the person said yes. A No deletes at once what was counted.
+- Without an owner nothing is asked and nothing is stored.
+- Events are written in the background and never slow or fail a request.
+- Users do not download the console's code: `owner/` is loaded only when `/owner` is opened.
+- The privacy page (`PrivacyFacts.jsx`) must stay true for the code. Change it with what it describes.
 
 **Dates**
 
@@ -147,6 +160,18 @@ In the slot message, use the real slot name and the right article: "an After din
 | Body cannot be read | 400 (413 over 100 KB, 415 for an unknown encoding) | `null` | The request could not be read. Please send valid JSON. |
 | Unknown address | 404 | `null` | This address does not exist. |
 | Any other error | 500 | `null` | Something went wrong. Please try again. |
+| Registration while the owner has closed it | 403 | `null` | New accounts are closed at the moment. |
+| Account disabled by the owner, after the right password | 403 | `null` | This account is disabled. Please contact the owner of this site. |
+| The owner deletes their own account | 403 | `null` | The owner’s account can only be deleted after `npm run owner`. |
+| An event that is not in the list | 400 | `null` | This is not an event. |
+| Answer to the usage question is not yes or no | 400 | `share` | Please choose yes or no. |
+| Feedback without a topic | 400 | `topic` | Please choose a topic. |
+| Feedback without a message | 400 | `message` | Please write a message. |
+| Feedback over 1,000 characters | 400 | `message` | Message must be 1,000 characters or fewer. |
+| Sixth message of one day | 429 | `null` | Too many messages today. Please try again tomorrow. |
+| Owner: a setting value that is not allowed | 400 | `null` | This setting cannot have that value. |
+| Owner: a message or person that does not exist | 404 | `null` | This message does not exist. / This person does not exist. |
+| Owner: a message is marked without yes or no | 400 | `done` | Please say if it is done. |
 | Server cannot be reached (shown by the client) | none | `null` | Cannot reach the server. Please try again in a moment. |
 | No answer within 10 seconds (shown by the client) | none | `null` | The server took too long to answer. Please try again. |
 | First answer of a visit takes over 4 seconds (shown by the client, while it waits) | none | none | The server is waking up. This can take a minute. |
@@ -196,6 +221,8 @@ Create these scripts during Phases 0 and 1, and keep this list correct.
 | `server` | `npm run dev:fake-email` | Start the API with email codes, and show the emails on port 4025 in place of sending them |
 | `server` | `npm run db:setup` | Create the tables, and add what is new to an older database |
 | `server` | `npm run db:seed` | Create the demo user and readings |
+| `server` | `npm run owner` | Make, change or remove the owner. Asks for everything |
+| `server` | `npm run demo:owner` | Start the API with an invented owner and invented people, on a database whose name ends in `_demo` |
 | `server` | `npm test` | Run the tests on the test database |
 | `client` | `npm run dev` | Start React |
 | `client` | `npm run build` | Check that the client builds |
