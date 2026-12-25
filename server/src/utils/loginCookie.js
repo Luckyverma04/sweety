@@ -1,13 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
+import { getCookieAttributes } from './cookieAttributes.js';
 
 const COOKIE_NAME = 'token';
 const ALGORITHM = 'HS256';
 const SEVEN_DAYS_IN_SECONDS = 7 * 24 * 60 * 60;
 
 // Shared, so that logout clears the same cookie that login set.
-const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: config.isProduction };
+const cookieOptions = getCookieAttributes('lax');
 
 // Returns what the list of logins keeps of it. The token itself is only in the cookie.
 export function setLoginCookie(res, userId, passwordVersion = 0) {
