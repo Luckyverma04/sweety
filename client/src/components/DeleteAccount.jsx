@@ -1,5 +1,5 @@
 import { AlertDialog } from 'radix-ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth.js';
 import { buttonClass } from './buttonClass.js';
@@ -53,6 +53,13 @@ function AccountDialog({ onClose }) {
 
 export default function DeleteAccount() {
   const [isOpen, setIsOpen] = useState(false);
+  const button = useRef(null);
+
+  // The dialog has no Radix trigger, so the keyboard would be left at the top of the page.
+  function close() {
+    setIsOpen(false);
+    setTimeout(() => button.current?.focus());
+  }
 
   return (
     <Panel title="Delete your account">
@@ -60,10 +67,15 @@ export default function DeleteAccount() {
         It removes your diary for good. To keep a copy of your readings, first save a report as a
         file.
       </p>
-      <button className={buttonClass('danger')} type="button" onClick={() => setIsOpen(true)}>
+      <button
+        ref={button}
+        className={buttonClass('danger')}
+        type="button"
+        onClick={() => setIsOpen(true)}
+      >
         Delete my account
       </button>
-      {isOpen && <AccountDialog onClose={() => setIsOpen(false)} />}
+      {isOpen && <AccountDialog onClose={close} />}
     </Panel>
   );
 }
