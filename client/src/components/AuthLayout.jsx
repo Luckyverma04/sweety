@@ -48,7 +48,7 @@ export default function AuthLayout() {
           <ThemeMenu />
         </div>
         <div className="tile mx-auto my-2 w-full max-w-108 overflow-hidden md:my-auto">
-          <Scene name={art} className="mt-3 h-36 w-full sm:h-48" />
+          <Scene name={art} isFirst className="mt-3 h-36 w-full sm:h-48" />
           <div className="p-5 sm:p-8">
             <Outlet />
           </div>
