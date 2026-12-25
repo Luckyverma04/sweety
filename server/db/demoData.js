@@ -100,7 +100,6 @@ async function addEvents(pool, people) {
   }
   events.push({ ...unknown, at: ago(DAY / 24), kind: 'account', name: 'limit_reached', detail: 'login', user_id: null });
   events.push({ ...unknown, at: ago(3 * DAY), kind: 'account', name: 'code_refused', detail: 'register', user_id: null });
-  // Ids grow with time, as when the server writes them.
   // Every account was confirmed by email, and who shares use was noted when they sent a message.
   people.forEach((person) => {
     events.push({ ...unknown, at: person.created_at, kind: 'account', name: 'email_verified', user_id: person.id });
@@ -111,6 +110,7 @@ async function addEvents(pool, people) {
       events.push({ ...unknown, at: messageTime(index), kind: 'usage', name: 'feedback_sent', user_id: person.id });
     }
   });
+  // Ids grow with time, as when the server writes them.
   events.sort((a, b) => a.at - b.at);
   await insert(pool, 'events', events);
 }
