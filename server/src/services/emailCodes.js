@@ -18,7 +18,7 @@ function hashCode(email, purpose, code) {
 }
 
 // The wait must be kept for an hour after it ends, so that the count of emails is not lost.
-async function deleteOldCodes() {
+export async function deleteOldCodes() {
   await pool.query(
     "DELETE FROM email_codes WHERE expires_at < now() AND next_email_at < now() - interval '1 hour'"
   );

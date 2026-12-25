@@ -1,5 +1,7 @@
 import { pool } from '../db.js';
+import { deleteOldCodes } from './emailCodes.js';
 import { checkSizeAgain } from './record.js';
+import { deleteOldRegistrations } from './registrations.js';
 import { readSettings } from './settings.js';
 
 let lastCleanUpAt = null;
@@ -28,6 +30,9 @@ export async function cleanUp() {
       accountDays,
     ]);
     await pool.query('DELETE FROM logins WHERE expires_at < now()');
+    // Also without an owner: these are the accounts that were never confirmed.
+    await deleteOldRegistrations();
+    await deleteOldCodes();
     lastCleanUpAt = new Date();
     checkSizeAgain();
     return true;

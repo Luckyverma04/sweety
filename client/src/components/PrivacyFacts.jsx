@@ -43,8 +43,8 @@ function Running({ sendsEmails }) {
         {sendsEmails && (
           <li>
             Codes and notices are emailed by Brevo. An email never holds a reading or your name. Only
-            a keyed hash of a code is stored, and an account that is not confirmed is deleted after a
-            day.
+            a keyed hash of a code is stored. An account that is not confirmed is deleted after a day,
+            at the next clean-up: the server cleans up when it starts and then twice a day.
           </li>
         )}
         <li>
