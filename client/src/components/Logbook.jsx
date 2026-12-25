@@ -5,7 +5,7 @@ import { SLOT_ICONS, SLOT_LABELS, SLOTS } from '../slots.js';
 function ColumnHead({ slot }) {
   const Icon = SLOT_ICONS[slot];
   return (
-    <th className="pb-3 pl-2 text-right align-bottom font-semibold" scope="col">
+    <th className="py-3 pl-2 text-right align-bottom font-semibold" scope="col">
       {/* A phone has no room for 4 names, so there the icon stands for the name. */}
       <Icon className="ml-auto size-5 text-accent sm:hidden" aria-hidden="true" />
       <span className="sr-only sm:not-sr-only sm:inline-block sm:w-min">{SLOT_LABELS[slot]}</span>
@@ -26,9 +26,10 @@ export default function Logbook({ readings, caption }) {
   return (
     <table className="w-full table-fixed tabular-nums">
       <caption className="sr-only">{caption}</caption>
-      <thead>
+      {/* The names of the slots stay in sight while a long table scrolls. */}
+      <thead className="sticky top-0 z-10 bg-surface print:static">
         <tr className="text-sm text-ink-soft">
-          <th className="w-1/4 pb-3 text-left align-bottom font-semibold" scope="col">
+          <th className="w-1/4 py-3 text-left align-bottom font-semibold" scope="col">
             Date
           </th>
           {SLOTS.map((slot) => (
@@ -38,7 +39,7 @@ export default function Logbook({ readings, caption }) {
       </thead>
       <tbody>
         {dates.map((date) => (
-          <tr key={date} className="border-t border-line">
+          <tr key={date} className="h-12 border-t border-line">
             <th className="text-left font-normal" scope="row">
               <Link
                 className="inline-flex min-h-11 min-w-11 items-center text-accent underline-offset-4 hover:underline"

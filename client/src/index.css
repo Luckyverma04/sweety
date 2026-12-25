@@ -143,5 +143,9 @@
     body {
       background: none;
     }
+
+    * {
+      box-shadow: none !important;
+    }
   }
 }

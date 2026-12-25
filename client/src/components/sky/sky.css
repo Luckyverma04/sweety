@@ -349,6 +349,24 @@
   }
 }
 
+/* The page that does not exist: a low sun in a lot of mist. */
+.sky-lost {
+  --cx: 50%;
+  --r: min(220px, 40vw);
+  --cy: calc(118px + var(--r) / 2);
+  --d: 56px;
+  --per-px: 2.8;
+}
+
+/* White mist would glare at night, so it is thinner there. */
+.sky-lost .sky-landscape.sky-day {
+  --mist: 0.8;
+}
+
+.sky-lost .sky-landscape.sky-night {
+  --mist: 0.25;
+}
+
 /* One of the 4 moments of the arc. */
 .sky-moment {
   --turn: calc(var(--step) * var(--spread));
