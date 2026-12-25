@@ -1,3 +1,4 @@
+import { config } from '../config.js';
 import { HttpError } from '../utils/httpError.js';
 
 const READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
@@ -8,7 +9,10 @@ function isFromOtherSite(req) {
   if (site) return site !== 'same-origin' && site !== 'none';
   // Old browsers, and pages opened over plain HTTP, send only the address of the page.
   const origin = req.get('Origin');
-  return Boolean(origin) && URL.parse(origin)?.host !== req.get('Host');
+  if (!origin || origin === config.appOrigin) return false;
+  // Behind a rewrite, as on Amplify, Host is the server's own address and not the one of the page.
+  // That is why APP_URL is compared above.
+  return URL.parse(origin)?.host !== req.get('Host');
 }
 
 // SameSite=Lax keeps the login cookie out of requests from other websites, but a page on another port

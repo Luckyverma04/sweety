@@ -157,3 +157,29 @@ test('has rules for the codes without any setting', async () => {
 
   expect(config).toMatchObject({ codeMinutes: 5, resendSeconds: 60, codeAttempts: 5 });
 });
+
+function loadWithAppUrl(address) {
+  vi.stubEnv('APP_URL', address);
+  return loadConfig('postgresql://user:password@localhost:5432/app_test');
+}
+
+test.each([
+  ['', undefined],
+  ['https://main.abc.amplifyapp.com', 'https://main.abc.amplifyapp.com'],
+  ['https://Sweety.example.com:443/', 'https://sweety.example.com'],
+  ['http://localhost:5173', 'http://localhost:5173'],
+])('reads APP_URL %j', async (address, origin) => {
+  const { config } = await loadWithAppUrl(address);
+
+  expect(config.appOrigin).toBe(origin);
+});
+
+test.each([
+  'sweety.example.com',
+  'ftp://sweety.example.com',
+  'https://sweety.example.com/app',
+  'https://sweety.example.com?page=1',
+  'https://name@sweety.example.com',
+])('does not start with %s as APP_URL', async (address) => {
+  await expect(loadWithAppUrl(address)).rejects.toThrow('APP_URL must be an address');
+});

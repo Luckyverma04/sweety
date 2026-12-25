@@ -94,7 +94,7 @@ In the slot message, use the real slot name and the right article: "an After din
 - Take the user from `req.userId` only, never from the request body or URL.
 - A request that changes data is never sent again by itself. Only the first `GET /api/auth/me` of a visit is repeated, while a hosted server wakes up.
 - The client sends every request through `api.js`, which names the account on the page in `X-Account-Id`. The server uses it only to refuse a request, never to choose the user.
-- Refuse a request that changes something when another website sends it. Never let an answer be cached.
+- Refuse a request that changes something when another website sends it. Never let an answer be cached. `APP_URL` is only for an old browser behind a rewrite: its `Origin` may be exactly that address. It never overrules `Sec-Fetch-Site`.
 - Limit failed logins, and registration tries (also refused ones), for each internet address. Wrong codes count with the logins, and requests for a password reset with the registrations. The tests set high limits in `vitest.config.js`.
 - Never add the demo user to a production database or one on another computer, unless `ALLOW_DEMO_SEED=true`.
 - Every readings and reports query must filter by `user_id`.
