@@ -20,9 +20,10 @@ import {
 const CHECK_SECRET =
   'If the website refuses every code, the JWT_SECRET typed here was not the one of that server.';
 
-// Everything about the account that becomes the owner.
-async function askAccount(io) {
+// Everything about the account that becomes the owner. owner is the present one, when it moves.
+async function askAccount(io, owner) {
   const email = await askEmail(io);
+  if (email === owner?.email) throw new Error('That account is the owner already.');
   const account = await findAccount(email);
   if (account) {
     io.say(`This address has an account, made on ${account.createdAt.toDateString()}.`);
@@ -60,8 +61,7 @@ async function newPassword(io, owner) {
 }
 
 async function move(io, owner) {
-  const account = await askAccount(io);
-  if (account.email === owner.email) throw new Error('That account is the owner already.');
+  const account = await askAccount(io, owner);
   await moveOwner(owner.id, account);
   io.say(`The owner has moved. ${owner.email} is an ordinary user now.`);
   finishSecondStep(io, account.secondStep);

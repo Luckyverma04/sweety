@@ -5,7 +5,7 @@ import { findStep, toBase32 } from '../src/utils/totp.js';
 import { isTooLongForBcrypt, validateEmail } from '../src/utils/validateUser.js';
 
 // NIST asks for 15 where a password alone opens something, as this one does the diary.
-export const OWNER_PASSWORD_LENGTH = 15;
+const OWNER_PASSWORD_LENGTH = 15;
 
 export class Stopped extends Error {
   constructor() {

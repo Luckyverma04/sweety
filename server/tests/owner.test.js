@@ -176,7 +176,8 @@ test('moves the owner to another account: there is never a second one', async ()
 test('does not move the owner to the same account', async () => {
   await run(NEW_OWNER);
 
-  const moving = run(['3', 'lucky@example.com', 'yes', PASSWORD, PASSWORD, APP_CODE]);
+  // It stops at the address, before a password or a code is asked.
+  const moving = run(['3', 'lucky@example.com']);
 
   await expect(moving).rejects.toThrow('That account is the owner already.');
   expect(await readActions()).toEqual(['owner_created']);
