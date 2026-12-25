@@ -139,5 +139,5 @@ test('shows the scene of the cabin on Login', async () => {
   await visit('/login');
 
   expect(screen.getByText('A day has four moments.')).toBeInTheDocument();
-  expect(document.querySelector('[data-prop="cabin"]')).toBeInTheDocument();
+  expect(document.querySelector('[data-scene="login"]')).toBeInTheDocument();
 });

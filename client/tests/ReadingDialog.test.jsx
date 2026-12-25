@@ -104,3 +104,52 @@ test('cannot be saved twice, or closed, while it is saving', async () => {
   expect(fetch).toHaveBeenCalledOnce();
   expect(onClose).not.toHaveBeenCalled();
 });
+
+describe('after dinner, early in the day', () => {
+  const DINNER = { date: '2026-10-20', slot: 'after_dinner' };
+  const QUESTION = 'Is this for yesterday evening?';
+
+  function openAt(hour, reading = DINNER) {
+    render(
+      <AuthContext value={{ today: '2026-10-20', hour }}>
+        <ReadingDialog reading={reading} onSaved={vi.fn()} onClose={vi.fn()} />
+      </AuthContext>
+    );
+    return userEvent.setup();
+  }
+
+  test('asks, and sets yesterday only when the button is pressed', async () => {
+    const fetch = fakeFetch(() => reply(201, { reading: OLD }));
+    const user = openAt(8);
+    expect(screen.getByText(QUESTION)).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Use yesterday’s date' }));
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-10-19');
+    expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
+    await user.type(valueField(), '120');
+    await user.click(saveButton());
+
+    expect(sentBody(fetch)).toEqual({ date: '2026-10-19', slot: 'after_dinner', value: 120 });
+  });
+
+  test('can be ignored: the reading is saved for today', async () => {
+    const fetch = fakeFetch(() => reply(201, { reading: OLD }));
+    const user = openAt(11);
+
+    await user.type(valueField(), '120');
+    await user.click(saveButton());
+
+    expect(sentBody(fetch)).toEqual({ ...DINNER, value: 120 });
+  });
+
+  test.each([
+    ['from noon on', 12, DINNER],
+    ['for another slot', 8, { ...DINNER, slot: 'after_lunch' }],
+    ['for another day', 8, { ...DINNER, date: '2026-10-18' }],
+    ['when a reading is edited', 8, { ...DINNER, id: 3, value: 100 }],
+  ])('does not ask %s', (name, hour, reading) => {
+    openAt(hour, reading);
+
+    expect(screen.queryByText(QUESTION)).not.toBeInTheDocument();
+  });
+});

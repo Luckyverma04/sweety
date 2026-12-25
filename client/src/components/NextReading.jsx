@@ -13,15 +13,13 @@ function describe(recorded, hour) {
 // readings is that of today, and undefined while it is not known.
 export default function NextReading({ readings, hour, isToday }) {
   let [title, note] = ['Next reading', '\u00a0'];
-  if (!isToday) [title, note] = ['Another day is shown', 'Choose Today for the next reading.'];
+  if (!isToday) [title, note] = ['Another day is shown', 'Choose Today to see what is next.'];
   else if (readings) [title, note] = describe(readings.map((reading) => reading.slot), hour);
 
   return (
-    <div className="mt-auto min-h-16 rounded-xl bg-gold px-3 py-2">
-      <p>
-        <strong className="block">{title}</strong>
-        <span>{note}</span>
-      </p>
-    </div>
+    <p className="mt-auto flex min-h-10 flex-wrap items-center gap-x-2 rounded-xl bg-gold px-3 py-1.5 max-sm:text-sm">
+      <strong>{title}</strong>
+      <span>{note}</span>
+    </p>
   );
 }
