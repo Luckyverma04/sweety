@@ -364,6 +364,17 @@
   transition: opacity 600ms;
 }
 
+/* A narrow strip beside the words shows a third of the picture, so it is aimed at the food. */
+@media (width < 40rem) {
+  .slot-picture[data-slot='after_breakfast'] img {
+    object-position: 31% 50%;
+  }
+
+  .slot-picture[data-slot='after_lunch'] img {
+    object-position: 43% 50%;
+  }
+}
+
 .slot-picture[data-recorded='false'] img {
   filter: saturate(0.95);
   opacity: 0.9;
