@@ -230,7 +230,7 @@ The server reads them from `server/.env`. The client has none.
 | `TEST_DATABASE_URL` | none, required for the tests | A database with another name. The tests empty it |
 | `JWT_SECRET` | none, required | Signs the logins. A long random text, at least 32 characters in production |
 | `APP_TIMEZONE` | `Asia/Kolkata` | Decides which date is today |
-| `LOGIN_LIMIT` | `10` | Failed logins and wrong codes from one internet address in 15 minutes |
+| `LOGIN_LIMIT` | `10` | Failed logins, wrong codes and logins that lead to the code page, from one internet address in 15 minutes |
 | `REGISTER_LIMIT` | `20` | Tries to register or to ask for a password reset from one internet address in 15 minutes, also refused ones |
 | `TRUST_PROXY` | `0` | How many proxies stand in front of the server |
 | `APP_URL` | none | Only behind a rewrite, such as on AWS Amplify: the address that people open. See [docs/deployment.md](docs/deployment.md) |
@@ -334,7 +334,7 @@ The statuses are 400, 401, 403, 404, 409, 413, 415, 429, 500, 502 and 503.
 - **The login** is a JWT in an httpOnly, `SameSite=Lax` cookie that lasts 7 days. A log out cancels it on the server too, so a copy of the cookie stops working.
 - **Your data only.** Every readings and reports query filters by the logged-in user. Another user's reading gives 404, the same as one that does not exist.
 - **Every request names the account on the page.** All tabs of a browser share one login. If another tab logged in as someone else, the server refuses the request and the page loads again, so nothing is saved for the wrong person.
-- **Guessing is limited.** After 10 failed logins, or 20 tries to register (also refused ones), from one internet address, the server refuses more for 15 minutes. A wrong email takes as long as a wrong password.
+- **Guessing is limited.** After 10 failed logins (a login that sends a new code counts too), or 20 tries to register (also refused ones), from one internet address, the server refuses more for 15 minutes. A wrong email takes as long as a wrong password.
 - **Email codes** come from `crypto.randomInt`. The database holds only a keyed hash (HMAC) of each. A code works for 5 minutes, once, and for 5 attempts, and a new one replaces it. One SQL statement counts and compares, so many requests at the same moment gain nothing.
 - **An email that fails lets nobody in.**
 - **A new password** ends every login on every device.
@@ -351,6 +351,7 @@ Its limits:
 - In production the server refuses a short or example `JWT_SECRET`. It cannot tell if a long one is easy to guess.
 - The demo password is public. `db:seed` cannot recognise a real database behind a tunnel on `localhost`.
 - Without email codes, registration says when an email is already used, so it shows who has an account. With them, the pages and answers are the same for every address.
+- The limits count for each internet address. Someone with many addresses, or with patience, can still use up the emails of a day (Brevo's free plan sends 300), and then nobody gets a code until the next day.
 - With email codes, a stranger who knows an address can use up its 5 emails or 5 attempts, so its owner waits up to an hour for a new code. A stranger who registers the address while its owner waits for the code makes that code useless for the owner, who then registers again. The stranger gets nothing either way.
 - Helmet's security headers cover the API's answers. [customHttp.yml](customHttp.yml) sets those of the client's files on AWS Amplify, and another host must set them itself.
 

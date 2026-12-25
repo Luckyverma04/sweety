@@ -30,8 +30,8 @@ function register(email = USER.email) {
   return request(app).post('/api/auth/register').send({ ...USER, email });
 }
 
-function login(password = USER.password, headers = {}) {
-  return request(app).post('/api/auth/login').set(headers).send({ ...USER, password });
+function login(password = USER.password, headers = {}, email = USER.email) {
+  return request(app).post('/api/auth/login').set(headers).send({ ...USER, email, password });
 }
 
 const getStatuses = (responses) => responses.map((response) => response.status);
@@ -129,7 +129,7 @@ test('wrong codes count together with wrong passwords, for every address that is
 
 test('every request that can send an email counts', async () => {
   vi.stubGlobal('fetch', vi.fn(fakeBrevo));
-  await startApp({ REGISTER_LIMIT: '2', EMAIL_VERIFICATION: 'true' });
+  await startApp({ REGISTER_LIMIT: '2', LOGIN_LIMIT: '2', EMAIL_VERIFICATION: 'true' });
   const forgot = (email) => request(app).post('/api/auth/forgot-password').send({ email });
 
   const responses = [await register('a@example.com'), await forgot('b@example.com')];
@@ -137,4 +137,9 @@ test('every request that can send an email counts', async () => {
   expect(getStatuses(responses)).toEqual([202, 202]);
   expect((await forgot('c@example.com')).body).toEqual(TOO_MANY);
   expect((await register('d@example.com')).status).toBe(429);
+
+  // Login sends a code to an account that still waits for one, so it counts although it works.
+  const logIn = () => login(USER.password, {}, 'a@example.com');
+  expect(getStatuses([await logIn(), await logIn()])).toEqual([202, 202]);
+  expect((await logIn()).body).toEqual(TOO_MANY);
 });
