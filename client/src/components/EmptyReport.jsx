@@ -23,7 +23,9 @@ export default function EmptyReport({ to }) {
           readings is left out, never counted as zero.
         </p>
         {/* Room for the second button, so nothing moves when it is known. */}
-        <div className="mt-5 flex min-h-25 flex-wrap content-start gap-3 sm:min-h-11 print:hidden">
+        <div
+          className={`mt-5 flex flex-wrap content-start gap-3 sm:min-h-11 print:hidden ${data ? '' : 'min-h-25'}`}
+        >
           {/* The last day of the period. For Monthly, the selected date would be a month too late. */}
           <Link className={buttonClass('primary', WRAPS)} to={`/readings?date=${to}`}>
             Add a reading for {formatDate(to)}
