@@ -203,6 +203,12 @@ test.each([
   ['what only the server says', { name: 'logged_in' }],
   ['a reading the browser made up', { name: 'reading_added' }],
   ['a name of every object', { name: 'constructor', detail: 'dashboard' }],
+  ['a word for a form, which has none', { name: 'reading_form_opened', detail: 'dashboard' }],
+  ['a value with a form', { name: 'reading_form_closed', value: 120 }],
+  ['a date with a form', { name: 'reading_form_opened', date: '2026-07-25' }],
+  ['a theme that is not one', { name: 'theme_changed', detail: 'blue' }],
+  ['a theme without a word', { name: 'theme_changed' }],
+  ['another person', { name: 'page_viewed', detail: 'dashboard', user_id: 1 }],
   ['nothing', {}],
 ])('refuses %s, and stores nothing', async (what, body) => {
   const ann = await setUp();
@@ -357,4 +363,24 @@ test('what was noted is not written once the owner is gone', async () => {
   await pool.query("UPDATE users SET role = 'USER' WHERE role = 'OWNER_ADMIN'");
 
   expect(await stored()).toEqual([]);
+});
+
+test('stores the theme, the form and the settings page by fixed words only', async () => {
+  const ann = await setUp();
+
+  for (const body of [
+    { name: 'theme_changed', detail: 'dark' },
+    { name: 'reading_form_opened' },
+    { name: 'reading_form_closed' },
+    { name: 'page_viewed', detail: 'settings' },
+  ]) {
+    expect((await send(ann, body)).status).toBe(204);
+  }
+
+  expect(await stored()).toEqual([
+    'theme_changed dark ann',
+    'reading_form_opened ann',
+    'reading_form_closed ann',
+    'page_viewed settings ann',
+  ]);
 });

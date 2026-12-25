@@ -12,8 +12,8 @@ eventsRouter.post('/', requireAuth, (req, res) => {
   if (!req.user.hasOwner) throw addressNotFound();
   const { name, detail, ...rest } = req.body ?? {};
   const event = Object.hasOwn(EVENTS, name) ? EVENTS[name] : undefined;
-  const isKnown =
-    event?.fromBrowser && event.details.includes(detail) && Object.keys(rest).length === 0;
+  const isKnownWord = event?.details ? event.details.includes(detail) : detail === undefined;
+  const isKnown = event?.fromBrowser && isKnownWord && Object.keys(rest).length === 0;
   check(isKnown, null, 'This is not an event.');
   record(req, name, { detail });
   res.status(204).end();

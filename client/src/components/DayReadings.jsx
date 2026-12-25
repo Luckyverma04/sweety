@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { formatDate } from '../dates.js';
 import { SLOT_LABELS, SLOTS } from '../slots.js';
+import { noteReadingForm } from '../usageEvents.js';
 import DeleteDialog from './DeleteDialog.jsx';
 import ReadingDialog from './ReadingDialog.jsx';
 import SlotCard from './SlotCard.jsx';
@@ -37,6 +38,12 @@ export default function DayReadings({
   function openDialog(action, reading) {
     nextFocus.current = { id: `${action}-${reading.slot}`, date };
     setDialog({ action, reading });
+    if (action === 'edit') noteReadingForm('opened');
+  }
+
+  function closeUnsavedForm() {
+    noteReadingForm('closed');
+    closeDialog();
   }
 
   // Every way out of a dialog loads the day again, because another tab may have changed it too.
@@ -84,7 +91,11 @@ export default function DayReadings({
         })}
       </ul>
       {dialog?.action === 'edit' && (
-        <ReadingDialog reading={dialog.reading} onSaved={handleSaved} onClose={closeDialog} />
+        <ReadingDialog
+          reading={dialog.reading}
+          onSaved={handleSaved}
+          onClose={closeUnsavedForm}
+        />
       )}
       {dialog?.action === 'delete' && (
         <DeleteDialog reading={dialog.reading} onDeleted={handleDeleted} onClose={closeDialog} />

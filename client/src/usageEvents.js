@@ -10,11 +10,21 @@ const PAGES = {
   '/reports/month-to-date': 'report_month_to_date',
   '/reports/monthly': 'report_monthly',
   '/privacy': 'privacy',
+  '/settings': 'settings',
 };
 
 export function notePage(path) {
   const page = PAGES[path.replace(/\/$/, '')];
   if (page) sendEvent('page_viewed', page);
+}
+
+export function noteTheme(theme) {
+  sendEvent('theme_changed', theme);
+}
+
+// That the form was opened, or closed without saving. Never its date, its slot or what was typed.
+export function noteReadingForm(change) {
+  sendEvent(`reading_form_${change}`);
 }
 
 export function noteExport(reportType) {
