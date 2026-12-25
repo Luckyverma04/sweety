@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { ACCOUNT_CHANGED, api, LOGIN_NEEDED, setAccountId } from '../api.js';
 import { AuthContext } from './useAuth.js';
 
-const NOBODY = { user: null, today: null, hasLoggedOut: false };
+const NOBODY = { user: null, today: null, hour: null, hasLoggedOut: false };
 const LOGIN_CHANGED = 'login-changed';
 
 // The browser sends a "storage" event to every other tab and window of the app. Only the time is
@@ -76,8 +76,8 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // A tab can stay open past midnight. Only the server knows the new date, so ask it again when
-  // the person comes back to the tab.
+  // A tab can stay open past midnight. Only the server knows the new date and hour, so ask it
+  // again when the person comes back to the tab.
   useEffect(() => {
     if (!userId) return undefined;
     // An answer that arrives after a log out or another login is about the wrong person.

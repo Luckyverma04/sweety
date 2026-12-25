@@ -149,7 +149,7 @@ test.each([
   expect((await login({ ...TEST_USER, password })).status).toBe(200);
 });
 
-test('/me returns the user and today in APP_TIMEZONE', async () => {
+test('/me returns the user, and today and the hour in APP_TIMEZONE', async () => {
   // Midnight in India, still 14 October in UTC.
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-14T18:30:00Z') });
   const agent = await logInAgent();
@@ -157,7 +157,7 @@ test('/me returns the user and today in APP_TIMEZONE', async () => {
   const response = await agent.get('/api/auth/me');
 
   expect(response.status).toBe(200);
-  expect(response.body).toEqual({ user: PUBLIC_TEST_USER, today: '2026-10-15' });
+  expect(response.body).toEqual({ user: PUBLIC_TEST_USER, today: '2026-10-15', hour: 0 });
 });
 
 test('/me without a cookie gives 401', async () => {

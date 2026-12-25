@@ -9,6 +9,12 @@ export function getToday(now = new Date(), timeZone = config.timeZone) {
   return new Intl.DateTimeFormat('en-CA', { timeZone }).format(now);
 }
 
+// The hour of the day, 0 to 23, for the greeting. h23: midnight is 0 and never 24.
+export function getHour(now = new Date(), timeZone = config.timeZone) {
+  const format = new Intl.DateTimeFormat('en-GB', { timeZone, hour: 'numeric', hourCycle: 'h23' });
+  return Number(format.format(now));
+}
+
 export function getPreviousMonthStart(date) {
   const [year, month] = date.split('-').map(Number);
   // Date.UTC counts months from 0, so the previous month is month - 2. January becomes December.

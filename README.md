@@ -301,7 +301,7 @@ GitHub Actions runs all three kinds of tests, lint and build for pull requests a
 | `POST /api/auth/forgot-password` | Send a code to `email`, if it has an account |
 | `POST /api/auth/reset-password` | Set a new `password` with `email` and `code` |
 | `POST /api/auth/logout` | Log out |
-| `GET /api/auth/me` | The logged-in user and today's date |
+| `GET /api/auth/me` | The logged-in user, today's date and the hour of the day |
 | `GET /api/readings?date=2026-10-15` | List your readings. The date is optional |
 | `GET /api/readings?from=2026-10-01&to=2026-10-15` | List your readings from one date to another |
 | `POST /api/readings` | Add a reading from `date`, `slot` and `value` |
