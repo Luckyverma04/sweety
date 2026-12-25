@@ -134,14 +134,17 @@ function insertEvents(events) {
 }
 
 // The database refuses a whole batch for one row that breaks a rule of the table. Then each row is
-// written by itself, in the same order, so that only the bad one is lost.
+// written by itself, in the same order, so that only the bad one is lost. Any other error ends it:
+// a database that does not answer would only make each row wait in turn.
 async function insertOneByOne(events) {
-  for (const event of events) {
+  for (const [index, event] of events.entries()) {
     try {
       await insertEvents([event]);
     } catch (error) {
-      notRecorded += 1;
+      const isThisRowOnly = isBadRow(error);
+      notRecorded += isThisRowOnly ? 1 : events.length - index;
       console.error('An event was not written:', error.message);
+      if (!isThisRowOnly) return;
     }
   }
 }

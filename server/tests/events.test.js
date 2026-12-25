@@ -412,6 +412,34 @@ test('a row that the database refuses does not lose the others of its batch', as
   expect(log).toHaveBeenCalledOnce();
 });
 
+test('row by row stops at the first error that is not about the row', async () => {
+  await setUp();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { rows } = await pool.query("SELECT id FROM users WHERE name = 'ann'");
+  const who = { id: rows[0].id, role: 'USER', sharesUsage: true, usageVersion: 2, hasOwner: true };
+  const req = { get: () => PHONE };
+  record(req, 'reading_added', { who });
+  record(req, ['reading_form_opened'], { who });
+  record(req, 'reading_changed', { who });
+  record(req, 'login_failed', { who });
+  // The batch, then the first row, and then the database goes away.
+  const query = pool.query.bind(pool);
+  let inserts = 0;
+  vi.spyOn(pool, 'query').mockImplementation((text, values) => {
+    if (text.includes('INSERT INTO events') && (inserts += 1) === 3) {
+      return Promise.reject(new Error('Connection terminated'));
+    }
+    return query(text, values);
+  });
+
+  await flush();
+
+  expect(inserts).toBe(3);
+  expect(getRecordingState().notRecorded).toBe(3);
+  vi.mocked(pool.query).mockRestore();
+  expect(await stored()).toEqual(['reading_added ann']);
+});
+
 // Waits until a statement of this database waits for a row.
 async function waitForLock() {
   await vi.waitFor(async () => {
