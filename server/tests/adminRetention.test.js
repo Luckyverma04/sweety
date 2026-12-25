@@ -16,7 +16,7 @@ beforeEach(async () => {
 const get = async () => (await room.get('/api/admin/privacy')).body;
 
 test('says what is held, how long, and who said yes or no', async () => {
-  await ann.put('/api/auth/usage').send({ share: true, version: 2 });
+  await ann.put('/api/auth/usage').send({ share: true, version: 3 });
 
   const body = await get();
 

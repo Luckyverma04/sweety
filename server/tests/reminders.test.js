@@ -282,10 +282,26 @@ test('reminders are kept for 30 days', async () => {
   expect(rows).toEqual([{ reading_date: '2026-09-02' }]);
 });
 
+test('a yes to the list without reminders counts nothing, and is asked again', async () => {
+  await makeOwner();
+  await ann.put('/api/auth/usage').send({ share: true, version: 3 });
+  // As the journey of a person alone left it: a yes to version 2.
+  await pool.query('UPDATE users SET usage_version = 2');
+  await flush();
+  await pool.query('TRUNCATE events');
+
+  expect((await me()).usage).toBe('again');
+  await save({});
+  await ann.post('/api/events').send({ name: 'page_viewed', detail: 'settings' });
+  await flush();
+
+  expect((await pool.query("SELECT name FROM events WHERE kind = 'usage'")).rows).toEqual([]);
+});
+
 test('counts what is done with reminders only after a yes', async () => {
   await makeOwner();
   const ben = await logInAs('ben');
-  await ann.put('/api/auth/usage').send({ share: true, version: 2 });
+  await ann.put('/api/auth/usage').send({ share: true, version: 3 });
   // A yes from before the list grew: nothing is counted for Ben.
   await ben.put('/api/auth/usage').send({ share: true });
 

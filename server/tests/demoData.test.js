@@ -12,7 +12,7 @@ test('invents nothing for an old yes that was not counted then', async () => {
   );
   const words = (version) => rows.filter((row) => row.version === version).map((row) => row.word);
   const added = ['reading_form_opened', 'reading_form_closed', 'dark', 'settings'];
-  expect(words(2)).toEqual(expect.arrayContaining(added));
+  expect(words(3)).toEqual(expect.arrayContaining(added));
   expect(words(null)).toContain('dashboard');
   for (const word of added) expect(words(null)).not.toContain(word);
 });
