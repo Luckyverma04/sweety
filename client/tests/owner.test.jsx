@@ -482,3 +482,12 @@ test('says when only the newest entries of a range are counted', async () => {
     await screen.findByText('Only the newest entries of these days are counted.')
   ).toBeVisible();
 });
+
+test('failed logins are counted also when no visit was observed', async () => {
+  const summary = { ...JOURNEY.summary, visits: null, failedLogins: 3 };
+  visitJourney('/owner/users/7?tab=journey', { ...JOURNEY, summary, visits: [] });
+
+  expect(await screen.findByText(/No visit observed/)).toHaveTextContent(
+    'Failed logins with this address: 3 (confirmed).'
+  );
+});

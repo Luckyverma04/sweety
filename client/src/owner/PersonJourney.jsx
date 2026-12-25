@@ -44,7 +44,13 @@ export default function PersonJourney({ user }) {
           {journey.isCut && (
             <p className="mb-5 font-semibold">Only the newest entries of these days are counted.</p>
           )}
-          {list.items.length === 0 && <Empty>No visit observed in these days.</Empty>}
+          {list.items.length === 0 && (
+            <Empty>
+              No visit observed in these days.
+              {journey.summary.failedLogins !== null &&
+                ` Failed logins with this address: ${journey.summary.failedLogins} (confirmed).`}
+            </Empty>
+          )}
           {list.items.length > 0 && (
             <>
               <JourneySummary journey={journey} />
