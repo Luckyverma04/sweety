@@ -105,7 +105,7 @@ The README has the main ones under Notes.
 | A day without a reading | A gap in the line, never 0 | Nobody measured 0 |
 | No answer from the server | After 10 seconds there is a message. A request that changes data is never sent again by itself | The save may have arrived. Trying again by hand is safe, because the same slot cannot be filled twice |
 | A server that is waking up | Only the first `GET /api/auth/me` of a visit waits: 35 seconds a try, 2 between tries, no new try after 90. After 4 seconds it says "The server is waking up. This can take a minute." A timeout or a page in place of an answer counts as waking, but not a 502 or a refused connection | A free hosted server needs about a minute, and reading changes nothing. A server that is really away must still show its error at once |
-| Database connections | The pool keeps an unused one for 60 seconds, and gives up connecting after 8 | Opening one costs several round trips. 8 seconds is less than the client's 10 |
+| Database connections | The pool keeps an unused one for 60 seconds. It gives up on connecting, or on one query, after 8 seconds, and throws that connection away. `db:setup` may take 5 minutes | Opening one costs several round trips. 8 seconds is less than the client's 10. A database can go silent on an open connection too |
 | Who is logged in | One query checks the login and reads the person | One round trip less for `/me` |
 | Charts of a report | Drawn when they come near the screen | There are 4, and a slow phone freezes while it draws them |
 | While data loads | Grey shapes of the page, after 200 ms, with one "Loading…" for screen readers | The page does not look empty or jump |

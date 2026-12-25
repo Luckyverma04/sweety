@@ -17,6 +17,9 @@ export const pool = new Pool({
   // Without a limit, a database that does not answer leaves the request open for ever. 8 seconds is
   // less than the client's 10, so the person still gets the server's answer.
   connectionTimeoutMillis: 8_000,
+  // The same for a connection that is open already and then goes silent. The pool throws that
+  // connection away.
+  query_timeout: 8_000,
 });
 
 // Without this listener, a PostgreSQL restart would crash the server.
