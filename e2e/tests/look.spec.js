@@ -3,6 +3,7 @@ import {
   DEMO,
   addReading,
   expect,
+  greeting,
   heading,
   listReadings,
   logInByApi,
@@ -36,7 +37,7 @@ test('with only the keyboard: log in, add a reading and delete it', async ({ pag
   await tabTo(page, page.getByLabel('Password', { exact: true }));
   await page.keyboard.type(user.password);
   await page.keyboard.press('Enter');
-  await expect(heading(page, `Hello, ${user.name}`)).toBeVisible();
+  await expect(greeting(page, user.name)).toBeVisible();
 
   await tabTo(page, page.getByRole('button', { name: 'Add After lunch' }));
   await page.keyboard.press('Enter');
@@ -183,7 +184,7 @@ test('the theme follows the device until one is chosen, and the choice stays', a
   await chooseTheme(page, 'Light');
   expect(await pageColour(page)).toBe(PAGE_COLOUR.light);
   await page.reload();
-  await expect(heading(page, `Hello, ${user.name}`)).toBeVisible();
+  await expect(greeting(page, user.name)).toBeVisible();
   expect(await pageColour(page)).toBe(PAGE_COLOUR.light);
 
   await chooseTheme(page, 'Same as device');
@@ -267,7 +268,7 @@ test('nothing on the Dashboard jumps when the readings arrive', async ({ page })
     await route.continue();
   });
   await page.goto('/dashboard');
-  await expect(heading(page, 'Hello, Demo User')).toBeVisible();
+  await expect(greeting(page, 'Demo User')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 
   release();

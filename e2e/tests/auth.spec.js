@@ -3,6 +3,7 @@ import {
   createUser,
   expect,
   fillLogin,
+  greeting,
   heading,
   logOut,
   newAccount,
@@ -22,7 +23,7 @@ test('register, then log in', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('Your account is ready. Please log in.');
   await fillLogin(page, account);
 
-  await expect(heading(page, 'Hello, Test User')).toBeVisible();
+  await expect(greeting(page, 'Test User')).toBeVisible();
   await expect(page).toHaveURL('/dashboard');
 });
 
@@ -45,7 +46,7 @@ test('the demo user can log in and has readings', async ({ page }) => {
   await page.goto('/login');
   await fillLogin(page, DEMO);
 
-  await expect(heading(page, 'Hello, Demo User')).toBeVisible();
+  await expect(greeting(page, 'Demo User')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Readings of the day' })).toContainText('2 of 4');
   await expect(page.getByRole('table', { name: 'Recent readings in mg/dl' })).toBeVisible();
 });
@@ -76,7 +77,7 @@ test('after a log out, Back shows nothing private', async ({ page, user }) => {
 test('a log out cancels the login also for a copy of the cookie', async ({ page, user }) => {
   const [cookie] = await page.context().cookies();
   await page.goto('/dashboard');
-  await expect(heading(page, `Hello, ${user.name}`)).toBeVisible();
+  await expect(greeting(page, user.name)).toBeVisible();
   await logOut(page);
 
   await page.context().addCookies([cookie]);

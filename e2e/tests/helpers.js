@@ -61,6 +61,14 @@ export function heading(page, name) {
   return page.getByRole('heading', { name, exact: true });
 }
 
+// The title of the Dashboard greets by the hour of the server, so any of the 3 greetings is right.
+export function greeting(page, name) {
+  const literal = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return page.getByRole('heading', {
+    name: new RegExp(`^Good (morning|afternoon|evening), ${literal}$`),
+  });
+}
+
 export const valueField = (page) => page.getByLabel('Glucose value (40 to 600)');
 export const saveButton = (page) => page.getByRole('button', { name: 'Save reading' });
 

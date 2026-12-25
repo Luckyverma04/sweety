@@ -4,6 +4,7 @@ import {
   createUser,
   expect,
   fillLogin,
+  greeting,
   heading,
   listReadings,
   logInByApi,
@@ -44,7 +45,7 @@ test("one user cannot read, edit, delete or count another user's reading", async
 test('another tab follows a change of account', async ({ page, user }) => {
   await addReading(page, user.today, 'after_lunch', 577);
   await page.goto('/dashboard');
-  await expect(heading(page, 'Hello, Test User')).toBeVisible();
+  await expect(greeting(page, 'Test User')).toBeVisible();
   const otherTab = await page.context().newPage();
   await otherTab.goto('/dashboard');
 
@@ -54,7 +55,7 @@ test('another tab follows a change of account', async ({ page, user }) => {
   const second = newAccount('Other User');
   await api(otherTab, 'POST', '/api/auth/register', second);
   await fillLogin(otherTab, second);
-  await expect(heading(page, 'Hello, Other User')).toBeVisible();
+  await expect(greeting(page, 'Other User')).toBeVisible();
   await expect(page.getByText('577')).toHaveCount(0);
 });
 
@@ -93,7 +94,7 @@ test('a log out, a login and a save at the same moment never save for the new ac
   async function switchAccount() {
     await otherTab.getByRole('menuitem', { name: 'Log out' }).click();
     await fillLogin(otherTab, second);
-    await expect(heading(otherTab, 'Hello, Other User')).toBeVisible();
+    await expect(greeting(otherTab, 'Other User')).toBeVisible();
   }
   // The save can lose the race: the page may already be loading again for the new account.
   await Promise.all([switchAccount(), saveButton(page).click({ timeout: 2000 }).catch(() => {})]);

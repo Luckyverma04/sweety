@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { DEMO, expect, fillLogin, heading, newAccount, test } from '../tests/helpers.js';
+import { DEMO, expect, fillLogin, greeting, heading, newAccount, test } from '../tests/helpers.js';
 
 const INBOX = `http://localhost:${process.env.E2E_INBOX_PORT || 4025}`;
 const WRONG_CODE = 'This code is wrong or has expired. Check it, or send a new one.';
@@ -42,7 +42,7 @@ async function createAccount(page) {
   const account = newAccount('Ann');
   await register(page, account);
   await enterCode(page, await readCode(page, account.email));
-  await expect(heading(page, 'Hello, Ann')).toBeVisible();
+  await expect(greeting(page, 'Ann')).toBeVisible();
   return account;
 }
 
@@ -68,9 +68,9 @@ test('a new account needs the code from the email', async ({ page }) => {
 
   await enterCode(page, ` ${code.slice(0, 3)} ${code.slice(3)}`);
 
-  await expect(heading(page, 'Hello, Ann')).toBeVisible();
+  await expect(greeting(page, 'Ann')).toBeVisible();
   await page.reload();
-  await expect(heading(page, 'Hello, Ann')).toBeVisible();
+  await expect(greeting(page, 'Ann')).toBeVisible();
 });
 
 test('a refresh keeps the code page, which then asks for the password', async ({ page }) => {
@@ -87,7 +87,7 @@ test('a refresh keeps the code page, which then asks for the password', async ({
   await page.getByLabel('Your password').fill(account.password);
   await enterCode(page, code);
 
-  await expect(heading(page, 'Hello, Ann')).toBeVisible();
+  await expect(greeting(page, 'Ann')).toBeVisible();
 });
 
 test('a new code can be sent only after the wait, and replaces the old one', async ({ page }) => {
@@ -111,7 +111,7 @@ test('a new code can be sent only after the wait, and replaces the old one', asy
     await expect(codeField(page)).toHaveAccessibleDescription(WRONG_CODE);
   }
   await enterCode(page, second);
-  await expect(heading(page, 'Hello, Ann')).toBeVisible();
+  await expect(greeting(page, 'Ann')).toBeVisible();
 });
 
 test('logging in to an unfinished account leads to the code page', async ({ page, browser }) => {
@@ -127,7 +127,7 @@ test('logging in to an unfinished account leads to the code page', async ({ page
   expect(await other.context().cookies()).toEqual([]);
   // The newest email has the code that works, whether the log in was within the wait or after it.
   await enterCode(other, await readCode(other, account.email));
-  await expect(heading(other, 'Hello, Ann')).toBeVisible();
+  await expect(greeting(other, 'Ann')).toBeVisible();
 });
 
 test('a forgotten password is replaced, and every old login ends', async ({ page, browser }) => {
@@ -147,7 +147,7 @@ test('a forgotten password is replaced, and every old login ends', async ({ page
   await fillLogin(other, account);
   await expect(other.getByRole('alert')).toHaveText('Invalid email or password.');
   await fillLogin(other, { ...account, password: 'a-newer-password' });
-  await expect(heading(other, 'Hello, Ann')).toBeVisible();
+  await expect(greeting(other, 'Ann')).toBeVisible();
 });
 
 test('an address with an account and one without see the same pages', async ({ page, browser }) => {
@@ -181,7 +181,7 @@ test('the demo user logs in without a code', async ({ page }) => {
   await page.goto('/login');
   await fillLogin(page, DEMO);
 
-  await expect(heading(page, 'Hello, Demo User')).toBeVisible();
+  await expect(greeting(page, 'Demo User')).toBeVisible();
 });
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'];
