@@ -28,7 +28,7 @@ const PAGES = [
 ];
 
 // Each recovery code works once, so every test that opens the console has its own.
-const [SEES, EVERY_PAGE, KEYBOARD, MESSAGE] = E2E_OWNER.recoveryCodes;
+const [SEES, EVERY_PAGE, KEYBOARD, MESSAGE, LONG_NAME] = E2E_OWNER.recoveryCodes;
 
 async function expectAccessible(page, name) {
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
@@ -261,4 +261,18 @@ test('a message of the owner reaches every page of a user', async ({ page }) => 
   await createUser(page);
   await page.goto('/dashboard');
   await expect(page.getByText('Planned work on Sunday')).toBeVisible();
+});
+
+test('a long name without spaces is whole in a dialog on a small phone', async ({ page }) => {
+  const user = await createUser(page, 'W'.repeat(100));
+  await page.context().clearCookies();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openConsole(page, LONG_NAME);
+  await page.goto(`/owner/users/${user.id}`);
+  await page.getByRole('button', { name: 'Disable account' }).click();
+
+  const dialog = page.getByRole('alertdialog');
+  const cut = await dialog.evaluate((box) => box.scrollWidth - box.clientWidth);
+
+  expect(cut).toBeLessThanOrEqual(0);
 });
