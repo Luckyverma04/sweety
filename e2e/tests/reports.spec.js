@@ -105,6 +105,8 @@ test('a day without a reading is a gap in the chart, never 0', async ({ page, us
     ['2025-03-05', 'after_lunch', 140],
   ]);
   await page.goto('/reports/month-to-date?date=2025-03-05');
+  // A chart is drawn only near the screen.
+  await page.locator('figure', { hasText: 'After lunch' }).scrollIntoViewIfNeeded();
   const chart = page.getByRole('application', { name: /^Chart of the After lunch readings/ });
 
   // A dot for each reading, and a line in 2 pieces around 3 March.
@@ -118,6 +120,25 @@ test('a day without a reading is a gap in the chart, never 0', async ({ page, us
 
   const row = page.getByRole('row', { name: /1 Mar 2025/ });
   await expect(row.getByRole('cell').filter({ hasText: 'No reading' })).toHaveCount(3);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true });
+
+  test('the last chart is drawn only once the person scrolls to it', async ({ page, user }) => {
+    await addAll(page, READINGS);
+    await page.goto('/reports/monthly?date=2025-03-10');
+    const figure = (label) => page.locator('figure', { hasText: label });
+
+    await expect(figure('Morning (fasting)').getByRole('application')).toBeVisible();
+    await expect(figure('After dinner').getByRole('application')).toHaveCount(0);
+    // Its text is there all the same, for a screen reader.
+    await expect(figure('After dinner')).toContainText('Chart of the After dinner readings');
+
+    await figure('After dinner').scrollIntoViewIfNeeded();
+
+    await expect(figure('After dinner').getByRole('application')).toBeVisible();
+  });
 });
 
 test('Save as CSV gives the readings of the report', async ({ page, user }) => {

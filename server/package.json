@@ -9,6 +9,7 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "dev:fake-email": "node tests/startWithFakeBrevo.js",
     "db:setup": "node db/setup.js",

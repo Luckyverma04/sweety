@@ -282,3 +282,33 @@ test('nothing on the Dashboard jumps when the readings arrive', async ({ page })
   // close to 0.
   expect(await page.evaluate(() => window.shift)).toBeLessThan(0.01);
 });
+
+for (const [path, request, ready] of [
+  ['/dashboard', '**/api/readings?**', (page) => page.getByRole('application')],
+  ['/readings', '**/api/readings?**', (page) => page.getByRole('region', { name: 'Calendar' })],
+  ['/reports/monthly', '**/api/reports/**', (page) => page.getByRole('application').first()],
+]) {
+  test(`${path} shows the shape of what is coming while it loads`, async ({ page }) => {
+    await logInByApi(page, DEMO);
+    let release;
+    const held = new Promise((resolve) => {
+      release = resolve;
+    });
+    await page.route(request, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(path);
+    // The grey boxes are hidden from screen readers, which hear one text instead.
+    const shape = page.locator('main [aria-hidden="true"].animate-late');
+
+    await expect(shape.first()).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Loading…' })).toHaveCount(1);
+    await expectNoViolations(page, path);
+    release();
+
+    await expect(ready(page)).toBeVisible();
+    await expect(shape).toHaveCount(0);
+    await expect(page.getByText('Loading…')).toHaveCount(0);
+  });
+}

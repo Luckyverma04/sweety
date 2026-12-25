@@ -79,6 +79,17 @@ function readWholeNumber(name, standard) {
   return value;
 }
 
+// The address that people open, only for a host that passes /api on to the server, such as Amplify.
+// It must be nothing but the address, because it is compared with the Origin header as it is.
+function readAppOrigin() {
+  if (!process.env.APP_URL) return undefined;
+  const url = URL.parse(process.env.APP_URL);
+  if (!url || !['http:', 'https:'].includes(url.protocol) || url.href !== `${url.origin}/`) {
+    throw new Error('APP_URL must be an address such as https://sweety.example.com, or empty.');
+  }
+  return url.origin;
+}
+
 export const config = {
   isProduction,
   port: Number(process.env.PORT || 4000),
@@ -88,6 +99,7 @@ export const config = {
   loginLimit: readWholeNumber('LOGIN_LIMIT', 10),
   registerLimit: readWholeNumber('REGISTER_LIMIT', 20),
   proxyCount: readWholeNumber('TRUST_PROXY', 0),
+  appOrigin: readAppOrigin(),
   isDemoSeedAllowed: process.env.ALLOW_DEMO_SEED === 'true',
   isEmailOn,
   brevo: {

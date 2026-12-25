@@ -1,6 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { REPORTS } from '../reports.js';
+import Skeleton from './Skeleton.jsx';
 
 // How many days each report shows, drawn as dots: one day, part of a month, a month.
 const DAYS_DRAWN = { daily: 1, 'month-to-date': 14, monthly: 30 };
@@ -19,6 +20,23 @@ function DayDots({ count }) {
         />
       ))}
     </svg>
+  );
+}
+
+// The same heading and cards before the readings are here, so that nothing moves when they arrive.
+export function ReportLinksShape() {
+  return (
+    <div>
+      <Skeleton className="mb-4 h-8 w-28" />
+      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
+        {REPORTS.map(({ type }) => (
+          <div key={type} className="grid gap-3 rounded-card border border-line bg-surface p-5">
+            <Skeleton className="h-5 w-17" />
+            <Skeleton className="h-12.5" />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 

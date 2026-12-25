@@ -42,11 +42,18 @@
 
   --animate-appear: appear 160ms ease-out;
   --animate-turn: turn 200ms ease-out;
+  /* Nothing for 200 ms, then there. */
+  --animate-late: late 1ms 200ms backwards;
 
   @keyframes appear {
     from {
       opacity: 0;
       transform: translateY(6px);
+    }
+  }
+  @keyframes late {
+    from {
+      opacity: 0;
     }
   }
   @keyframes turn {

@@ -160,6 +160,15 @@ test('/me returns the user, and today and the hour in APP_TIMEZONE', async () =>
   expect(response.body).toEqual({ user: PUBLIC_TEST_USER, today: '2026-10-15', hour: 0 });
 });
 
+// The same query checks the login and reads the person, so it must not send more of the row.
+test('/me holds only the id, the name and the email of the user', async () => {
+  const agent = await logInAgent();
+
+  const { body } = await agent.get('/api/auth/me');
+
+  expect(Object.keys(body.user).sort()).toEqual(['email', 'id', 'name']);
+});
+
 test('/me without a cookie gives 401', async () => {
   const response = await request(app).get('/api/auth/me');
 

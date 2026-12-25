@@ -10,7 +10,7 @@ import {
   sendVerificationCode,
   startRegistration,
 } from '../services/registrations.js';
-import { createUser, findUserById, findUserByLogin, WRONG_LOGIN } from '../services/users.js';
+import { createUser, findUserByLogin, WRONG_LOGIN } from '../services/users.js';
 import { getHour, getToday } from '../utils/dates.js';
 import { HttpError } from '../utils/httpError.js';
 import { clearLoginCookie, readLoginCookie, setLoginCookie } from '../utils/loginCookie.js';
@@ -70,7 +70,6 @@ authRouter.post('/logout', async (req, res) => {
   res.status(204).end();
 });
 
-authRouter.get('/me', requireAuth, async (req, res) => {
-  const user = await findUserById(req.userId);
-  res.json({ user, today: getToday(), hour: getHour() });
+authRouter.get('/me', requireAuth, (req, res) => {
+  res.json({ user: req.user, today: getToday(), hour: getHour() });
 });

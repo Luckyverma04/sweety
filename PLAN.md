@@ -76,7 +76,7 @@ The README has the main ones under Notes.
 | Password | At least 8 characters and at most 72 bytes. At login, a longer one is a wrong password | bcrypt ignores anything after 72 bytes, so it would accept a longer password that starts with the right one |
 | Logout | Clears the cookie and cancels its token, in a small table that forgets a token when it would expire anyway | A copied token must stop working. Other devices stay logged in |
 | Login limit | 10 failed logins and 20 tries to register (also refused ones) for each internet address in 15 minutes, counted in memory. Both can be changed in `.env` | Stops guessing without an extra service such as Redis |
-| Requests from other websites | Refused when they would change something: first by `Sec-Fetch-Site`, and in old browsers by `Origin` | The cookie is `SameSite=Lax`, but any website could still log a person out |
+| Requests from other websites | Refused when they would change something: first by `Sec-Fetch-Site`, and in old browsers by `Origin`, which must have the server's own host or be exactly `APP_URL` | The cookie is `SameSite=Lax`, but any website could still log a person out |
 | Open tabs and windows | A log in or log out reloads the others, and returning to a tab asks `/me` again. Every request also names the account on the page, and the server refuses it when the cookie belongs to another | No tab keeps showing another account, or yesterday's date after midnight. The message to other tabs can be late or lost, and then the server still saves nothing for the wrong account |
 | Start page | The Dashboard: the 4 slots of one day, the 14 days up to it, and links to the reports. One request brings all 14 days | The day's readings can be added at once, and the parts of the page cannot disagree |
 | Date on the Dashboard, Readings and Reports pages | Kept in the address as `?date=`; today is left out | A refresh keeps the day, and other pages can link to a date |
@@ -103,7 +103,8 @@ The README has the main ones under Notes.
 | Brevo key | Refused at start if it has a space, a line break or another such character | `fetch` quotes such a value in its error message, which goes to the log |
 | Month chart | In the Month-to-date and Monthly reports, one small line chart for each slot, all on the same scale | After breakfast, lunch and dinner lie close together, so 4 lines in one chart would cover each other |
 | A day without a reading | A gap in the line, never 0 | Nobody measured 0 |
-| No answer from the server | After 10 seconds there is a message. Nothing is sent again by itself | The save may have arrived. Trying again by hand is safe, because the same slot cannot be filled twice |
+| No answer from the server | After 10 seconds there is a message. A request that changes data is never sent again by itself | The save may have arrived. Trying again by hand is safe, because the same slot cannot be filled twice |
+| A server that is waking up | Only the first `GET /api/auth/me` of a visit waits: 35 seconds a try, 2 between tries, no new try after 90. After 4 seconds it says "The server is waking up. This can take a minute." A timeout or a page in place of an answer counts as waking, but not a 502 or a refused connection | A free hosted server needs about a minute, and reading changes nothing. A server that is really away must still show its error at once |
 | Demo user | `db:seed` refuses `NODE_ENV=production` and a database on another computer, unless `ALLOW_DEMO_SEED=true` | Its password is public |
 | The chart's file does not load | The numbers stay, with a message in place of the chart | A report with health data must not turn into an empty page |
 

@@ -7,8 +7,9 @@ import DayReadings from '../components/DayReadings.jsx';
 import LoadError from '../components/LoadError.jsx';
 import Logbook from '../components/Logbook.jsx';
 import Panel from '../components/Panel.jsx';
-import ReportLinks from '../components/ReportLinks.jsx';
+import ReportLinks, { ReportLinksShape } from '../components/ReportLinks.jsx';
 import SlotPicture from '../components/sky/SlotPicture.jsx';
+import Skeleton, { SkeletonPanel, SkeletonTable } from '../components/Skeleton.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { addDays, formatDay, formatFullDate } from '../dates.js';
 import { useApi } from '../hooks/useApi.js';
@@ -47,7 +48,7 @@ function LastReadings({ from, to, readings }) {
         title={`${DAYS_SHOWN} days to ${formatDay(to)}`}
         action={<span className="text-ink-soft">mg/dl</span>}
       >
-        <Suspense fallback={<div className="h-67.5 animate-pulse rounded-xl bg-quiet" />}>
+        <Suspense fallback={<Skeleton className="h-67.5" />}>
           <TrendChart from={from} to={to} readings={readings} />
         </Suspense>
       </Panel>
@@ -58,6 +59,26 @@ function LastReadings({ from, to, readings }) {
         />
       </Panel>
     </div>
+  );
+}
+
+// The chart, the recent readings and the report links, before the readings are here.
+function LowerShape() {
+  return (
+    <>
+      <p className="sr-only" role="status">
+        Loading…
+      </p>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <SkeletonPanel>
+          <Skeleton className="h-67.5" />
+        </SkeletonPanel>
+        <SkeletonPanel>
+          <SkeletonTable lines={LOGBOOK_DAYS} />
+        </SkeletonPanel>
+      </div>
+      <ReportLinksShape />
+    </>
   );
 }
 
@@ -101,12 +122,15 @@ export default function Dashboard() {
         )}
       </section>
       {/* Together, so that the links are not drawn first and then pushed down the page. */}
-      {data && !error && (
-        <>
-          <LastReadings from={from} to={date} readings={data.readings} />
-          <ReportLinks search={search} />
-        </>
-      )}
+      {!error &&
+        (data ? (
+          <>
+            <LastReadings from={from} to={date} readings={data.readings} />
+            <ReportLinks search={search} />
+          </>
+        ) : (
+          <LowerShape />
+        ))}
     </div>
   );
 }

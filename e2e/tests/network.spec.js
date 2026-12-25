@@ -13,6 +13,20 @@ test('says so when the server is away at the start, and can try again', async ({
   await expect(heading(page, 'Log in')).toBeVisible();
 });
 
+test('waits for a server that is waking up', async ({ page }) => {
+  let tries = 0;
+  // The first answer is what a proxy sends when the server does not answer in time.
+  await page.route('**/api/auth/me', (route) => {
+    tries += 1;
+    return tries === 1 ? route.fulfill({ status: 504, body: 'Gateway timeout' }) : route.continue();
+  });
+
+  await page.goto('/login');
+
+  await expect(heading(page, 'Log in')).toBeVisible();
+  expect(tries).toBe(2);
+});
+
 test('says so when readings cannot be loaded, and can try again', async ({ page, user }) => {
   await page.route('**/api/readings?**', (route) => route.abort());
   await page.goto('/dashboard');
