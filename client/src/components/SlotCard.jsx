@@ -1,15 +1,26 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Check, Clock, Minus, Pencil, Plus, Trash2 } from 'lucide-react';
+import { describeUsualTime } from '../slotTimes.js';
 import { SLOT_ICONS, SLOT_LABELS } from '../slots.js';
 import { buttonClass } from './buttonClass.js';
-import SlotPicture from './sky/SlotPicture.jsx';
+import SlotPicture from './SlotPicture.jsx';
 
-function CardValue({ reading }) {
-  if (!reading) return <p className="text-ink-soft">Not recorded</p>;
+const STATES = {
+  recorded: ['Recorded', Check],
+  upcoming: ['Upcoming', Clock],
+  missing: ['Not recorded', Minus],
+};
+
+function CardValue({ slot, reading, state }) {
+  if (!reading) {
+    return (
+      <p className="text-ink-soft">
+        {state === 'upcoming' ? describeUsualTime(slot) : 'No reading yet'}
+      </p>
+    );
+  }
   return (
-    <p className="flex items-baseline gap-1.5">
-      <strong className="text-[2.5rem] leading-none font-semibold tracking-[-0.03em] sm:text-[3.25rem]">
-        {reading.value}
-      </strong>
+    <p className="flex items-baseline gap-1">
+      <strong className="text-4xl leading-none font-bold tracking-[-0.02em]">{reading.value}</strong>
       <span className="text-ink-soft">mg/dl</span>
     </p>
   );
@@ -22,25 +33,24 @@ function CardButtons({ slot, hasReading, onEdit, onDelete }) {
   const EditIcon = hasReading ? Pencil : Plus;
 
   return (
-    <>
+    <div className="ml-auto flex">
       <button
         id={`edit-${slot}`}
-        className={buttonClass(
-          hasReading ? 'outline' : 'soft',
-          // The narrowest phones have no room for "Edit" beside the value.
-          hasReading ? 'px-3 max-[22.5rem]:w-11 sm:px-4' : 'px-3 sm:px-4'
-        )}
+        className={buttonClass(hasReading ? 'outline' : 'primary', 'min-w-11 px-3')}
         type="button"
         aria-label={`${editText} ${label}`}
         onClick={onEdit}
       >
         <EditIcon className="size-4" />
-        <span className={hasReading ? 'max-[22.5rem]:hidden' : ''}>{editText}</span>
+        {/* 4 narrow cards, and the narrowest phones, have no room for "Edit" beside the value. */}
+        <span className={hasReading ? 'max-[22.5rem]:hidden lg:max-xl:hidden' : ''}>
+          {editText}
+        </span>
       </button>
       {hasReading && (
         <button
           id={`delete-${slot}`}
-          className={buttonClass('ghost', 'w-11 max-sm:-mr-2')}
+          className={buttonClass('ghost', 'w-11 -mr-2')}
           type="button"
           aria-label={`Delete ${label}`}
           onClick={onDelete}
@@ -48,49 +58,52 @@ function CardButtons({ slot, hasReading, onEdit, onDelete }) {
           <Trash2 className="size-4" />
         </button>
       )}
-    </>
+    </div>
   );
 }
 
 // One moment of the day, with the picture of its hour and its reading or a button to add one: a
-// row on a phone, and a card on a wider screen.
-export default function SlotCard({ slot, reading, isLoading, onEdit, onDelete }) {
+// row on a phone, and a card on a wider screen. state is 'recorded', 'upcoming' or 'missing'.
+export default function SlotCard({
+  slot,
+  reading,
+  state = reading ? 'recorded' : 'missing',
+  isLoading,
+  onEdit,
+  onDelete,
+}) {
   const Icon = SLOT_ICONS[slot];
+  const [stateText, StateIcon] = STATES[state];
 
   return (
-    <li
-      className={
-        'grid grid-cols-[4rem_1fr] overflow-hidden rounded-card border border-line ' +
-        'bg-surface shadow-card min-[22.5rem]:grid-cols-[5.75rem_1fr] sm:flex ' +
-        'sm:flex-col'
-      }
-    >
-      <SlotPicture slot={slot} isRecorded={Boolean(reading)} className="sm:h-23" />
-      <div
-        className={
-          'grid min-w-0 flex-1 grid-cols-[1fr_auto] content-center items-center gap-x-2 ' +
-          'gap-y-1 p-3 max-[22.5rem]:px-2 sm:grid-cols-1 sm:gap-y-3 sm:p-5'
-        }
-      >
-        <h2 className="col-span-full flex items-center gap-2 font-semibold">
-          <Icon className="size-4.5 shrink-0 text-ink-soft" aria-hidden="true" />
+    <li className="tile grid grid-cols-[6rem_1fr] overflow-hidden sm:flex sm:flex-col">
+      <div className="relative min-h-32 sm:h-34 sm:min-h-0">
+        <SlotPicture slot={slot} isRecorded={Boolean(reading)} />
+        {!isLoading && (
+          <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded-lg bg-surface px-1.5 py-0.5 text-xs font-bold shadow-card sm:bottom-2.5 sm:left-2.5 sm:px-2 sm:text-[0.8125rem]">
+            <StateIcon className="size-3 text-accent max-sm:hidden" aria-hidden="true" />
+            {stateText}
+          </span>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 p-3 sm:p-4">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <Icon className="size-4.5 shrink-0 text-accent max-sm:hidden" aria-hidden="true" />
           {SLOT_LABELS[slot]}
         </h2>
-        <div className="flex h-11 items-center sm:h-13">
+        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1">
           {isLoading ? (
             <span className="h-9 w-28 animate-pulse rounded-xl bg-quiet" />
           ) : (
-            <CardValue reading={reading} />
-          )}
-        </div>
-        <div className="flex min-h-11 gap-1">
-          {!isLoading && (
-            <CardButtons
-              slot={slot}
-              hasReading={Boolean(reading)}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
+            <>
+              <CardValue slot={slot} reading={reading} state={state} />
+              <CardButtons
+                slot={slot}
+                hasReading={Boolean(reading)}
+                onEdit={onEdit}
+                onDelete={onDelete}
+              />
+            </>
           )}
         </div>
       </div>

@@ -11,6 +11,8 @@ function readPolicy() {
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Every picture and font is a file of its own: the policy of the hosted page refuses data: ones.
+  build: { assetsInlineLimit: 0 },
   // For `npm test`. jsdom is a browser page without a screen.
   test: { environment: 'jsdom', setupFiles: ['./tests/setup.js'] },
   preview: { headers: { 'Content-Security-Policy': readPolicy() } },

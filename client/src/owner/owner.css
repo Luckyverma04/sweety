@@ -2,16 +2,16 @@
    color-scheme on an element does nothing, because the build fixes light-dark() at the root, so
    the tokens get their dark values again. */
 .owner-night {
-  --color-page: #0c1326;
-  --color-surface: #141d35;
-  --color-raised: #1b2642;
-  --color-quiet: #202b48;
-  --color-line: #2a3757;
-  --color-line-strong: #7585a8;
-  --color-ink: #e9eef8;
-  --color-ink-soft: #aab6d0;
-  --color-accent: #74cfc4;
-  --color-accent-soft: #1b3a4e;
+  --color-page: #0b1130;
+  --color-surface: #141c44;
+  --color-raised: #1a2352;
+  --color-quiet: #202a58;
+  --color-line: #2b366c;
+  --color-line-strong: #7884bd;
+  --color-ink: #eef0fb;
+  --color-ink-soft: #b2bade;
+  --color-accent: #86d8c8;
+  --color-accent-soft: #1f3560;
   color: var(--color-ink);
   background: var(--color-page);
 }
@@ -19,13 +19,13 @@
 /* On a phone the bar is the rail, lying down. */
 @media (width < 48rem) {
   .owner-bar {
-    --color-page: #0c1326;
-    --color-quiet: #202b48;
-    --color-line: #2a3757;
-    --color-line-strong: #7585a8;
-    --color-ink: #e9eef8;
-    --color-ink-soft: #aab6d0;
-    --color-accent: #74cfc4;
+    --color-page: #0b1130;
+    --color-quiet: #202a58;
+    --color-line: #2b366c;
+    --color-line-strong: #7884bd;
+    --color-ink: #eef0fb;
+    --color-ink-soft: #b2bade;
+    --color-accent: #86d8c8;
     color: var(--color-ink);
     background: var(--color-page);
   }

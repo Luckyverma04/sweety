@@ -1,36 +1,49 @@
+import { useId } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import DateNav from '../components/DateNav.jsx';
 import LoadError from '../components/LoadError.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import ReportDetails from '../components/ReportDetails.jsx';
-import Skeleton, { SkeletonCharts, SkeletonPanel, SkeletonTable } from '../components/Skeleton.jsx';
+import Skeleton, { SkeletonPanel, SkeletonTable } from '../components/Skeleton.jsx';
 import { useAuth } from '../context/useAuth.js';
-import { formatFullDate } from '../dates.js';
+import { formatDay, formatFullDate } from '../dates.js';
 import { useApi } from '../hooks/useApi.js';
 import { useSelectedDate } from '../hooks/useSelectedDate.js';
-import { REPORTS } from '../reports.js';
+import { getCoveredDays, REPORTS } from '../reports.js';
 import NotFound from './NotFound.jsx';
 
-// Links and not buttons: each report has its own address, so Back and a refresh work.
-function ReportTabs({ type }) {
+function describeDays(days) {
+  if (!days) return '';
+  const { from, to } = days;
+  return from === to ? formatDay(from) : `${formatDay(from)} – ${formatDay(to)}`;
+}
+
+// Links and not buttons: each report has its own address, so Back and a refresh work. Each says
+// which days it would show.
+function ReportChoices({ type, date }) {
   const { search } = useLocation();
+  const id = useId();
+
   return (
-    <nav
-      className="mb-8 flex rounded-xl bg-quiet p-1 sm:inline-flex print:hidden"
-      aria-label="Report"
-    >
+    <nav className="grid gap-2 min-[30rem]:grid-cols-3 print:hidden" aria-label="Report">
       {REPORTS.map((one) => (
         <Link
           key={one.type}
           className={
-            'flex h-11 flex-1 items-center justify-center rounded-lg px-2 font-semibold ' +
-            'whitespace-nowrap text-ink-soft hover:text-ink aria-[current=page]:bg-surface ' +
-            'aria-[current=page]:text-accent sm:px-6'
+            'flex min-h-11 items-center justify-between gap-x-3 rounded-xl border ' +
+            'border-line-strong bg-surface px-3 py-1.5 hover:bg-quiet min-[30rem]:block ' +
+            'aria-[current=page]:border-accent aria-[current=page]:bg-accent-soft ' +
+            'aria-[current=page]:ring-1 aria-[current=page]:ring-accent'
           }
           to={`/reports/${one.type}${search}`}
           aria-current={one.type === type ? 'page' : undefined}
+          aria-label={one.label}
+          aria-describedby={`${id}-${one.type}`}
         >
-          {one.label}
+          <span className="block font-bold">{one.label}</span>
+          <span className="block min-h-5 text-sm text-ink-soft" id={`${id}-${one.type}`}>
+            {describeDays(getCoveredDays(one.type, date))}
+          </span>
         </Link>
       ))}
     </nav>
@@ -40,23 +53,22 @@ function ReportTabs({ type }) {
 // A report before its numbers are here. A day has no chart.
 function ReportShape({ type }) {
   return (
-    <div className="grid gap-6">
+    <div className="grid gap-4">
       <p className="sr-only" role="status">
         Loading…
       </p>
-      <Skeleton className="h-29.25 w-64 sm:h-14.25" />
-      {/* The panel of the 4 numbers, with the same lines and sizes. */}
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line lg:grid-cols-4">
-        {['highest', 'lowest', 'average', 'count'].map((number) => (
-          <div key={number} className="bg-surface p-4 sm:p-6">
-            <Skeleton className="h-6.25 w-20" />
-            <Skeleton className="mt-1 h-11.25 w-24 sm:h-15 lg:h-18.75" />
+      <Skeleton className="h-23 w-64 sm:h-13" />
+      <div className="grid grid-cols-3 gap-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-4">
+        {['average', 'highest', 'lowest', 'count'].map((number) => (
+          <div key={number} className="tile p-4 first:col-span-3 lg:first:col-span-1">
+            <Skeleton className="h-6 w-16" />
+            <Skeleton className="mt-1 h-17 w-full max-w-28" />
           </div>
         ))}
       </div>
       {type !== 'daily' && (
         <SkeletonPanel>
-          <SkeletonCharts />
+          <Skeleton className="h-70" />
         </SkeletonPanel>
       )}
       <SkeletonPanel>
@@ -75,13 +87,16 @@ function Report({ type, covers }) {
     <>
       <PageHeader
         title="Reports"
+        art="reports"
         // The server has accepted the date once there is data.
         subtitle={`Selected date: ${formatFullDate(date)}`}
         isPending={!data}
       >
-        <DateNav label="Selected date" />
+        <ReportChoices type={type} date={date} />
       </PageHeader>
-      <ReportTabs type={type} />
+      <div className="tile mb-4 p-2 sm:inline-block print:hidden">
+        <DateNav label="Selected date" step={type === 'monthly' ? 'month' : 'day'} />
+      </div>
       {error && <LoadError error={error} onRetry={reload} />}
       {data && (
         <ReportDetails

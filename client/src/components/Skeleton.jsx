@@ -14,7 +14,7 @@ export default function Skeleton({ className = '' }) {
 // A Panel with a grey box in place of its heading.
 export function SkeletonPanel({ children }) {
   return (
-    <div className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
+    <div className="tile p-4 sm:p-5">
       <Skeleton className="mb-4 h-7 w-44" />
       {children}
     </div>
