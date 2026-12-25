@@ -17,10 +17,10 @@ const readings = [
   reading(5, '2026-11-20', 'after_lunch', 50),
 ];
 
-function visit() {
+function visit(today = TODAY) {
   const fetch = fakeFetch((path) =>
     path === '/api/auth/me'
-      ? reply(200, { user: ANN, today: TODAY, hour: 10 })
+      ? reply(200, { user: ANN, today, hour: 10 })
       : reply(200, { readings })
   );
   render(
@@ -46,6 +46,14 @@ test('asks for the readings from the start of the 14 days up to today', async ()
 
   const paths = fetch.mock.calls.map(([path]) => path);
   expect(paths).toContain('/api/readings?from=2026-11-19&to=2026-12-02');
+});
+
+test('asks from the 1st of the month when that is more than 14 days back', async () => {
+  const fetch = visit('2026-12-25');
+  await screen.findByRole('heading', { name: '14 days to 25 Dec' });
+
+  const paths = fetch.mock.calls.map(([path]) => path);
+  expect(paths).toContain('/api/readings?from=2026-12-01&to=2026-12-25');
 });
 
 test('counts only the days of this month in the month tile', async () => {
