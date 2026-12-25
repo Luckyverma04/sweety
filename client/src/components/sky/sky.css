@@ -11,12 +11,6 @@
 
 :root {
   --night: 0;
-  /* The colours of a moment that is not over the sky. .sky-frame has its own. */
-  --sky-paper: var(--color-surface);
-  --sky-fill: var(--color-accent);
-  --sky-on: var(--color-on-accent);
-  --sky-ring: var(--color-line-strong);
-  --sky-ink: var(--color-ink);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -349,6 +343,13 @@
   }
 }
 
+/* On a narrower Dashboard the words stand over the water, where the reflection would cross them. */
+@media (width < 64rem) {
+  .sky-hero .sky-glints {
+    display: none;
+  }
+}
+
 /* The page that does not exist: a low sun in a lot of mist. */
 .sky-lost {
   --cx: 50%;
@@ -448,10 +449,6 @@
 /* A change of theme. The sky goes on moving by itself, so it is not faded as a picture. The rest of
    the page cross-fades while the sun goes down. The header, the bar of a phone and the message are
    faded on their own, or the sky would be drawn over them. */
-::view-transition {
-  pointer-events: none;
-}
-
 /* Short, because no click reaches the page while the old picture fades. The group is named too:
    its own time counts for the end of the transition. */
 ::view-transition-group(*),
@@ -491,5 +488,13 @@
 
   .sky {
     display: none;
+  }
+
+  /* A landscape page ends near the centre of the wide arc, where the moments lie before they are
+     turned, and would cut them. The small arc of a phone keeps them on the page. */
+  .sky-hero {
+    --cy: calc(100% + 160px);
+    --r: 360px;
+    --spread: 6.17deg;
   }
 }

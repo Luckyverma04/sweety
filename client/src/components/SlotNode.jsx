@@ -10,7 +10,7 @@ export default function SlotNode({ slot, isRecorded }) {
 
   return (
     <span
-      className={`grid size-12 shrink-0 place-items-center rounded-full border-2 transition-colors duration-500 ${look}`}
+      className={`keep-fill grid size-12 shrink-0 place-items-center rounded-full border-2 transition-colors duration-500 ${look}`}
       aria-hidden="true"
     >
       <Icon className="size-5" />

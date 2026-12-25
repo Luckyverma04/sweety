@@ -20,7 +20,7 @@ function SlotDots({ recorded }) {
         <span
           key={slot}
           // The 2 outer dots are lower.
-          className={`size-1.5 rounded-full border ${index % 3 === 0 ? 'translate-y-0.5' : ''} ${recorded.includes(slot) ? 'border-accent bg-accent' : 'border-line-strong'}`}
+          className={`keep-fill size-1.5 rounded-full border ${index % 3 === 0 ? 'translate-y-0.5' : ''} ${recorded.includes(slot) ? 'border-accent bg-accent' : 'border-line-strong'}`}
         />
       ))}
     </span>

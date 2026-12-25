@@ -260,6 +260,8 @@ test('the theme follows the device until one is chosen, and the choice stays', a
 
   await chooseTheme(page, 'Same as device');
   expect(await pageColour(page)).toBe(PAGE_COLOUR.dark);
+  // The sky is night too: 1 is night.
+  await expect(page.locator('.sky-frame')).toHaveCSS('--sky', '1');
 });
 
 for (const colorScheme of ['light', 'dark']) {
@@ -418,3 +420,14 @@ for (const path of ['/readings', '/reports/daily', '/readings?date=2020-01-01'])
     expect(await page.evaluate(() => window.shift)).toBeLessThan(0.01);
   });
 }
+
+// Below this width the words stand over the water, and the moon on it would hide them.
+test('the sun and moon have no reflection on a narrower Dashboard', async ({ page, user }) => {
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto('/dashboard');
+  await expect(greeting(page, user.name)).toBeVisible();
+
+  for (const glints of await page.locator('.sky-hero .sky-glints').all()) {
+    await expect(glints).toBeHidden();
+  }
+});

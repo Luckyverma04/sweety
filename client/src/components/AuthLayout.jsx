@@ -22,9 +22,10 @@ let hasRisen = false;
 // the other. On a phone the valley is a band above the form. The valley stays while the pages
 // change, so it is not drawn anew each time.
 export default function AuthLayout() {
-  // The router also accepts /Login and /login/.
+  // The router also accepts /Login and /login/, and spellings such as /login// that are not in the
+  // list. Those show the valley of Login.
   const path = useLocation().pathname.toLowerCase().replace(/\/$/, '');
-  const { prop, at, line } = SCENES[path];
+  const { prop, at, line } = SCENES[path] ?? SCENES['/login'];
   const [rises] = useState(() => path === '/login' && !hasRisen);
 
   useEffect(() => {
