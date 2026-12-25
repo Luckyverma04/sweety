@@ -10,7 +10,7 @@ A recording of about 2 and a half minutes.
 | 0:10 | Press the eye button, then log in as `demo@example.com` | "Passwords are stored as bcrypt hashes. The login is a cookie that scripts on the page cannot read." |
 | 0:20 | The Dashboard: the arc, the 4 cards, the chart | "The Dashboard shows today. Two of four moments are recorded. Below are the last 14 days." |
 | 0:35 | Press "Add After lunch", type `95.5`, save | "The server checks every value. A decimal is refused, with a message beside the field, and my text stays." |
-| 0:50 | Change it to `130` and save | "Now it is saved, and the arc fills." |
+| 0:50 | Change it to `130` and save | "Now it is saved, and its moment on the arc fills." |
 | 1:00 | Press "Add After dinner", choose the slot "After lunch", type `120`, save, then close | "Each slot can be filled only once a day. The database checks this too." |
 | 1:15 | Edit the After lunch reading to `135`, then delete it and confirm | "Readings can be edited, and deleting asks first." |
 | 1:30 | Open Readings, pick an earlier day in the calendar | "The dots show how full each day is. Dates in the future cannot be chosen." |

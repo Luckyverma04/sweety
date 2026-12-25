@@ -155,8 +155,10 @@ The client loads the page again on a 409 without a field, so no other error may 
 
 ## User interface
 
-- Use only the colours in `client/src/index.css`. Each has a light and a dark value.
-- Never judge a reading by a colour or a word. Slots differ by icon, name and position.
+- Use only the colours in `client/src/index.css`. Each has a light and a dark value. Only the pictures in `components/sky` have colours of their own, never used for text, buttons or values.
+- Never judge a reading by a colour or a word. Slots differ by icon, name, place and the picture of their hour, never by their value.
+- At most one `.sky-frame` on a page: its `view-transition-name` must be unique.
+- Nothing moves in a loop, except while something loads or is sent.
 - The running app asks no other site for fonts, images or icons.
 - The space on the sides of a button goes into the second argument of `buttonClass`, not beside it.
 
