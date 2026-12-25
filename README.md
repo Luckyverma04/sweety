@@ -420,7 +420,7 @@ The app is not deployed. A deployment would need the client and the API on one a
 
 Claude Code, by Anthropic, was used to plan, write, test and review the code, in small steps with pull requests. Lucky Verma set the rules in `CLAUDE.md`, approved the plan and made the product decisions.
 
-Claude Code also did the final security review, the redesign, and the client and browser tests. Code from shadcn/ui and Magic UI was rewritten for this app. 21st.dev was used for ideas.
+Claude Code also did the final security review, the redesign, and the client and browser tests. Code from shadcn/ui was rewritten for this app. The pictures are drawn for it, in SVG and CSS. 21st.dev was used for ideas.
 
 ## Credits
 
