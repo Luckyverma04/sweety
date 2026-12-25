@@ -272,7 +272,7 @@ for (const colorScheme of ['light', 'dark']) {
     test.use({ colorScheme });
 
     test('every page', async ({ page }) => {
-      for (const path of ['/login', '/register', '/nothing']) {
+      for (const path of ['/login', '/register', '/privacy', '/nothing']) {
         await page.goto(path);
         await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
         await expectNoViolations(page, path);
@@ -285,6 +285,7 @@ for (const colorScheme of ['light', 'dark']) {
         ['/reports/month-to-date', page.getByRole('table')],
         ['/reports/monthly', page.getByRole('application').first()],
         ['/reports/daily?date=2020-01-01', page.getByText('No readings for this period yet.')],
+        ['/settings', page.getByRole('heading', { name: 'Your profile' })],
       ]) {
         await page.goto(path);
         await expect(ready).toBeVisible();

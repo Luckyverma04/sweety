@@ -57,8 +57,8 @@ function ReportShape({ type }) {
       <p className="sr-only" role="status">
         Loading…
       </p>
-      <Skeleton className="h-11 w-52 md:hidden" />
-      <div className="grid grid-cols-3 gap-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-4">
+      {/* On a phone the buttons of the report come first, in a line of their own. */}
+      <div className="grid grid-cols-3 gap-3 max-md:mt-15 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-4">
         {['average', 'highest', 'lowest', 'count'].map((number) => (
           <div key={number} className="tile p-4 first:col-span-3 lg:first:col-span-1">
             <Skeleton className="h-6 w-16" />
