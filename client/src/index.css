@@ -147,5 +147,10 @@
     * {
       box-shadow: none !important;
     }
+
+    /* A panel that is split over two pages prints its title across the chart. */
+    section {
+      break-inside: avoid;
+    }
   }
 }

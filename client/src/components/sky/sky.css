@@ -499,4 +499,12 @@
   .sky {
     display: none;
   }
+
+  /* A landscape page ends near the centre of the wide arc, where the moments lie before they are
+     turned, and would cut them. The small arc of a phone keeps them on the page. */
+  .sky-hero {
+    --cy: calc(100% + 160px);
+    --r: 360px;
+    --spread: 6.17deg;
+  }
 }
