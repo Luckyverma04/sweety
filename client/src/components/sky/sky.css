@@ -65,10 +65,13 @@
 }
 
 /* A picture of src/art: day, and night over it when there is one. */
-.scene {
-  position: relative;
-  display: block;
-  overflow: hidden;
+/* In a layer, so that a page can still hide or place its picture with a class. */
+@layer components {
+  .scene {
+    position: relative;
+    display: block;
+    overflow: hidden;
+  }
 }
 
 .scene img {
@@ -155,8 +158,12 @@
 }
 
 /* White by day, a faint blue by night. */
-.sky-clouds {
-  fill: color-mix(in srgb, rgb(142 163 220 / 0.15) var(--flip), rgb(255 255 255 / 0.69));
+.sky-clouds-day {
+  opacity: calc(0.9 - var(--sky) * 0.9);
+}
+
+.sky-clouds-night {
+  opacity: calc(var(--sky) * 0.55);
 }
 
 /* The mountains stand on the bottom edge, in front of the sun, the moon and the clouds. The night
@@ -279,17 +286,20 @@
    stay away from the logo and the line of words. */
 .sky-auth {
   --cx: 50%;
-  --cy: 330px;
+  /* On a phone the moon stands clear above the summits. */
+  --cy: 310px;
   --r: 250px;
   --d: 52px;
-  --land: 62%;
+  --land: 56%;
   /* Two masks add up: stars below the words, or right of them. */
   --star-mask:
     linear-gradient(#0000 90px, #000 110px), linear-gradient(90deg, #0000 170px, #000 190px);
 }
 
 @media (width >= 48rem) {
+  /* The sky ends softly beside the form. */
   .sky-auth {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 80px), #0000);
     --cy: 86%;
     --r: min(46vh, 330px);
     --d: 92px;
@@ -308,6 +318,18 @@
    higher. --step is the moment of the present hour: -3, -1, 1 or 3. The stars stay away from the
    words. */
 /* A soft shade behind the greeting, so a bright peak or the moon never takes it away. */
+/* The paper of the panel and its words change at the same moment. The glass of the header
+   follows the theme at once, which would leave old words on a new panel for half a second. */
+.sky-hero .glass {
+  background: color-mix(in srgb, var(--sky-paper) 76%, transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sky-hero .glass {
+    background: var(--sky-paper);
+  }
+}
+
 .sky-hero .sky::after {
   content: '';
   position: absolute;
@@ -329,6 +351,15 @@
   /* The land is low enough to show the sun and the moon above or beside its summits. */
   --land: 70%;
   --star-mask: linear-gradient(#000 55%, #0000 80%);
+}
+
+/* A phone has no free sky on the left of the sun and moon: at every hour they stand at the right,
+   beside the greeting and not on it. */
+@media (width < 40rem) {
+  .sky-hero {
+    --at: 10deg;
+    --cy: calc(100% + 124px);
+  }
 }
 
 @media (width >= 40rem) {
@@ -356,6 +387,7 @@
 @media (40rem <= width < 64rem) {
   .sky-hero {
     --cx: 78%;
+    --spread: 4deg;
   }
 }
 

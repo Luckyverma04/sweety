@@ -4,18 +4,33 @@ import { STAR_GROUPS } from './stars.js';
 
 const TIMES = ['dusk', 'day', 'night'];
 
-// 3 long, flat clouds.
-function Clouds() {
+// Where the 3 clouds stand, in a box of 1600 by 900: left edge, top, width, and which way round.
+const CLOUDS = [
+  { x: 170, y: 225, width: 340, className: 'sky-cloud-left' },
+  { x: 1030, y: 185, width: 270 },
+  { x: 640, y: 385, width: 210, isTurned: true },
+];
+
+// One soft rendered cloud, placed 3 times. The night one is loaded as the mountains are.
+function Clouds({ times }) {
   return (
     <svg className="sky-clouds" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
-      <path
-        className="sky-cloud-left"
-        d="M180 330c60-26 130-22 176-14 40-22 104-24 150 0 60-4 120 6 160 18-140 14-360 14-486-4Z" />
-      <path
-        opacity="0.8"
-        d="M1010 250c50-20 110-18 150-10 44-16 92-10 120 4 50 0 90 4 120 14-120 12-290 10-390-8Z"
-      />
-      <path opacity="0.7" d="M640 430c50-14 120-14 170-4 50-10 110-4 140 8-90 10-220 10-310-4Z" />
+      {times.map((time) => (
+        <g key={time} className={`sky-clouds-${time}`}>
+          {CLOUDS.map(({ x, y, width, className, isTurned }) => (
+            <g key={x} className={className}>
+              <image
+                href={findArt(time === 'night' ? 'cloud-night' : 'cloud')}
+                x={isTurned ? -x - width : x}
+                y={y}
+                width={width}
+                height={(width * 220) / 480}
+                transform={isTurned ? 'scale(-1 1)' : undefined}
+              />
+            </g>
+          ))}
+        </g>
+      ))}
     </svg>
   );
 }
@@ -43,8 +58,8 @@ function Mountains({ time }) {
   const phone = findArt(`hero-${time}-phone`);
   return (
     <picture className={`sky-mountains-${time}`}>
-      {phone && <source media="(max-width: 47.99rem)" srcSet={phone} />}
-      <img src={findArt(`hero-${time}`)} alt="" decoding="async" />
+      {phone && <source media="(max-width: 39.99rem)" srcSet={phone} />}
+      <img src={findArt(`hero-${time}`)} alt="" fetchPriority="high" />
     </picture>
   );
 }
@@ -53,7 +68,8 @@ function Mountains({ time }) {
 // skip all of it. sky.css places and animates the layers, from back to front: the sky and stars,
 // the sun and moon, the clouds and the mountains. rises: the sun comes up once.
 export default function Sky({ rises = false }) {
-  const landTimes = useTimesToLoad();
+  const toLoad = useTimesToLoad();
+  const landTimes = LAND_TIMES.filter((time) => toLoad.includes(time));
 
   return (
     <div className="sky" aria-hidden="true">
@@ -84,9 +100,9 @@ export default function Sky({ rises = false }) {
           <Moon />
         </div>
       </div>
-      <Clouds />
+      <Clouds times={landTimes} />
       <div className="sky-mountains">
-        {LAND_TIMES.filter((time) => landTimes.includes(time)).map((time) => (
+        {landTimes.map((time) => (
           <Mountains key={time} time={time} />
         ))}
       </div>

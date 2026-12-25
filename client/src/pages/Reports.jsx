@@ -58,7 +58,7 @@ function ReportShape({ type }) {
         Loading…
       </p>
       {/* On a phone the buttons of the report come first, in a line of their own. */}
-      <div className="grid grid-cols-3 gap-3 max-md:mt-15 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-4">
+      <div className="grid grid-cols-3 gap-3 max-sm:mt-15 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-4">
         {['average', 'highest', 'lowest', 'count'].map((number) => (
           <div key={number} className="tile p-4 first:col-span-3 lg:first:col-span-1">
             <Skeleton className="h-6 w-16" />
@@ -89,21 +89,24 @@ function Report({ type, covers }) {
         title="Reports"
         art="reports"
         subtitle={covers}
+        // On a phone the numbers come first. An empty report has a picture of its own.
+        phone={data?.report.count === 0 ? 'none' : 'beside'}
       >
         <ReportChoices type={type} date={date} />
       </PageHeader>
-      <div className="tile mb-4 p-2 sm:w-fit print:hidden">
-        <DateNav label="Selected date" step={type === 'monthly' ? 'month' : 'day'} />
-      </div>
-      {error && <LoadError error={error} onRetry={reload} />}
-      {data && (
-        <ReportDetails
-          type={type}
-          report={data.report}
-          canSave={!settings?.isCsvOff}
-        />
-      )}
-      {!data && !error && <ReportShape type={type} />}
+      <ReportDetails
+        type={type}
+        report={data?.report}
+        canSave={!settings?.isCsvOff}
+        dateNav={
+          <div className="tile p-2 max-sm:w-full">
+            <DateNav label="Selected date" step={type === 'monthly' ? 'month' : 'day'} />
+          </div>
+        }
+      >
+        {error && <LoadError error={error} onRetry={reload} />}
+        {!data && !error && <ReportShape type={type} />}
+      </ReportDetails>
     </>
   );
 }

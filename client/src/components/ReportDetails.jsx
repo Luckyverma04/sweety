@@ -26,7 +26,9 @@ function ReportNumber({ label, value, unit, note, isMain }) {
       className={`tile p-3 sm:p-4 print:p-0 ${isMain ? 'col-span-3 bg-linear-to-br! from-accent-soft to-surface lg:col-span-1' : ''}`}
     >
       <dt className="text-ink-soft">{label}</dt>
-      <dd className="flex flex-col sm:flex-row sm:items-baseline sm:gap-x-1">
+      <dd
+        className={`flex gap-x-1 ${isMain ? 'items-baseline' : 'flex-col sm:flex-row sm:items-baseline'}`}
+      >
         <strong
           className={`font-bold tracking-[-0.03em] ${isMain ? 'text-5xl sm:text-6xl' : 'text-3xl sm:text-5xl'} print:text-2xl`}
         >
@@ -56,7 +58,7 @@ function ReportNumbers({ report }) {
 
 function ReportButtons({ type, report, canSave }) {
   return (
-    <div className="flex gap-2 print:hidden">
+    <div className="ml-auto flex gap-2">
       {canSave && (
         <button
           className={buttonClass('outline', 'bg-surface px-4')}
@@ -104,37 +106,45 @@ function Overview({ type, from, to, readings }) {
   );
 }
 
-export default function ReportDetails({ type, report, canSave = true }) {
-  const { from, to, count, readings } = report;
-
+// dateNav stands in one row with the buttons of the report. It is there before the report is, so
+// that changing the date never takes the focus away; children fill the place of the report then.
+export default function ReportDetails({ type, report, canSave = true, dateNav, children }) {
   return (
     <div className="grid gap-4 print:gap-1">
       {/* The choice above and the date field already show the days, so the heading is for screen
-          readers and paper. On a wider screen the buttons share the line of the date field. */}
-      <h2 className="sr-only text-xl font-bold print:not-sr-only">{formatRange(from, to)}</h2>
-      {count > 0 && (
-        <div className="flex justify-end md:-mt-19.5 md:mb-0 md:h-15 md:items-center md:self-end print:hidden">
-          <ReportButtons type={type} report={report} canSave={canSave} />
-        </div>
+          readers and paper. */}
+      {report && (
+        <h2 className="sr-only text-xl font-bold print:not-sr-only">
+          {formatRange(report.from, report.to)}
+        </h2>
       )}
-      {count === 0 ? (
-        <EmptyReport to={to} />
-      ) : (
-        <>
-          <ReportNumbers report={report} />
-          <Overview type={type} from={from} to={to} readings={readings} />
-          {type !== 'daily' && (
-            <Panel title="Trend by time of day, in mg/dl" className="print:hidden">
-              <Suspense fallback={<SkeletonCharts />}>
-                <SlotCharts from={from} to={to} readings={readings} />
-              </Suspense>
-            </Panel>
-          )}
-          <Panel title="Readings by slot, in mg/dl">
-            <Logbook caption="Readings by slot, in mg/dl" readings={readings} />
-          </Panel>
-        </>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        {dateNav}
+        {report?.count > 0 && <ReportButtons type={type} report={report} canSave={canSave} />}
+      </div>
+      {report ? <ReportBody type={type} report={report} /> : children}
     </div>
+  );
+}
+
+function ReportBody({ type, report }) {
+  const { from, to, count, readings } = report;
+  if (count === 0) return <EmptyReport to={to} />;
+
+  return (
+    <>
+      <ReportNumbers report={report} />
+      <Overview type={type} from={from} to={to} readings={readings} />
+      {type !== 'daily' && (
+        <Panel title="Trend by time of day, in mg/dl" className="print:hidden">
+          <Suspense fallback={<SkeletonCharts />}>
+            <SlotCharts from={from} to={to} readings={readings} />
+          </Suspense>
+        </Panel>
+      )}
+      <Panel title="Readings by slot, in mg/dl">
+        <Logbook caption="Readings by slot, in mg/dl" readings={readings} />
+      </Panel>
+    </>
   );
 }

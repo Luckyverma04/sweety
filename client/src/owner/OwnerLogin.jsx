@@ -31,8 +31,9 @@ export default function OwnerLogin({ onOpen, Title }) {
     setIsSending(false);
   }
 
+  // A card, so that the words never lie on the pictures of the world behind them.
   return (
-    <div className="w-full max-w-90">
+    <div className="tile w-full max-w-100 p-5 sm:p-8">
       <title>Control Center – Sweety</title>
       <Logo />
       {Title ? <Title asChild>{heading}</Title> : heading}

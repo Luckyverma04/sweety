@@ -20,8 +20,11 @@ function readTime() {
   return isNight ? 'night' : 'day';
 }
 
-// The pictures to have: that of the present theme at once, and the other one only when the page
-// has nothing else to do. A picture that was shown stays, so that it can fade out.
+// Long enough for the first pictures to be on the screen, also on a slow line.
+const WAIT_MS = 3000;
+
+// The pictures to have: that of the present theme at once, and the other one a while after the
+// page has loaded. A picture that was shown stays, so that it can fade out.
 export function useTimesToLoad() {
   const now = useSyncExternalStore(subscribeTime, readTime);
   const [times, setTimes] = useState([now]);
@@ -30,9 +33,7 @@ export function useTimesToLoad() {
   useEffect(() => {
     let timer;
     const loadBoth = () => {
-      // Safari has no requestIdleCallback.
-      if (window.requestIdleCallback) window.requestIdleCallback(() => setTimes(TIMES));
-      else timer = setTimeout(() => setTimes(TIMES), 1500);
+      timer = setTimeout(() => setTimes(TIMES), WAIT_MS);
     };
     if (document.readyState === 'complete') loadBoth();
     else window.addEventListener('load', loadBoth, { once: true });

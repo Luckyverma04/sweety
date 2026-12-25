@@ -54,7 +54,8 @@ export default function ReadingDialog({ reading, onSaved, onClose }) {
   return (
     <Modal
       title={reading.id ? 'Edit reading' : 'Add reading'}
-      description={`${SLOT_LABELS[reading.slot]}, ${formatDate(reading.date)}`}
+      // The line says what the form will save. A date field that is half typed has no date.
+      description={[SLOT_LABELS[slot], date && formatDate(date)].filter(Boolean).join(', ')}
       // Closing now would hide whether the reading was saved.
       onClose={() => !isSending && onClose()}
     >
