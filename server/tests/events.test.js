@@ -275,6 +275,26 @@ test('neither can strangers without an account', async () => {
   expect(await stored()).toEqual(['login_failed', 'login_failed']);
 });
 
+test('refused tries at the second step cannot push out other notes', async () => {
+  await setUp();
+  LIMITS.refusedConsole = 2;
+  const req = { get: () => '' };
+  const who = { hasOwner: true };
+
+  for (let tries = 0; tries < 4; tries += 1) {
+    record(req, 'code_refused', { detail: 'console', who });
+  }
+  record(req, 'code_refused', { detail: 'register', who });
+  await flush();
+
+  expect(await stored()).toEqual([
+    'code_refused console',
+    'code_refused console',
+    'code_refused register',
+  ]);
+  expect(getRecordingState().notRecorded).toBe(2);
+});
+
 test('a full table takes no more usage until old rows are deleted, and still takes logins', async () => {
   const ann = await setUp();
   LIMITS.tableBytes = 0;

@@ -14,6 +14,8 @@ export const LIMITS = {
   perPerson: 120,
   all: 5000,
   withoutPerson: 500,
+  // Refused tries at the second step: enough to be seen, too few to push out other notes.
+  refusedConsole: 20,
   // Above this size of the table no usage is added until old rows are deleted.
   tableBytes: 200 * 1024 * 1024,
 };
@@ -60,7 +62,7 @@ function count(name, limit) {
 }
 
 // The limit per person is for usage, the one for entries without a person is for strangers.
-function isTooMany(isUsage, userId) {
+function isTooMany(isUsage, userId, detail) {
   if (Date.now() - windowStartedAt > WINDOW) {
     windowStartedAt = Date.now();
     counts = new Map();
@@ -68,6 +70,7 @@ function isTooMany(isUsage, userId) {
   if (waiting.length >= LIMITS.waiting) return true;
   let isOwnFine = true;
   if (isUsage) isOwnFine = count(userId, LIMITS.perPerson);
+  else if (detail === 'console') isOwnFine = count('console', LIMITS.refusedConsole);
   else if (!userId) isOwnFine = count('nobody', LIMITS.withoutPerson);
   return !(isOwnFine && count('all', LIMITS.all));
 }
@@ -82,7 +85,7 @@ export function record(req, name, { detail = null, who = req.user } = {}) {
     const isUsage = event.kind === 'usage';
     if (isUsage && !(who?.sharesUsage === true && who.role === 'USER')) return;
     if (isUsage && who.settings?.countUsage === false) return;
-    if ((isUsage && isFull) || isTooMany(isUsage, who?.id)) {
+    if ((isUsage && isFull) || isTooMany(isUsage, who?.id, detail)) {
       notRecorded += 1;
       return;
     }
