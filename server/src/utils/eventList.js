@@ -20,7 +20,7 @@ export const EVENTS = {
   reading_changed: usage(),
   reading_deleted: usage(),
   feedback_sent: usage(),
-  reminder_opened: usage(),
+  reminder_read: usage(),
   reminder_dismissed: usage(),
   reminder_snoozed: usage(),
   reminders_turned_on: usage(),

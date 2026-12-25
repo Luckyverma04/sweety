@@ -63,7 +63,7 @@ remindersRouter.post('/read-all', async (req, res) => {
 
 remindersRouter.post('/:id/read', async (req, res) => {
   await markRead(req.userId, req.params.id);
-  record(req, 'reminder_opened');
+  record(req, 'reminder_read');
   res.status(204).end();
 });
 

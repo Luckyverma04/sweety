@@ -309,7 +309,7 @@ test('counts what is done with reminders only after a yes', async () => {
     [
       'reminders_turned_on',
       'reminders_turned_off',
-      'reminder_opened',
+      'reminder_read',
       'reminder_snoozed',
       'reminder_dismissed',
     ].map((name) => ({ name, user_id: 1 }))

@@ -136,7 +136,7 @@ test('after an old yes, the question says what is new and nothing is pressed', a
   const { user, fetch } = visit('/dashboard', { me: { usage: 'again' } });
 
   const card = await screen.findByRole('region', { name: 'May Sweety count more of what you use?' });
-  expect(card).toHaveTextContent(/New: your path through the pages/);
+  expect(card).toHaveTextContent(/counts more than before: your path through the pages/);
   expect(card).toHaveTextContent(/Nothing is counted until you say yes/);
   await user.click(within(card).getByRole('button', { name: 'Yes' }));
 

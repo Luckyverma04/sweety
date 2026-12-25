@@ -108,8 +108,8 @@ function Statistics({ usageDays, accountDays, sendsEmails, isCountingOn = true }
           For {usageDays} days: which pages you open and in what order, which reports you view and
           save as a file, that you added, changed or deleted a reading or sent a message, that you
           opened the reading form or closed it without saving, that you changed the theme and to
-          which one, that you turned reminders on or off, and opened, dismissed or put off one, that
-          a page had an error and of what kind, and how long the app took to open. Each has the time
+          which one, that you turned reminders on or off, and marked one as read, dismissed it or put
+          it off, that a page had an error and of what kind, and how long the app took to open. Each has the time
           and the kind of browser, system and device.
         </p>
         <Lines>
