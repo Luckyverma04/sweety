@@ -105,3 +105,14 @@ test('counts a person with 2 devices once among the people', async () => {
     1, 1,
   ]);
 });
+
+test('opening or closing the reading form is not a use of readings', async () => {
+  await pool.query(`INSERT INTO events (at, kind, name, user_id, browser, system, device)
+    SELECT now(), 'usage', e.name, id, 'other', 'other', 'computer'
+    FROM users, (VALUES ('reading_form_opened'), ('reading_form_closed')) AS e(name)
+    WHERE users.name = 'ann'`);
+
+  const { adoption } = await get('/features');
+
+  expect(adoption).toMatchObject({ active: 1, readings: 0 });
+});

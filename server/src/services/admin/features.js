@@ -9,7 +9,7 @@ const WEEKS = 8;
 async function countAdoption(days) {
   const { rows } = await pool.query(
     `SELECT count(DISTINCT user_id)::int AS active,
-       count(DISTINCT user_id) FILTER (WHERE name LIKE 'reading_%')::int AS readings,
+       count(DISTINCT user_id) FILTER (WHERE name IN ('reading_added', 'reading_changed', 'reading_deleted'))::int AS readings,
        count(DISTINCT user_id) FILTER (WHERE name = 'report_viewed')::int AS reports,
        count(DISTINCT user_id) FILTER (WHERE name = 'csv_exported')::int AS exports,
        count(DISTINCT user_id) FILTER (WHERE name = 'feedback_sent')::int AS feedback
