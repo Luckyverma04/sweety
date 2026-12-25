@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { config } from '../config.js';
 import { limitLogins, limitRegistrations } from '../middleware/rateLimit.js';
 import { requireAuth } from '../middleware/requireAuth.js';
-import { cancelLogin } from '../services/logins.js';
+import { cancelLogin, rememberLogin } from '../services/logins.js';
 import { requestPasswordReset, resetPassword } from '../services/passwordReset.js';
 import {
   findRegistration,
@@ -24,6 +24,10 @@ import {
 
 export const authRouter = Router();
 
+async function logIn(req, res, userId, passwordVersion) {
+  await rememberLogin(setLoginCookie(res, userId, passwordVersion), req.get('User-Agent'));
+}
+
 authRouter.post('/register', limitRegistrations, async (req, res) => {
   const details = validateRegistration(req.body);
   if (config.isEmailOn) {
@@ -42,7 +46,7 @@ authRouter.post('/login', limitLogins, async (req, res) => {
     throw new HttpError(403, 'This account is disabled. Please contact the owner of this site.');
   }
   if (user) {
-    setLoginCookie(res, user.id, passwordVersion);
+    await logIn(req, res, user.id, passwordVersion);
     res.json({ user });
   } else if (config.isEmailOn && (await findRegistration(details))) {
     // The password is right, but the code is still missing. A new one is sent.
@@ -54,7 +58,7 @@ authRouter.post('/login', limitLogins, async (req, res) => {
 
 authRouter.post('/verify-email', limitLogins, async (req, res) => {
   const user = await finishRegistration(validateVerification(req.body));
-  setLoginCookie(res, user.id);
+  await logIn(req, res, user.id);
   res.status(201).json({ user });
 });
 

@@ -1,4 +1,5 @@
 import { useOwnerSession } from '../services/admin/ownerSessions.js';
+import { noteSeen } from '../services/seenLogins.js';
 import { addressNotFound, HttpError } from '../utils/httpError.js';
 import { readOwnerCookie } from '../utils/ownerCookie.js';
 import { READ_METHODS } from './refuseOtherSites.js';
@@ -9,6 +10,7 @@ export async function requireOwner(req, res, next) {
   const { login, user } = await findRequestUser(req);
   if (user?.role !== 'OWNER_ADMIN') throw addressNotFound();
   refusePageOfAnotherAccount(req, user);
+  noteSeen(login.loginId);
   req.userId = user.id;
   req.loginId = login.loginId;
   next();

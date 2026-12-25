@@ -1,4 +1,5 @@
 import { findLoggedInUser } from '../services/logins.js';
+import { noteSeen } from '../services/seenLogins.js';
 import { HttpError } from '../utils/httpError.js';
 import { readLoginCookie } from '../utils/loginCookie.js';
 
@@ -21,11 +22,12 @@ export async function findRequestUser(req) {
 }
 
 export async function requireAuth(req, res, next) {
-  const { user } = await findRequestUser(req);
+  const { login, user } = await findRequestUser(req);
   if (!user) {
     throw new HttpError(401, 'Please log in to continue.');
   }
   refusePageOfAnotherAccount(req, user);
+  noteSeen(login.loginId);
   req.userId = user.id;
   req.user = user;
   next();

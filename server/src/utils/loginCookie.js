@@ -9,6 +9,7 @@ const SEVEN_DAYS_IN_SECONDS = 7 * 24 * 60 * 60;
 // Shared, so that logout clears the same cookie that login set.
 const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: config.isProduction };
 
+// Returns what the list of logins keeps of it. The token itself is only in the cookie.
 export function setLoginCookie(res, userId, passwordVersion = 0) {
   const token = jwt.sign({ userId, passwordVersion }, config.jwtSecret, {
     algorithm: ALGORITHM,
@@ -18,6 +19,8 @@ export function setLoginCookie(res, userId, passwordVersion = 0) {
   });
   // The token's life is in seconds, the cookie's in milliseconds.
   res.cookie(COOKIE_NAME, token, { ...cookieOptions, maxAge: SEVEN_DAYS_IN_SECONDS * 1000 });
+  const { jti, exp } = jwt.decode(token);
+  return { loginId: jti, userId, passwordVersion, expiresAt: exp };
 }
 
 export function clearLoginCookie(res) {

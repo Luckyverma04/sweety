@@ -1,4 +1,5 @@
 import { pool } from '../db.js';
+import { describeDevice } from '../utils/describeDevice.js';
 
 // Finds nobody when the login was cancelled, or when its user was deleted, disabled or has a new
 // password.
@@ -21,4 +22,21 @@ export async function cancelLogin({ loginId, expiresAt }) {
      ON CONFLICT DO NOTHING`,
     [loginId, expiresAt]
   );
+}
+
+// Notes a new login for the owner's list, and only once there is an owner. The list decides nothing,
+// so a login that cannot be noted is still a login.
+export async function rememberLogin({ loginId, userId, passwordVersion, expiresAt }, userAgent) {
+  const { browser, system, device } = describeDevice(userAgent);
+  try {
+    await pool.query(
+      `WITH expired AS (DELETE FROM logins WHERE expires_at < now())
+       INSERT INTO logins (login_id, user_id, password_version, expires_at, browser, system, device)
+       SELECT $1, $2, $3, to_timestamp($4), $5, $6, $7
+       WHERE EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN')`,
+      [loginId, userId, passwordVersion, expiresAt, browser, system, device]
+    );
+  } catch (error) {
+    console.error('A login is not in the list:', error.message);
+  }
 }
