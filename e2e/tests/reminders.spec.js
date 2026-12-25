@@ -69,6 +69,23 @@ test('Settings in the list leads to the section, also from the section itself', 
   expect(user.id).toBeGreaterThan(0);
 });
 
+test('when nothing is left to do, the focus goes to the title of the list', async ({
+  page,
+  user,
+}) => {
+  await fillList(page, user);
+  const dialog = await openList(page);
+  await dialog.getByRole('button', { name: 'Older' }).click();
+  const buttons = dialog.getByRole('button', { name: /^Dismiss/ });
+  await expect(buttons).toHaveCount(8);
+  for (let left = 8; left > 0; left -= 1) {
+    await buttons.first().focus();
+    await page.keyboard.press('Enter');
+    await expect(buttons).toHaveCount(left - 1);
+  }
+  await expect(dialog.getByText('Reminders', { exact: true })).toBeFocused();
+});
+
 // 28 reminders of the last 7 days, so there are 2 pages. No slot is on, so no run adds any.
 async function fillList(page, user) {
   const slot = { isOn: false, time: '07:00' };
@@ -113,15 +130,23 @@ test('a full list: turn the pages with the keyboard, and act on reminders', asyn
   await expect(items).toHaveCount(20);
   await expect(newer).toBeFocused();
 
-  const first = items.nth(0);
-  await first.getByRole('button', { name: /^In 1 hour/ }).click();
+  // With the keyboard, so that the place of the focus shows where the person goes on.
+  async function press(item, name) {
+    await item.getByRole('button', { name }).focus();
+    await page.keyboard.press('Enter');
+  }
+  const openDay = (item) => item.getByRole('link', { name: /^Open day/ });
+  const [first, second, third] = [items.nth(0), items.nth(1), items.nth(2)];
+  await press(first, /^In 1 hour/);
   await expect(first).toContainText('Again at');
-  const second = items.nth(1);
-  await second.getByRole('button', { name: /^Mark read/ }).click();
+  await expect(openDay(first)).toBeFocused();
+  await press(second, /^Mark read/);
   await expect(second).toContainText('Read');
-  const third = items.nth(2);
-  await third.getByRole('button', { name: /^Dismiss/ }).click();
+  await expect(openDay(second)).toBeFocused();
+  // A dismissed reminder has no buttons, so the next one is next.
+  await press(third, /^Dismiss/);
   await expect(third).toContainText('Dismissed');
+  await expect(openDay(items.nth(3))).toBeFocused();
   await items.nth(3).getByRole('link', { name: /^Open day/ }).click();
   await expect(page).toHaveURL(/\/readings\?date=/);
   await expect(page.getByRole('button', { name: 'Reminders, 24 unread' })).toBeVisible();

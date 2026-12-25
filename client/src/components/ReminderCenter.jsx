@@ -1,5 +1,5 @@
 import { Dialog } from 'radix-ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../context/useAuth.js';
@@ -23,6 +23,9 @@ const STATES = {
 const describeState = ({ state, snoozedTime }) =>
   state === 'snoozed' ? `Again at ${formatClock(snoozedTime)}` : STATES[state];
 
+// aria-disabled and not disabled, here and below: a disabled button would lose the keyboard focus.
+const BUSY = 'aria-disabled:cursor-default aria-disabled:opacity-60';
+
 // One reminder and what can be done with it. Each button names its reminder for screen readers.
 function Reminder({ reminder, isBusy, onAction, onOpen }) {
   const { today } = useAuth();
@@ -33,10 +36,10 @@ function Reminder({ reminder, isBusy, onAction, onOpen }) {
   const isOpen = state !== 'recorded' && state !== 'dismissed';
   const button = (action, text) => (
     <button
-      className={buttonClass('outline', 'px-3')}
+      className={buttonClass('outline', `px-3 ${BUSY}`)}
       type="button"
       aria-label={`${text}: ${name}`}
-      disabled={isBusy}
+      aria-disabled={isBusy}
       onClick={() => onAction(reminder, action)}
     >
       {text}
@@ -100,6 +103,23 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
     if (data) setUnread(data.unread);
   }, [data, setUnread]);
 
+  // The button that was used may be gone from the new list. Then the focus goes to the same
+  // reminder, else to the next one that has something to do, else to one before, else to the title.
+  const title = useRef(null);
+  const list = useRef(null);
+  const focusAfter = useRef(null);
+  useEffect(() => {
+    const wanted = focusAfter.current;
+    if (!data || !wanted) return;
+    focusAfter.current = null;
+    const items = [...(list.current?.children ?? [])];
+    const found = data.reminders.findIndex((reminder) => reminder.id === wanted.id);
+    const at = found === -1 ? wanted.index : found;
+    const nearest = [...items.slice(at), ...items.slice(0, at).reverse()];
+    const control = nearest.map((item) => item.querySelector('a, button')).find(Boolean);
+    (control ?? title.current).focus();
+  }, [data]);
+
   function turnTo(number) {
     setPage(number);
     setHasTurned(true);
@@ -110,13 +130,16 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
   // aria-disabled and not disabled: a disabled button would lose the keyboard focus.
   const turner = buttonClass('ghost', 'aria-disabled:cursor-default aria-disabled:opacity-40');
 
-  async function send(path, action) {
+  async function send(path, action, id) {
+    if (isBusy) return;
     setIsBusy(true);
     setFailure(null);
     setStatus('');
     try {
       await api(path, { method: 'POST' });
       setStatus(DONE[action]);
+      const index = data.reminders.findIndex((reminder) => reminder.id === id);
+      focusAfter.current = { id, index: Math.max(0, index) };
     } catch (problem) {
       setFailure(problem);
     }
@@ -124,7 +147,7 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
     setIsBusy(false);
   }
 
-  const act = ({ id }, action) => send(`/api/reminders/${id}/${action}`, action);
+  const act = ({ id }, action) => send(`/api/reminders/${id}/${action}`, action, id);
 
   // The page changes at once, so nothing waits for this. A problem shows as a message.
   function open({ id, state }) {
@@ -136,7 +159,15 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
   }
 
   return (
-    <Modal title="Reminders" description="Those of the last 30 days." onClose={onClose}>
+    <Modal
+      title={
+        <span ref={title} tabIndex={-1}>
+          Reminders
+        </span>
+      }
+      description="Those of the last 30 days."
+      onClose={onClose}
+    >
       <p className="sr-only" role="status">
         {status}
       </p>
@@ -151,9 +182,9 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
         </Link>
         {data?.unread > 0 && (
           <button
-            className={buttonClass('outline', 'px-3')}
+            className={buttonClass('outline', `px-3 ${BUSY}`)}
             type="button"
-            disabled={isBusy}
+            aria-disabled={isBusy}
             onClick={() => send('/api/reminders/read-all', 'read-all')}
           >
             Mark all read
@@ -176,7 +207,7 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
       )}
       {data?.reminders.length === 0 && <p className="text-ink-soft">No reminders yet.</p>}
       {data?.reminders.length > 0 && (
-        <ul className="grid gap-2" aria-label="Reminders">
+        <ul className="grid gap-2" aria-label="Reminders" ref={list}>
           {data.reminders.map((reminder) => (
             <Reminder
               key={reminder.id}
