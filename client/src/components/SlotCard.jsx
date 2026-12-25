@@ -58,9 +58,20 @@ export default function SlotCard({ slot, reading, isLoading, onEdit, onDelete })
   const Icon = SLOT_ICONS[slot];
 
   return (
-    <li className="grid grid-cols-[4rem_1fr] overflow-hidden rounded-card border border-line bg-surface shadow-card min-[22.5rem]:grid-cols-[5.75rem_1fr] sm:flex sm:flex-col">
+    <li
+      className={
+        'grid grid-cols-[4rem_1fr] overflow-hidden rounded-card border border-line ' +
+        'bg-surface shadow-card min-[22.5rem]:grid-cols-[5.75rem_1fr] sm:flex ' +
+        'sm:flex-col'
+      }
+    >
       <SlotPicture slot={slot} isRecorded={Boolean(reading)} className="sm:h-23" />
-      <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto] content-center items-center gap-x-2 gap-y-1 p-3 max-[22.5rem]:px-2 sm:grid-cols-1 sm:gap-y-3 sm:p-5">
+      <div
+        className={
+          'grid min-w-0 flex-1 grid-cols-[1fr_auto] content-center items-center gap-x-2 ' +
+          'gap-y-1 p-3 max-[22.5rem]:px-2 sm:grid-cols-1 sm:gap-y-3 sm:p-5'
+        }
+      >
         <h2 className="col-span-full flex items-center gap-2 font-semibold">
           <Icon className="size-4.5 shrink-0 text-ink-soft" aria-hidden="true" />
           {SLOT_LABELS[slot]}

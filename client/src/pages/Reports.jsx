@@ -22,7 +22,11 @@ function ReportTabs({ type }) {
       {REPORTS.map((one) => (
         <Link
           key={one.type}
-          className="flex h-11 flex-1 items-center justify-center rounded-lg px-2 font-semibold whitespace-nowrap text-ink-soft hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-accent sm:px-6"
+          className={
+            'flex h-11 flex-1 items-center justify-center rounded-lg px-2 font-semibold ' +
+            'whitespace-nowrap text-ink-soft hover:text-ink aria-[current=page]:bg-surface ' +
+            'aria-[current=page]:text-accent sm:px-6'
+          }
           to={`/reports/${one.type}${search}`}
           aria-current={one.type === type ? 'page' : undefined}
         >

@@ -14,7 +14,10 @@ export default function SecurityTabs() {
       {TABS.map(([tab, label]) => (
         <Link
           key={label}
-          className="flex h-11 items-center rounded-lg px-5 font-semibold text-ink-soft aria-[current=page]:bg-surface aria-[current=page]:text-accent"
+          className={
+            'flex h-11 items-center rounded-lg px-5 font-semibold text-ink-soft ' +
+            'aria-[current=page]:bg-surface aria-[current=page]:text-accent'
+          }
           to={tab ? `/owner/security?tab=${tab}` : '/owner/security'}
           aria-current={tab === current ? 'page' : undefined}
         >

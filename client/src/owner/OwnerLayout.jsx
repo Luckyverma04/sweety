@@ -23,7 +23,10 @@ function Links({ onChoose, top }) {
             {pages.map(({ to, label }) => (
               <li key={to}>
                 <NavLink
-                  className="flex h-11 items-center rounded-[10px] px-3 text-ink hover:bg-quiet aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold md:h-9"
+                  className={
+                    'flex h-11 items-center rounded-[10px] px-3 text-ink hover:bg-quiet ' +
+                    'aria-[current=page]:bg-accent-soft aria-[current=page]:font-semibold md:h-9'
+                  }
                   to={to}
                   end={to === '/owner'}
                   onClick={onChoose}
@@ -124,7 +127,10 @@ export default function OwnerLayout() {
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[232px_minmax(0,1fr)]">
       <a
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-raised focus:px-4 focus:py-2.5"
+        className={
+          'sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 ' +
+          'focus:rounded-lg focus:bg-raised focus:px-4 focus:py-2.5'
+        }
         href="#content"
       >
         Skip to content

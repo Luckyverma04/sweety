@@ -162,7 +162,14 @@ export default function PrivacyFacts({ facts }) {
         <p className="wrap-anywhere">
           {contact ? (
             <>
-              Write to <a className="font-semibold text-accent underline underline-offset-4" href={`mailto:${contact}`}>{contact}</a>.
+              Write to{' '}
+              <a
+                className="font-semibold text-accent underline underline-offset-4"
+                href={`mailto:${contact}`}
+              >
+                {contact}
+              </a>
+              .
             </>
           ) : (
             'Ask the person who gave you the address of this site.'

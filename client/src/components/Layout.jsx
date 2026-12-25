@@ -21,15 +21,32 @@ function MainNav() {
   return (
     <nav
       aria-label="Main"
-      className="app-nav fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:static md:gap-1 md:border-0 md:bg-transparent md:pb-0"
+      className={
+        'app-nav fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface ' +
+        'pb-[env(safe-area-inset-bottom)] md:static md:gap-1 md:border-0 ' +
+        'md:bg-transparent md:pb-0'
+      }
     >
       {PAGES.map(({ to, label, Icon }) => (
         <NavLink
           key={to}
           to={to}
-          className="group flex h-16 flex-1 flex-col items-center justify-center gap-0.5 text-sm font-semibold text-ink-soft transition-colors hover:text-ink aria-[current=page]:text-ink md:relative md:h-11 md:flex-none md:rounded-lg md:px-4 md:text-base md:after:absolute md:after:bottom-0 md:after:left-1/2 md:after:size-1.5 md:after:-translate-x-1/2 md:after:rounded-full md:aria-[current=page]:after:bg-accent"
+          className={
+            'group flex h-16 flex-1 flex-col items-center justify-center gap-0.5 text-sm ' +
+            'font-semibold text-ink-soft transition-colors hover:text-ink ' +
+            'aria-[current=page]:text-ink md:relative md:h-11 md:flex-none md:rounded-lg ' +
+            'md:px-4 md:text-base md:after:absolute md:after:bottom-0 md:after:left-1/2 ' +
+            'md:after:size-1.5 md:after:-translate-x-1/2 md:after:rounded-full ' +
+            'md:aria-[current=page]:after:bg-accent'
+          }
         >
-          <span className="grid h-8 w-14 place-items-center rounded-full transition-colors group-aria-[current=page]:bg-accent-soft group-aria-[current=page]:text-accent md:hidden">
+          <span
+            className={
+              'grid h-8 w-14 place-items-center rounded-full transition-colors ' +
+              'group-aria-[current=page]:bg-accent-soft group-aria-[current=page]:text-accent ' +
+              'md:hidden'
+            }
+          >
             <Icon className="size-5" aria-hidden="true" />
           </span>
           {label}
@@ -68,7 +85,10 @@ export default function Layout() {
   return (
     <>
       <a
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-raised focus:px-4 focus:py-2.5"
+        className={
+          'sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 ' +
+          'focus:rounded-lg focus:bg-raised focus:px-4 focus:py-2.5'
+        }
         href="#content"
       >
         Skip to content

@@ -22,7 +22,10 @@ export default function UsageQuestion({ notify }) {
 
   return (
     <section
-      className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-card border border-line bg-surface p-4 shadow-card sm:px-6 print:hidden"
+      className={
+        'mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-card ' +
+        'border border-line bg-surface p-4 shadow-card sm:px-6 print:hidden'
+      }
       aria-labelledby="usage-question"
     >
       <div className="max-w-prose">
