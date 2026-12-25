@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { app } from '../src/app.js';
-import { pool } from '../src/db.js';
+import { DEADLOCK, pool } from '../src/db.js';
 import { addReading, updateReading } from '../src/services/readings.js';
 import { SLOTS } from '../src/utils/slots.js';
 import { logInAs } from './helpers.js';
@@ -275,6 +275,20 @@ test('gives the duplicate message when the database finds the duplicate', async 
   await expect(addReading(TEST_USER_ID, LUNCH)).rejects.toMatchObject(error);
   query.mockResolvedValueOnce({ rows: [] });
   await expect(updateReading(TEST_USER_ID, dinner.id, LUNCH)).rejects.toMatchObject(error);
+});
+
+test('gives the duplicate message when two edits wait for each other', async () => {
+  const dinner = await add({ ...LUNCH, slot: 'after_dinner' });
+  const deadlock = Object.assign(new Error('deadlock detected'), { code: DEADLOCK });
+
+  // What PostgreSQL does to one of two edits that each wait for the slot of the other.
+  const query = vi.spyOn(pool, 'query');
+  query.mockResolvedValueOnce({ rows: [] }).mockRejectedValueOnce(deadlock);
+
+  await expect(updateReading(TEST_USER_ID, dinner.id, LUNCH)).rejects.toMatchObject({
+    status: 409,
+    ...LUNCH_IS_USED.error,
+  });
 });
 
 test('the update itself also checks the user', async () => {
