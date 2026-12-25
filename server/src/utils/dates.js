@@ -9,6 +9,22 @@ export function getToday(now = new Date(), timeZone = config.timeZone) {
   return new Intl.DateTimeFormat('en-CA', { timeZone }).format(now);
 }
 
+// A person's own time zone, when they chose one. Everything that asks what day it is for a person
+// goes through this.
+export const zoneOf = (user) => user?.timeZone || config.timeZone;
+export const getUserToday = (user, now = new Date()) => getToday(now, zoneOf(user));
+
+// A name such as Europe/London that this computer knows. An offset such as +05:30 is not one.
+export function isTimeZone(name) {
+  if (typeof name !== 'string' || !/^[A-Za-z][\w+/-]{0,63}$/.test(name)) return false;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: name });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // The hour of the day, 0 to 23, for the greeting. h23: midnight is 0 and never 24.
 export function getHour(now = new Date(), timeZone = config.timeZone) {
   const format = new Intl.DateTimeFormat('en-GB', { timeZone, hour: 'numeric', hourCycle: 'h23' });

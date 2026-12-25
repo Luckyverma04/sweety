@@ -6,7 +6,7 @@ import { resetRecording } from '../src/services/record.js';
 const TABLES = `readings, users, cancelled_logins, email_codes, registrations, owner_login,
   owner_sessions, logins, audit_log, events,
   email_log, request_stats, server_errors,
-  app_settings, feedback`;
+  app_settings, feedback, reminder_settings, reminders`;
 
 // CREATE TABLE IF NOT EXISTS keeps old tables, so drop them to test the current schema.sql.
 beforeAll(async () => {

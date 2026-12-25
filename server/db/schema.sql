@@ -190,3 +190,44 @@ CREATE OR REPLACE TRIGGER audit_log_rows BEFORE UPDATE OR DELETE ON audit_log
   FOR EACH ROW EXECUTE FUNCTION protect_audit_log();
 CREATE OR REPLACE TRIGGER audit_log_truncate BEFORE TRUNCATE ON audit_log
   FOR EACH STATEMENT EXECUTE FUNCTION protect_audit_log();
+
+-- Reminders (feature/smart-reading-reminders). Only adds, and can run again and again.
+
+-- The person's own time zone decides their "today". Empty: APP_TIMEZONE, as before.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS time_zone TEXT;
+-- When a code from an email proved the address. Reminder emails go only to such an address.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_confirmed_at TIMESTAMPTZ;
+
+-- slots is { slot: { "isOn": true, "time": "07:00" } }. No reminder is made for a time before since,
+-- so that turning reminders on in the evening sends nothing for the morning.
+CREATE TABLE IF NOT EXISTS reminder_settings (
+  user_id  INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  is_on    BOOLEAN NOT NULL,
+  by_email BOOLEAN NOT NULL,
+  slots    JSONB NOT NULL,
+  since    TIMESTAMPTZ NOT NULL
+);
+
+-- A row is added before anything is sent, and the UNIQUE rule lets only one be added: so nothing is
+-- sent twice, also by two runs at the same moment. state is used only by the rows of the app.
+CREATE TABLE IF NOT EXISTS reminders (
+  id            INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reading_date  DATE NOT NULL,
+  slot          VARCHAR(20) NOT NULL CHECK (slot IN
+    ('morning_fasting', 'after_breakfast', 'after_lunch', 'after_dinner')),
+  channel       TEXT NOT NULL CHECK (channel IN ('app', 'email')),
+  state         TEXT NOT NULL DEFAULT 'unread'
+    CHECK (state IN ('unread', 'read', 'dismissed', 'snoozed')),
+  snoozed_until TIMESTAMPTZ,
+  due_at        TIMESTAMPTZ NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL,
+  UNIQUE (user_id, reading_date, slot, channel)
+);
+-- For the daily limit of emails and for the clean-up.
+CREATE INDEX IF NOT EXISTS reminders_created_at ON reminders (created_at);
+
+-- A reminder is one more kind of email. The rule is replaced, because a CHECK cannot be widened.
+ALTER TABLE email_log DROP CONSTRAINT IF EXISTS email_log_purpose_check;
+ALTER TABLE email_log ADD CONSTRAINT email_log_purpose_check
+  CHECK (purpose IN ('verify', 'account_exists', 'reset', 'password_changed', 'reminder'));

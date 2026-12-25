@@ -7,6 +7,7 @@ import { STORED_SETTINGS } from './settings.js';
 export async function findLoggedInUser({ userId, passwordVersion, loginId }) {
   const { rows } = await pool.query(
     `SELECT id, name, email, role, shares_usage AS "sharesUsage",
+       time_zone AS "timeZone",
        EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner",
        ${STORED_SETTINGS} AS settings
      FROM users

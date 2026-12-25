@@ -35,7 +35,7 @@ await createTables();
 // The audit log refuses to be emptied, so its triggers are off for this.
 await pool.query(`ALTER TABLE audit_log DISABLE TRIGGER USER;
   TRUNCATE users, cancelled_logins, email_codes, registrations, events, email_log,
-    request_stats, server_errors, app_settings, audit_log RESTART IDENTITY CASCADE;
+    request_stats, server_errors, app_settings, reminder_settings, reminders, audit_log RESTART IDENTITY CASCADE;
   ALTER TABLE audit_log ENABLE TRIGGER USER`);
 
 const password = randomBase32(20);

@@ -23,7 +23,7 @@ import {
   toPublicUser,
   WRONG_LOGIN,
 } from '../services/users.js';
-import { getHour, getToday } from '../utils/dates.js';
+import { getHour, getUserToday, zoneOf } from '../utils/dates.js';
 import { addressNotFound, check, HttpError } from '../utils/httpError.js';
 import { clearLoginCookie, readLoginCookie, setLoginCookie } from '../utils/loginCookie.js';
 import {
@@ -146,8 +146,8 @@ authRouter.get('/me', requireAuth, (req, res) => {
   const settings = toPageSettings(req.user.settings);
   res.json({
     user,
-    today: getToday(),
-    hour: getHour(),
+    today: getUserToday(req.user),
+    hour: getHour(new Date(), zoneOf(req.user)),
     ...(usage && { usage }),
     ...(canSendFeedback(req.user) && { canSendFeedback: true }),
     ...(Object.keys(settings).length > 0 && { settings }),

@@ -31,6 +31,17 @@ export async function listReadings(userId, from, to = from) {
   return rows;
 }
 
+// The last day that a person may look at. After a move west, a reading that they saved can have a
+// date that is still to come where they are now.
+export async function findLastDay(userId, today, dates) {
+  if (!dates.some((date) => date > today)) return today;
+  const { rows } = await pool.query(
+    'SELECT max(reading_date) AS last FROM readings WHERE user_id = $1',
+    [userId]
+  );
+  return rows[0].last > today ? rows[0].last : today;
+}
+
 // ownId is the reading being edited, which does not count against itself.
 async function checkDay(userId, { date, slot }, ownId) {
   const readings = await listReadings(userId, date);

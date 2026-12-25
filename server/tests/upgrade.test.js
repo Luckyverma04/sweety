@@ -12,10 +12,10 @@ const DEMO = { email: 'demo@example.com', password: 'demo-password' };
 function removeNewParts() {
   return pool.query(`DROP TABLE cancelled_logins, email_codes, registrations, owner_login,
       owner_sessions, logins, audit_log, events, email_log,
-      request_stats, server_errors, app_settings, feedback;
+      request_stats, server_errors, app_settings, feedback, reminder_settings, reminders;
     DROP FUNCTION protect_audit_log;
     ALTER TABLE users DROP COLUMN password_version, DROP COLUMN role, DROP COLUMN disabled_at,
-      DROP COLUMN shares_usage`);
+      DROP COLUMN shares_usage, DROP COLUMN time_zone, DROP COLUMN email_confirmed_at`);
 }
 
 async function listColumns() {
