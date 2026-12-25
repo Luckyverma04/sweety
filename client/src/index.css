@@ -77,6 +77,12 @@
   }
 }
 
+/* For a fill that says something: paper keeps it, also without "Background graphics". */
+@utility keep-fill {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
 /* 6 thin lines under the 6 digits of a code. A digit is 1ch wide, and the space after it 0.3em. */
 @utility code-lines {
   background-image: repeating-linear-gradient(
