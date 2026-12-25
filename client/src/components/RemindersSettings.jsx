@@ -160,16 +160,21 @@ function ReminderForm({ data }) {
 // The Reminders section of the Settings page. /settings#reminders leads straight to it.
 export default function RemindersSettings({ className }) {
   const { data, error, reload } = useApi('/api/reminders/settings');
-  const { hash } = useLocation();
+  // key changes with every visit, also with one from this page to itself.
+  const { hash, key } = useLocation();
   const section = useRef(null);
   const isReady = Boolean(data);
 
   useEffect(() => {
-    if (!isReady || hash !== '#reminders') return;
-    // jsdom has no scrollIntoView().
-    section.current.scrollIntoView?.();
-    section.current.focus({ preventScroll: true });
-  }, [isReady, hash]);
+    if (!isReady || hash !== '#reminders') return undefined;
+    // Later, because the list of reminders gives the focus away as it closes.
+    const timer = setTimeout(() => {
+      // jsdom has no scrollIntoView().
+      section.current.scrollIntoView?.();
+      section.current.focus({ preventScroll: true });
+    });
+    return () => clearTimeout(timer);
+  }, [isReady, hash, key]);
 
   return (
     <div id="reminders" ref={section} tabIndex={-1} className={`scroll-mt-4 outline-none ${className}`}>

@@ -49,6 +49,26 @@ test('with only the keyboard: open the list and close it', async ({ page, user }
   expect(user.id).toBeGreaterThan(0);
 });
 
+test('Settings in the list leads to the section, also from the section itself', async ({
+  page,
+  user,
+}) => {
+  await page.setViewportSize({ width: 390, height: 500 });
+  await page.goto('/settings#reminders');
+  const section = page.locator('#reminders');
+  await expect(section).toBeFocused();
+  for (let visit = 0; visit < 2; visit += 1) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.getByRole('button', { name: /^Reminders/ }).click();
+    const dialog = page.getByRole('dialog', { name: 'Reminders' });
+    await dialog.getByRole('link', { name: 'Settings' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(section).toBeFocused();
+    await expect(heading(page, 'Reminders')).toBeInViewport();
+  }
+  expect(user.id).toBeGreaterThan(0);
+});
+
 // 28 reminders of the last 7 days, so there are 2 pages. No slot is on, so no run adds any.
 async function fillList(page, user) {
   const slot = { isOn: false, time: '07:00' };
