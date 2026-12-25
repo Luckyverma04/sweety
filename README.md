@@ -25,7 +25,7 @@ Off until a person turns them on. Each slot has its own switch and a time in ste
 - A reminder is made for a slot that has no reading, and never for a time that had passed when the reminders were turned on. There is at most one for each date and slot, in the app and by email.
 - A person can choose a time zone. It then decides their "today" everywhere. Empty means `APP_TIMEZONE`.
 - In the app, the reminders that were missed are made when the app is opened. They are kept for 30 days.
-- An email says only "You asked for a reminder: After lunch", with a link that turns the emails off without a login. It is sent at most 2 hours late, only to an address that a code from an email has confirmed, and only with `EMAIL_VERIFICATION=true` and `APP_URL` set. All people together get at most 150 a day. An email that fails is not sent again.
+- An email says only "You asked for a reminder: After lunch", with a link that turns the emails off without a login. It is sent at most 2 hours late, only to an address that a code from an email has confirmed, and only with `EMAIL_VERIFICATION=true` and `APP_URL` set. A person gets at most 4 in 24 hours, and all people together at most 150. An email that fails is not sent again.
 - The server has no timer for this. A clock outside calls it: see [docs/deployment.md](docs/deployment.md#reminders). The owner and disabled accounts get none.
 
 ## The owner's Control Center
@@ -369,13 +369,13 @@ Reminders, with a login (they do not exist for the owner):
 | --- | --- |
 | `GET /api/reminders/settings` | `settings` (`isOn`, `byEmail`, `timeZone`, `slots`), `defaultTimeZone` and `emailState`: `off`, `unconfirmed` or `confirmed` |
 | `PUT /api/reminders/settings` | Save all of `settings`. `slots` holds `isOn` and `time` for each slot |
-| `GET /api/reminders?page=1` | `reminders`, 20 a page, with `hasMore` and `unread`. Each has `id`, `date`, `slot`, `dueAt`, `state` (`unread`, `read`, `dismissed`, `snoozed` or `recorded`) and `snoozedUntil` |
+| `GET /api/reminders?page=1` | `reminders`, 20 a page, with `hasMore` and `unread`. Each has `id`, `date`, `slot`, `dueAt`, `time`, `snoozedTime`, `state` (`unread`, `read`, `dismissed`, `snoozed` or `recorded`) and `snoozedUntil` |
 | `POST /api/reminders/read-all` | Mark all as read |
 | `POST /api/reminders/:id/read` | Mark one as read |
 | `POST /api/reminders/:id/dismiss` | Dismiss one |
 | `POST /api/reminders/:id/snooze` | Ask again in 1 hour, in the app only |
 
-While reminders are on, `GET /api/auth/me` also holds `unreadReminders`.
+While reminders are on, `GET /api/auth/me` also holds `unreadReminders` and `reminderSlots`. After a move west it can hold `lastDay`, a day after today that has a reading and can be looked at.
 
 Without a login: `POST /api/jobs/reminders` with the header `X-Reminder-Secret` makes and sends what is due and answers with counts, and `/api/reminders/unsubscribe?token=...` is the link of an email (`GET` shows a button, `POST` turns the emails off).
 

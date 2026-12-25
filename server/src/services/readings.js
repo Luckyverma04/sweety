@@ -33,13 +33,17 @@ export async function listReadings(userId, from, to = from) {
 
 // The last day that a person may look at. After a move west, a reading that they saved can have a
 // date that is still to come where they are now.
-export async function findLastDay(userId, today, dates) {
-  if (!dates.some((date) => date > today)) return today;
+export async function readLastDay(userId, today) {
   const { rows } = await pool.query(
     'SELECT max(reading_date) AS last FROM readings WHERE user_id = $1',
     [userId]
   );
   return rows[0].last > today ? rows[0].last : today;
+}
+
+// The same, but it asks the database only when one of the dates is after today.
+export async function findLastDay(userId, today, dates) {
+  return dates.some((date) => date > today) ? readLastDay(userId, today) : today;
 }
 
 // ownId is the reading being edited, which does not count against itself.

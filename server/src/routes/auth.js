@@ -4,10 +4,11 @@ import { limitLogins, limitRegistrations } from '../middleware/rateLimit.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { deleteAccount } from '../services/account.js';
 import { canSendFeedback } from '../services/feedback.js';
+import { readLastDay } from '../services/readings.js';
 import { cancelLogin, rememberLogin } from '../services/logins.js';
 import { requestPasswordReset, resetPassword } from '../services/passwordReset.js';
 import { record } from '../services/record.js';
-import { readUnreadForPage } from '../services/reminders.js';
+import { readRemindersForPage } from '../services/reminders.js';
 import { noteOwner } from '../services/requestLog.js';
 import { readSettings, toPageSettings } from '../services/settings.js';
 import {
@@ -145,10 +146,14 @@ authRouter.get('/me', requireAuth, async (req, res) => {
   const usage = getUsageChoice(req.user);
   const user = toPublicUser(req.user);
   const settings = toPageSettings(req.user.settings);
-  const reminders = await readUnreadForPage(req.user);
+  const reminders = await readRemindersForPage(req.user);
+  const today = getUserToday(req.user);
+  const lastDay = await readLastDay(req.userId, today);
   res.json({
     user,
-    today: getUserToday(req.user),
+    today,
+    // Only after a move west: a day after today that has a reading, to look at.
+    ...(lastDay > today && { lastDay }),
     hour: getHour(new Date(), zoneOf(req.user)),
     ...(usage && { usage }),
     ...(canSendFeedback(req.user) && { canSendFeedback: true }),

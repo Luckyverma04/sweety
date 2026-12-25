@@ -1,7 +1,7 @@
 import { config } from '../config.js';
 import { pool } from '../db.js';
 import { HttpError } from '../utils/httpError.js';
-import { findDueTimes } from '../utils/reminderTimes.js';
+import { clockOf, findDueTimes } from '../utils/reminderTimes.js';
 
 // Reminders: making the ones that are due, and what a person does with their own.
 
@@ -70,8 +70,9 @@ export async function countUnread(userId, now = new Date()) {
   return rows[0].unread;
 }
 
-// The newest first. One more than a page is read, to know if there is a next one.
-export async function listReminders(userId, page, now = new Date()) {
+// The newest first. One more than a page is read, to know if there is a next one. time and
+// snoozedTime are what the clocks of the person's zone show, because a page does not know the zone.
+export async function listReminders(userId, page, zone, now = new Date()) {
   const { rows } = await pool.query(
     `SELECT n.id, n.reading_date AS date, n.slot, n.due_at AS "dueAt", ${STATE} AS state,
        CASE WHEN ${STATE} = 'snoozed' THEN n.snoozed_until END AS "snoozedUntil"
@@ -81,7 +82,12 @@ export async function listReminders(userId, page, now = new Date()) {
      LIMIT $3 OFFSET $4`,
     [userId, now, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE]
   );
-  return { reminders: rows.slice(0, PAGE_SIZE), hasMore: rows.length > PAGE_SIZE };
+  const reminders = rows.slice(0, PAGE_SIZE).map((row) => ({
+    ...row,
+    time: clockOf(row.dueAt, zone),
+    snoozedTime: row.snoozedUntil && clockOf(row.snoozedUntil, zone),
+  }));
+  return { reminders, hasMore: rows.length > PAGE_SIZE };
 }
 
 // Another person's reminder looks the same as a missing one.
@@ -126,13 +132,13 @@ export async function markAllRead(userId, now = new Date()) {
 
 // What an answer to a page says about reminders, after making the ones that are due for this person.
 // A problem here must not stop the answer that carries it.
-export async function readUnreadForPage({ id, role, hasReminders }) {
-  if (role !== 'USER' || !hasReminders) return {};
+export async function readRemindersForPage({ id, role, reminderSlots }) {
+  if (role !== 'USER' || !reminderSlots) return {};
   try {
     await addAppReminders({ userId: id, isCatchUp: true });
-    return { unreadReminders: await countUnread(id) };
+    return { reminderSlots, unreadReminders: await countUnread(id) };
   } catch (error) {
     console.error('Reminders were not read:', error.message);
-    return {};
+    return { reminderSlots };
   }
 }

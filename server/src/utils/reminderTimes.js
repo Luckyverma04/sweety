@@ -47,6 +47,13 @@ function offsetAt(instant, zone) {
   return wall - instant;
 }
 
+// 14:00, as the clocks of a zone show this instant.
+export function clockOf(instant, zone) {
+  const parts = getFormat(zone).formatToParts(instant);
+  const at = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${at.hour}:${at.minute}`;
+}
+
 // The instant at which the clocks of a zone show this date and time. When the clocks go back, a time
 // comes twice, and the first one counts. When they go forward, a time is skipped, and it counts as
 // the time that much later.

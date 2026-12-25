@@ -17,6 +17,7 @@ import {
   snoozeReminder,
 } from '../services/reminders.js';
 import { readCount } from '../utils/adminQuery.js';
+import { zoneOf } from '../utils/dates.js';
 import { addressNotFound } from '../utils/httpError.js';
 import { validateReminders } from '../utils/validateReminders.js';
 
@@ -51,7 +52,7 @@ remindersRouter.put('/settings', async (req, res) => {
 remindersRouter.get('/', async (req, res) => {
   const page = Math.max(1, readCount(req.query.page, 1));
   await addAppReminders({ userId: req.userId, isCatchUp: true });
-  const list = await listReminders(req.userId, page);
+  const list = await listReminders(req.userId, page, zoneOf(req.user));
   res.json({ ...list, unread: await countUnread(req.userId) });
 });
 

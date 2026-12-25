@@ -76,6 +76,20 @@ test('after a move west a reading can be seen, corrected and deleted, but no new
   expect((await ann.get('/api/readings?date=2026-10-16')).status).toBe(400);
 });
 
+test('/me names the last day to look at, only while it is after today', async () => {
+  setClock(AT);
+  const ann = await logInAs('ann');
+  await setZone('Pacific/Kiritimati');
+  const { body } = await ann.post('/api/readings').send(reading('2026-10-16'));
+  expect(await me(ann)).not.toHaveProperty('lastDay');
+
+  await setZone('Pacific/Pago_Pago');
+  expect(await me(ann)).toMatchObject({ today: '2026-10-15', lastDay: '2026-10-16' });
+
+  await ann.delete(`/api/readings/${body.reading.id}`);
+  expect(await me(ann)).not.toHaveProperty('lastDay');
+});
+
 test("another person's later reading opens no day", async () => {
   setClock(AT);
   const ann = await logInAs('ann');

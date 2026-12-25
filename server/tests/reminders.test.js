@@ -110,7 +110,7 @@ test('opening the app makes the missed reminders of today once, without the reco
   await turnOn(1);
   await ann.post('/api/readings').send({ date: '2026-10-15', slot: 'after_breakfast', value: 120 });
 
-  expect((await me()).unreadReminders).toBe(2);
+  expect(await me()).toMatchObject({ unreadReminders: 2, reminderSlots: DEFAULT_SLOTS });
   const { reminders, unread } = await list();
 
   expect(unread).toBe(2);
@@ -120,8 +120,10 @@ test('opening the app makes the missed reminders of today once, without the reco
       date: '2026-10-15',
       slot: 'after_lunch',
       dueAt: '2026-10-15T08:30:00.000Z',
+      time: '14:00',
       state: 'unread',
       snoozedUntil: null,
+      snoozedTime: null,
     },
     expect.objectContaining({ slot: 'morning_fasting', state: 'unread' }),
   ]);
@@ -145,6 +147,7 @@ test('read, dismiss and "in 1 hour", and then all read', async () => {
   expect((await ann.post(`/api/reminders/${lunch.id}/snooze`)).body).toEqual({
     snoozedUntil: '2026-10-15T10:30:00.000Z',
   });
+  expect((await list()).reminders[0].snoozedTime).toBe('16:00');
   expect((await ann.post(`/api/reminders/${breakfast.id}/dismiss`)).status).toBe(204);
   expect((await list()).unread).toBe(1);
   expect((await list()).reminders.map((reminder) => reminder.state)).toEqual([

@@ -9,8 +9,8 @@ export async function findLoggedInUser({ userId, passwordVersion, loginId }) {
     `SELECT id, name, email, role, shares_usage AS "sharesUsage",
        time_zone AS "timeZone",
        email_confirmed_at IS NOT NULL AS "isEmailConfirmed",
-       EXISTS (SELECT 1 FROM reminder_settings s WHERE s.user_id = users.id AND s.is_on)
-         AS "hasReminders",
+       (SELECT slots FROM reminder_settings s WHERE s.user_id = users.id AND s.is_on)
+         AS "reminderSlots",
        EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner",
        ${STORED_SETTINGS} AS settings
      FROM users

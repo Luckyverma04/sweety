@@ -280,6 +280,25 @@ test('an email 24 hours ago does not count any more', async () => {
   expect((await run()).body.emails.sent).toBe(1);
 });
 
+test('a person gets at most 4 emails in 24 hours, also after changing the time zone', async () => {
+  const slot = { isOn: true, time: '14:00' };
+  const slots = Object.fromEntries(Object.keys(DEFAULT_SLOTS).map((name) => [name, slot]));
+  await addPeople(1, { byEmail: true, slots });
+  // 14:05 in India, and then 14:05 in zones where it is 14:00 half an hour or so later.
+  await run();
+  expect(sentEmails).toHaveLength(4);
+  await pool.query("UPDATE users SET time_zone = 'Asia/Karachi'");
+  await pool.query("UPDATE reminders SET reading_date = reading_date - 1");
+
+  vi.setSystemTime(new Date('2026-10-15T09:05:00Z'));
+  await run();
+
+  expect(sentEmails).toHaveLength(4);
+  vi.setSystemTime(new Date('2026-10-16T09:05:00Z'));
+  await run();
+  expect(sentEmails).toHaveLength(8);
+});
+
 const link = (token, method = 'get') =>
   request(app)[method](`/api/reminders/unsubscribe${token === undefined ? '' : `?token=${token}`}`);
 
