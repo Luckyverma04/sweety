@@ -239,7 +239,7 @@ The server reads them from `server/.env`. The client has none.
 | `BREVO_API_KEY` | none, required with emails | The API key of your Brevo account. A secret |
 | `BREVO_SENDER_EMAIL` | none, required with emails | The verified address that sends the emails |
 | `BREVO_SENDER_NAME` | none, required with emails | The name beside that address |
-| `OTP_EXPIRY_MINUTES` | `5` | How long a code works |
+| `OTP_EXPIRY_MINUTES` | `5` | How long a code works. This and the next two are at least 1 |
 | `OTP_RESEND_COOLDOWN_SECONDS` | `60` | The time until the next code can be sent |
 | `OTP_MAX_ATTEMPTS` | `5` | How many times one code can be tried |
 
