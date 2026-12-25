@@ -209,6 +209,8 @@ test.each([
   ['a theme that is not one', { name: 'theme_changed', detail: 'blue' }],
   ['a theme without a word', { name: 'theme_changed' }],
   ['another person', { name: 'page_viewed', detail: 'dashboard', user_id: 1 }],
+  ['a list for a name', { name: ['reading_form_opened'] }],
+  ['a list for a word', { name: 'page_viewed', detail: ['dashboard'] }],
   ['nothing', {}],
 ])('refuses %s, and stores nothing', async (what, body) => {
   const ann = await setUp();
@@ -383,4 +385,29 @@ test('stores the theme, the form and the settings page by fixed words only', asy
     'reading_form_closed ann',
     'page_viewed settings ann',
   ]);
+});
+
+test('a name in a list is refused, and a failed login of the same moment is kept', async () => {
+  const ann = await setUp();
+  await logIn('ann@example.com', 'not-the-one');
+
+  expect((await send(ann, { name: ['reading_form_opened'] })).status).toBe(400);
+
+  expect(await stored()).toEqual(['login_failed ann']);
+});
+
+test('a row that the database refuses does not lose the others of its batch', async () => {
+  await setUp();
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { rows } = await pool.query("SELECT id FROM users WHERE name = 'ann'");
+  const who = { id: rows[0].id, role: 'USER', sharesUsage: true, usageVersion: 2, hasOwner: true };
+  const req = { get: () => PHONE };
+  record(req, 'reading_added', { who });
+  // Not a word: a list passes for the name it holds, and the table refuses it.
+  record(req, ['reading_form_opened'], { who });
+  record(req, 'login_failed', { who });
+
+  expect(await stored()).toEqual(['reading_added ann', 'login_failed ann']);
+  expect(getRecordingState().notRecorded).toBe(1);
+  expect(log).toHaveBeenCalledOnce();
 });

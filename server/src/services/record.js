@@ -113,28 +113,53 @@ async function checkSize() {
 // All rules in one statement: only with an owner, usage only of a user who says yes now, and nothing
 // of an account that has been deleted meanwhile. The lock makes a "No" at the same moment wait, so
 // that it deletes these rows too.
+function insertEvents(events) {
+  return pool.query(
+      `WITH e AS (
+       SELECT * FROM jsonb_to_recordset($1) AS e(at timestamptz, kind text, name text,
+         detail text, user_id int, browser text, system text, device text)
+     ), people AS (
+       SELECT id, role, shares_usage, usage_version FROM users
+       WHERE id IN (SELECT user_id FROM e) FOR SHARE
+     )
+     INSERT INTO events (at, kind, name, detail, user_id, browser, system, device)
+     SELECT e.at, e.kind, e.name, e.detail, e.user_id, e.browser, e.system, e.device
+     FROM e LEFT JOIN people u ON u.id = e.user_id
+     WHERE EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN')
+       AND (e.user_id IS NULL OR u.id IS NOT NULL)
+       AND (e.kind = 'account' OR (${agreedSql('u.')} AND u.role = 'USER' AND NOT EXISTS (
+         SELECT 1 FROM app_settings WHERE name = 'countUsage' AND value = 'false')))`,
+    [JSON.stringify(events)]
+  );
+}
+
+// The database refuses a whole batch for one row that breaks a rule of the table. Then each row is
+// written by itself, in the same order, so that only the bad one is lost.
+async function insertOneByOne(events) {
+  for (const event of events) {
+    try {
+      await insertEvents([event]);
+    } catch (error) {
+      notRecorded += 1;
+      console.error('An event was not written:', error.message);
+    }
+  }
+}
+
+// Classes 22 and 23 of PostgreSQL: a value or a rule of the table, not the database itself.
+const isBadRow = (error) => /^2[23]/.test(error.code);
+
 async function writeEvents() {
   if (waiting.length === 0) return;
   const events = waiting;
   waiting = [];
   try {
-    await pool.query(
-      `WITH e AS (
-         SELECT * FROM jsonb_to_recordset($1) AS e(at timestamptz, kind text, name text,
-           detail text, user_id int, browser text, system text, device text)
-       ), people AS (
-         SELECT id, role, shares_usage, usage_version FROM users
-         WHERE id IN (SELECT user_id FROM e) FOR SHARE
-       )
-       INSERT INTO events (at, kind, name, detail, user_id, browser, system, device)
-       SELECT e.at, e.kind, e.name, e.detail, e.user_id, e.browser, e.system, e.device
-       FROM e LEFT JOIN people u ON u.id = e.user_id
-       WHERE EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN')
-         AND (e.user_id IS NULL OR u.id IS NOT NULL)
-         AND (e.kind = 'account' OR (${agreedSql('u.')} AND u.role = 'USER' AND NOT EXISTS (
-           SELECT 1 FROM app_settings WHERE name = 'countUsage' AND value = 'false')))`,
-      [JSON.stringify(events)]
-    );
+    try {
+      await insertEvents(events);
+    } catch (error) {
+      if (!isBadRow(error)) throw error;
+      await insertOneByOne(events);
+    }
     await checkSize();
   } catch (error) {
     // Not tried again: old notes are not worth the memory.
