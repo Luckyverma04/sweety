@@ -233,6 +233,7 @@ The server reads them from `server/.env`. The client has none.
 | `LOGIN_LIMIT` | `10` | Failed logins and wrong codes from one internet address in 15 minutes |
 | `REGISTER_LIMIT` | `20` | Tries to register or to ask for a password reset from one internet address in 15 minutes, also refused ones |
 | `TRUST_PROXY` | `0` | How many proxies stand in front of the server |
+| `APP_URL` | none | Only behind a rewrite, such as on AWS Amplify: the address that people open. See [docs/deployment.md](docs/deployment.md) |
 | `ALLOW_DEMO_SEED` | `false` | `true` lets `db:seed` add the demo user in production or on another computer |
 | `EMAIL_VERIFICATION` | `false`, required in production | `true` asks a new account for a code from an email, and allows a password reset |
 | `BREVO_API_KEY` | none, required with emails | The API key of your Brevo account. A secret |
@@ -285,6 +286,8 @@ npx playwright test -c playwright.email.config.js
 ```
 
 If port 4000, 5173 or 4025 is in use, choose other ones with `E2E_API_PORT`, `E2E_WEB_PORT` and `E2E_INBOX_PORT`, for example `E2E_API_PORT=4600 E2E_WEB_PORT=5600 npm test`.
+
+The browser tests use a build of the client with `vite preview`, which sends the Content-Security-Policy of [customHttp.yml](customHttp.yml).
 
 On Linux, `npx playwright install --with-deps chromium` also installs the system libraries that the browser needs. The tests use Chromium only, and leave their test users in the test database.
 
@@ -349,7 +352,7 @@ Its limits:
 - The demo password is public. `db:seed` cannot recognise a real database behind a tunnel on `localhost`.
 - Without email codes, registration says when an email is already used, so it shows who has an account. With them, the pages and answers are the same for every address.
 - With email codes, a stranger who knows an address can use up its 5 emails or 5 attempts, so its owner waits up to an hour for a new code. A stranger who registers the address while its owner waits for the code makes that code useless for the owner, who then registers again. The stranger gets nothing either way.
-- The security headers cover the API's answers. A host that serves the client's files must set its own.
+- Helmet's security headers cover the API's answers. [customHttp.yml](customHttp.yml) sets those of the client's files on AWS Amplify, and another host must set them itself.
 
 ## Notes
 
@@ -373,13 +376,13 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 
 ### Known limits
 
-- It is made to run on your own computer. It was not deployed.
+- It was not deployed. The files and steps for hosting are prepared, but not tried with a real account.
 - One browser holds one login. A log in or log out in one window reloads the others, and an open form there is lost.
 - `db:setup` adds missing tables and one missing column, and keeps all data. It is no full migration tool.
 - The demo user has no real inbox, so its password cannot be reset by email.
 - Brevo's free plan has a daily limit of emails. Later ones can arrive after their code has expired.
 - If one user sends several edits at the same instant, one can fail with "Something went wrong. Please try again." Nothing wrong is saved.
-- After 10 seconds without an answer, the client shows a message. A save may have arrived all the same. You can try again: the same slot cannot be filled twice.
+- After 10 seconds without an answer, the client shows a message. A save may have arrived all the same. You can try again: the same slot cannot be filled twice. Only the first request of a visit waits longer, for a hosted server that is waking up.
 - A log out needs the database. When it is down, you stay logged in and see the error.
 - The API has no pages for long lists.
 - The API listens on all network addresses of the computer, not only on `localhost`.
@@ -401,6 +404,8 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 The code is JavaScript with ES modules.
 
 ```text
+amplify.yml            how AWS Amplify builds the client
+customHttp.yml         the headers of the client on AWS Amplify
 server/db              tables, setup and demo data
 server/src             routes, services, middleware and helpers
 server/tests           API, rules, dates and demo data
@@ -412,9 +417,64 @@ e2e/email-tests        the same, with emails on
 
 [PLAN.md](PLAN.md) has the build plan. [CLAUDE.md](CLAUDE.md) has the project rules and every error message.
 
+## Performance
+
+Measured on 25 December 2026: the commit before this work (`7b62558`) against this one, in turns, on one machine with 4 cores, Node 22 and PostgreSQL 16. **These are lab numbers on one machine.** Nothing was measured on a hosted service or a real phone, and they will differ there.
+
+**What got better**
+
+| What | Before | After |
+| --- | --- | --- |
+| `/me` when the database is far away, simulated* | 66 ms | 34 ms |
+| `/me` after 11 seconds without a request, simulated* | 295 ms | 36 ms |
+| The same on a local database | 12 ms | 4 ms |
+| Phone: click on Monthly, time the page is blocked | 310 ms | 90 ms |
+| Phone: click on Month-to-date, time until ready | 544 ms | 346 ms |
+| Phone: click on Month-to-date, time blocked | 298 ms | 78 ms |
+| Lighthouse phone score, Month-to-date and Monthly | 85 and 84 | 89 and 89 |
+| Lighthouse, time blocked on Month-to-date and Monthly | 441 and 453 ms | 301 and 307 ms |
+| A database that does not answer | no answer after 14 s | an error message after 8 s |
+| A sleeping server, faked: 60 s to wake, behind a 30 s limit | an error after 10 s | a message after 4 s, Login after 60 s |
+
+**What did not change**
+
+| What | Before | After |
+| --- | --- | --- |
+| Readings and reports from the API, local | 2.3 to 2.8 ms | 2.5 to 2.9 ms |
+| Add, edit and delete a reading, local | 2.0 to 3.4 ms | 2.0 to 3.7 ms |
+| Log in (bcrypt, slow on purpose) | 75 ms | 75 ms |
+| Readings and saves, database far away* | 66 to 131 ms | 66 to 131 ms |
+| First `/me` after a server start, database far away* | 358 ms | 320 ms |
+| 40 requests at once, database far away* | 263 ms | 265 ms |
+| Lighthouse phone score: Login, Register, Forgot password, Daily | 99 | 99 |
+| Lighthouse phone score: Readings | 98 | 98 |
+| Lighthouse phone score: Dashboard | 92 | 90 |
+| Phone: largest part of each page is shown after | 2.0 to 2.9 s (Daily 2.0 s) | 2.0 to 2.9 s (Daily 2.1 s) |
+| Desktop score, every page | 100 | 100 |
+| Script downloaded, per page | 131 to 254 KB | 131 to 255 KB |
+| Layout jumps on a phone (CLS) | 0.000 | 0.000 |
+
+The Dashboard did not get faster: its chart is near the top, so it is drawn at once as before. Opening it was blocked 420 ms before and 494 ms after in one test, but two tests with 15 turns each found no difference (371 and 360 ms, 363 and 385 ms).
+
+\* A **simulation**, not Neon: 2.9 million readings, 30 ms added to every round trip, with TLS and a password. If Render and Neon are in the same region, the real delay should be much smaller, and so should the gain.
+
 ## Deploying
 
-The app is not deployed. A deployment would need the client and the API on one address, for example a host that serves the built client and passes `/api` on to the server, because the login cookie and the check against other websites depend on it.
+**The app is not deployed.** It is prepared for AWS **Amplify Hosting** (not Amplify Gen 3) with Render, Neon and Brevo. The steps, costs, plan B and the way back are in [docs/deployment.md](docs/deployment.md).
+
+The client and the API must be on one address, because the login cookie and the check against other websites depend on it. So Amplify passes `/api` on to Render.
+
+**Facts, from the code and its tests:**
+
+- The first request of a visit waits up to 90 seconds for a sleeping server, and says so. A request that changes data is never repeated.
+- The Content-Security-Policy of `customHttp.yml` blocks nothing that the app does, in Chromium with `vite preview`.
+- `APP_URL` lets an old browser log in behind the rewrite, and only from exactly that address.
+
+**Must be checked after deploying:**
+
+- Whether cookies, `Set-Cookie`, the headers, PUT and DELETE pass the Amplify rewrite. No official page says so. If not, use plan B.
+- Amplify's limit of 30 seconds on a request that it passes on. It is reported in an issue, not by an official page.
+- `TRUST_PROXY`. The value `4` is a guess.
 
 ## AI tools used
 

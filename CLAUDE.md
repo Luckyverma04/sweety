@@ -159,6 +159,8 @@ The client loads the page again on a 409 without a field, so no other error may 
 - Never judge a reading by a colour or a word. Slots differ by icon, name and position.
 - The running app asks no other site for fonts, images or icons.
 - The space on the sides of a button goes into the second argument of `buttonClass`, not beside it.
+- While data loads, a page shows its shape with `Skeleton`, and says "Loading…" once for screen readers. Nothing may jump when the data arrives.
+- A report draws a chart only when it is near the screen (`WhenNear`). Until then its text alternative stays.
 
 ## Code style
 
@@ -188,6 +190,7 @@ Create these scripts during Phases 0 and 1, and keep this list correct.
 | Where | Command | Purpose |
 | --- | --- | --- |
 | `server` | `npm run dev` | Start the API on port 4000 |
+| `server` | `npm start` | Start the API as a host does, without watching the files |
 | `server` | `npm run dev:fake-email` | Start the API with email codes, and show the emails on port 4025 in place of sending them |
 | `server` | `npm run db:setup` | Create the tables, and add what is new to an older database |
 | `server` | `npm run db:seed` | Create the demo user and readings |
