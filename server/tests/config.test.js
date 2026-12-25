@@ -202,7 +202,7 @@ test('does not start with a path in API_URL', async () => {
   await expect(loadWithAppUrl('')).rejects.toThrow('API_URL must be an address');
 });
 
-test('does not start with reminder emails on two addresses and no address for the link', async () => {
+test('does not start with reminder emails on two addresses and no address of its own for the link', async () => {
   vi.stubEnv('FRONTEND_URL', 'https://app.example.com');
   vi.stubEnv('REMINDER_SECRET', 'a'.repeat(32));
 
@@ -213,6 +213,15 @@ test('does not start with reminder emails on two addresses and no address for th
     BREVO_SENDER_NAME: 'Sweety',
   };
 
+  await expect(loadWithEmail(email)).rejects.toThrow('need API_URL');
+  // APP_URL left at the client's address, without API_URL.
+  vi.resetModules();
+  vi.stubEnv('APP_URL', 'https://app.example.com');
+  await expect(loadWithEmail(email)).rejects.toThrow('need API_URL');
+  // API_URL set to the client's address.
+  vi.resetModules();
+  vi.stubEnv('APP_URL', '');
+  vi.stubEnv('API_URL', 'https://app.example.com');
   await expect(loadWithEmail(email)).rejects.toThrow('need API_URL');
   vi.resetModules();
   vi.stubEnv('API_URL', 'https://api.example.org');

@@ -130,12 +130,20 @@ const appOrigin = readOrigin('APP_URL');
 const apiOrigin = readOrigin('API_URL');
 const reminderSecret = readReminderSecret();
 
-// With two addresses APP_URL is empty, and a reminder email still needs an address for its link.
-// Without this, the emails would stay off and nobody would know why.
-if (isEmailOn && reminderSecret && frontendOrigins.length > 0 && !apiOrigin && !appOrigin) {
+// With two addresses a reminder email needs the address of this server for its link: the client's
+// host has no such page. Without one the emails would stay off, and with the client's the link would
+// lead nowhere, and nobody would know why.
+const linkOrigin = apiOrigin ?? appOrigin;
+if (
+  isEmailOn &&
+  reminderSecret &&
+  frontendOrigins.length > 0 &&
+  (!linkOrigin || frontendOrigins.includes(linkOrigin))
+) {
   throw new Error(
-    'Reminder emails with FRONTEND_URL need API_URL, the address of this server, for the link that ' +
-      'turns them off.'
+    'Reminder emails with FRONTEND_URL need API_URL set to the address of this server, such as ' +
+      'https://sweety-4394.onrender.com, for the link that turns them off. Neither API_URL nor ' +
+      'APP_URL may be an address of FRONTEND_URL.'
   );
 }
 
