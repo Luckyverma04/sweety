@@ -30,7 +30,9 @@ export async function cleanUp() {
     await pool.query('DELETE FROM logins WHERE expires_at < now()');
     lastCleanUpAt = new Date();
     checkSizeAgain();
+    return true;
   } catch (error) {
     console.error('Old data was not deleted:', error.message);
+    return false;
   }
 }

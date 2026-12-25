@@ -15,6 +15,7 @@ import {
 } from '../services/admin/ownerSessions.js';
 import { checkFreshCode, checkSecondStep } from '../services/admin/secondStep.js';
 import { changeSetting, readAllSettings } from '../services/admin/settings.js';
+import { cleanUpNow, readRetention } from '../services/admin/retention.js';
 import { endSession, listSessions } from '../services/admin/sessions.js';
 import { readHealth, readPerformance } from '../services/admin/system.js';
 import {
@@ -126,6 +127,15 @@ adminRouter.put('/feedback/:id', async (req, res) => {
   const { done } = req.body ?? {};
   check(typeof done === 'boolean', 'done', 'Please say if it is done.');
   await markFeedback(id, done);
+  res.status(204).end();
+});
+
+adminRouter.get('/privacy', async (req, res) => {
+  res.json(await readRetention());
+});
+
+adminRouter.post('/privacy/clean-up', async (req, res) => {
+  await cleanUpNow();
   res.status(204).end();
 });
 

@@ -15,6 +15,7 @@ import Health from './pages/Health.jsx';
 import Overview from './pages/Overview.jsx';
 import Performance from './pages/Performance.jsx';
 import Person from './pages/Person.jsx';
+import PrivacyOverview from './pages/PrivacyOverview.jsx';
 import Security from './pages/Security.jsx';
 import Sessions from './pages/Sessions.jsx';
 import Settings from './pages/Settings.jsx';
@@ -93,6 +94,7 @@ export default function OwnerApp() {
           <Route path="performance" element={<Performance />} />
           <Route path="settings" element={<Settings />} />
           <Route path="feedback" element={<Feedback />} />
+          <Route path="privacy" element={<PrivacyOverview />} />
           <Route path="users" element={<Users />} />
           <Route path="users/:id" element={<Person />} />
           <Route path="sessions" element={<Sessions />} />

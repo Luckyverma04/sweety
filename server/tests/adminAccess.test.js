@@ -18,7 +18,7 @@ const ROUTES = adminRouter.stack
     Object.keys(layer.route.methods).map((method) => [method, layer.route.path])
   );
 // How many at least. Raise it with every new route.
-const AT_LEAST = 24;
+const AT_LEAST = 26;
 const OPEN_WITHOUT_FRESH_CODE = ['/login', '/logout', '/confirm'];
 
 const LOGIN_AGAIN = { error: { field: 'login', message: 'Please confirm that it is you.' } };
@@ -225,7 +225,8 @@ test('the owner with everything in order is never turned away', async () => {
 
     expect([403, 404, 500], `${method} ${path}`).not.toContain(answer.status);
   }
-});
+  // Each route opens the console anew, with the real cost of the owner's password.
+}, 30_000);
 
 test('another website can change nothing for the owner', async () => {
   const diary = await logInCookie(OWNER);

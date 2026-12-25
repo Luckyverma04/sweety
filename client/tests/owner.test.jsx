@@ -4,6 +4,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { expect, test } from 'vitest';
 import App from '../src/App.jsx';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
+// The app loads the console only when it is opened. Loaded here once, so that the first test does
+// not wait for all its files within its own second.
+import '../src/owner/OwnerApp.jsx';
 import { fakeFetch, refusal, reply, sentBody } from './fakeFetch.js';
 
 const OWNER = { id: 1, name: 'Owner', email: 'owner@example.com', isOwner: true };

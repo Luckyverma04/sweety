@@ -30,6 +30,7 @@ export const NAV = [
     pages: [
       { to: '/owner/security', label: 'Security' },
       { to: '/owner/settings', label: 'Settings' },
+      { to: '/owner/privacy', label: 'Privacy' },
     ],
   },
 ];

@@ -14,4 +14,5 @@ export const AUDIT_ACTIONS = {
   activity_opened: 'Opened the activity of a person',
   setting_changed: 'Changed a setting',
   feedback_marked: 'Marked a message',
+  clean_up_run: 'Deleted old data',
 };
