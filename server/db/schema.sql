@@ -96,6 +96,22 @@ CREATE TABLE IF NOT EXISTS logins (
 );
 CREATE INDEX IF NOT EXISTS logins_user_id ON logins (user_id);
 
+-- What people did: see utils/eventList.js. The words cannot hold a digit, so no value, date or code
+-- fits in a row. Only the time and the two ids are numbers.
+CREATE TABLE IF NOT EXISTS events (
+  id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  at      TIMESTAMPTZ NOT NULL,
+  kind    TEXT NOT NULL CHECK (kind IN ('account', 'usage')),
+  name    TEXT NOT NULL CHECK (name ~ '^[a-z_]+$'),
+  detail  TEXT CHECK (detail ~ '^[a-z_]+$'),
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+  browser TEXT NOT NULL CHECK (browser ~ '^[a-z_]+$'),
+  system  TEXT NOT NULL CHECK (system ~ '^[a-z_]+$'),
+  device  TEXT NOT NULL CHECK (device ~ '^[a-z_]+$')
+);
+CREATE INDEX IF NOT EXISTS events_at ON events (at);
+CREATE INDEX IF NOT EXISTS events_user_id ON events (user_id, id);
+
 -- What the owner did. user_id has no foreign key, so a line stays when the account is deleted.
 CREATE TABLE IF NOT EXISTS audit_log (
   id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

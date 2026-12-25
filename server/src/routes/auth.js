@@ -5,6 +5,7 @@ import { requireAuth } from '../middleware/requireAuth.js';
 import { deleteAccount } from '../services/account.js';
 import { cancelLogin, rememberLogin } from '../services/logins.js';
 import { requestPasswordReset, resetPassword } from '../services/passwordReset.js';
+import { record } from '../services/record.js';
 import {
   findRegistration,
   finishRegistration,
@@ -39,38 +40,55 @@ async function logIn(req, res, { userId, passwordVersion, hasOwner }) {
   if (hasOwner) await rememberLogin(login, req.get('User-Agent'));
 }
 
+// Waits for work that checks a code from an email, and notes a refused one.
+async function noteRefusedCode(req, purpose, work) {
+  try {
+    return await work;
+  } catch (error) {
+    if (error.field === 'code') record(req, 'code_refused', { detail: purpose });
+    throw error;
+  }
+}
+
 authRouter.post('/register', limitRegistrations, async (req, res) => {
   const details = validateRegistration(req.body);
   if (config.isEmailOn) {
     // The same answer for every address, so it tells nobody who has an account.
     res.status(202).json(await startRegistration(details));
   } else {
-    const { user } = await createUser(details);
+    const { user, hasOwner } = await createUser(details);
+    record(req, 'registered', { who: { id: user.id, hasOwner } });
     res.status(201).json({ user });
   }
 });
 
 authRouter.post('/login', limitLogins, async (req, res) => {
   const details = validateLogin(req.body);
-  const { user, passwordVersion, isDisabled, hasOwner } = await findUserByLogin(details);
+  const { user, passwordVersion, isDisabled, account } = await findUserByLogin(details);
   // Said only after the right password, so it tells a stranger nothing about the address.
   if (isDisabled) {
     throw new HttpError(403, 'This account is disabled. Please contact the owner of this site.');
   }
   if (user) {
-    await logIn(req, res, { userId: user.id, passwordVersion, hasOwner });
+    await logIn(req, res, { userId: user.id, passwordVersion, hasOwner: account.hasOwner });
+    record(req, 'logged_in', { who: account });
     res.json({ user });
   } else if (config.isEmailOn && (await findRegistration(details))) {
     // The password is right, but the code is still missing. A new one is sent.
     res.status(202).json(await sendVerificationCode(details.email));
   } else {
+    // Stored without the address: people type passwords into the wrong field.
+    record(req, 'login_failed', { who: account });
     throw new HttpError(401, WRONG_LOGIN);
   }
 });
 
 authRouter.post('/verify-email', limitLogins, async (req, res) => {
-  const { user, hasOwner } = await finishRegistration(validateVerification(req.body));
+  const details = validateVerification(req.body);
+  const { user, hasOwner } = await noteRefusedCode(req, 'register', finishRegistration(details));
   await logIn(req, res, { userId: user.id, hasOwner });
+  record(req, 'registered', { who: { id: user.id, hasOwner } });
+  record(req, 'email_verified', { who: { id: user.id, hasOwner } });
   res.status(201).json({ user });
 });
 
@@ -79,13 +97,20 @@ authRouter.post('/forgot-password', limitRegistrations, async (req, res) => {
 });
 
 authRouter.post('/reset-password', limitLogins, async (req, res) => {
-  await resetPassword(validateNewPassword(req.body));
+  const details = validateNewPassword(req.body);
+  const account = await noteRefusedCode(req, 'reset_password', resetPassword(details));
+  if (account) record(req, 'password_changed', { who: account });
   res.status(204).end();
 });
 
 authRouter.post('/logout', async (req, res) => {
   const login = readLoginCookie(req);
-  if (login?.loginId) await cancelLogin(login);
+  if (login?.loginId) {
+    const cancelled = await cancelLogin(login);
+    if (cancelled) {
+      record(req, 'logged_out', { who: { id: login.userId, hasOwner: cancelled.hasOwner } });
+    }
+  }
   clearLoginCookie(res);
   res.status(204).end();
 });
@@ -95,6 +120,8 @@ authRouter.delete('/account', limitLogins, requireAuth, async (req, res) => {
     throw new HttpError(403, 'The owner’s account can only be deleted after `npm run owner`.');
   }
   await deleteAccount(req.userId, validatePassword(req.body));
+  // Without the user number: the account and everything of it are gone.
+  record(req, 'account_deleted', { who: { hasOwner: req.user.hasOwner } });
   clearLoginCookie(res);
   res.status(204).end();
 });

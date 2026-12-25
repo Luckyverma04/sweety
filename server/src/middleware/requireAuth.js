@@ -27,7 +27,8 @@ export async function requireAuth(req, res, next) {
     throw new HttpError(401, 'Please log in to continue.');
   }
   refusePageOfAnotherAccount(req, user);
-  noteSeen(login.loginId);
+  // Without an owner there is no list of logins to keep up to date.
+  if (user.hasOwner) noteSeen(login.loginId);
   req.userId = user.id;
   req.user = user;
   next();

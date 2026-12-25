@@ -22,8 +22,10 @@ export async function requestPasswordReset(email) {
 
 export async function resetPassword({ email, code, password }) {
   await checkCode(email, 'reset_password', code);
-  if (await changePassword(email, password)) {
+  const account = await changePassword(email, password);
+  if (account) {
     // The password has changed already, so a problem with this email must not look like a failure.
     sendEmail(email, passwordChangedEmail()).catch(logEmailError);
   }
+  return account;
 }

@@ -22,6 +22,13 @@ export async function findAccount(email) {
   return rows[0];
 }
 
+export async function countDisabled() {
+  const { rows } = await pool.query(
+    'SELECT count(*)::int AS accounts FROM users WHERE disabled_at IS NOT NULL'
+  );
+  return rows[0].accounts;
+}
+
 function endOwnerSessions(client, userId) {
   return client.query('DELETE FROM owner_sessions WHERE user_id = $1', [userId]);
 }
@@ -52,6 +59,8 @@ async function makeOwner(client, { email, name, password, secondStep }) {
     [name, email, passwordHash]
   );
   await client.query('DELETE FROM registrations WHERE email = $1', [email]);
+  // The owner's own use is never counted, also not from before.
+  await client.query("DELETE FROM events WHERE user_id = $1 AND kind = 'usage'", [rows[0].id]);
   await saveSecondStep(client, rows[0].id, secondStep);
   return rows[0].id;
 }
@@ -97,8 +106,8 @@ export function changeOwnerPassword(ownerId, password) {
   });
 }
 
-// Without an owner nothing is left that only the owner could undo: nobody stays disabled, and the
-// list of logins goes.
+// Without an owner nothing is left that only the owner could undo or see: nobody stays disabled,
+// and the list of logins and the events go.
 export function removeOwner(ownerId) {
   return inTransaction(async (client) => {
     await client.query("UPDATE users SET role = 'USER' WHERE id = $1", [ownerId]);
@@ -106,6 +115,8 @@ export function removeOwner(ownerId) {
     await client.query('DELETE FROM owner_login');
     await client.query('DELETE FROM owner_sessions');
     await client.query('DELETE FROM logins');
+    // Nothing is collected without an owner, so nothing collected stays either.
+    await client.query('DELETE FROM events');
     await writeAudit(client, 'owner_removed', ownerId);
   });
 }

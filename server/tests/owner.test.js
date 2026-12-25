@@ -187,12 +187,20 @@ test('removes the owner, and nothing that only the owner could undo stays', asyn
   await run(NEW_OWNER);
   await logInAs('ann');
   await pool.query("UPDATE users SET disabled_at = now() WHERE name = 'ann'");
+  await pool.query(
+    `INSERT INTO events (at, kind, name, browser, system, device)
+     VALUES (now(), 'account', 'login_failed', 'other', 'other', 'computer')`
+  );
 
-  await run(['4', 'yes']);
+  const io = await run(['4', 'yes']);
 
+  // The number is on the screen before the question to go on.
+  const said = io.screen.indexOf('Disabled accounts that can log in again after this: 1.');
+  expect(said).toBeGreaterThan(-1);
+  expect(said).toBeLessThan(io.screen.indexOf('Remove the owner?'));
   expect((await readUsers()).map((user) => user.role)).toEqual(['USER', 'USER']);
   expect((await pool.query('SELECT 1 FROM users WHERE disabled_at IS NOT NULL')).rows).toEqual([]);
-  for (const table of ['owner_login', 'owner_sessions', 'logins']) {
+  for (const table of ['owner_login', 'owner_sessions', 'logins', 'events']) {
     expect(await count(table)).toBe(0);
   }
   expect(await readActions()).toEqual(['owner_created', 'owner_removed']);
@@ -262,4 +270,18 @@ test.each([
   expect(stdout).toBe('');
   expect(stderr).toContain(message);
   expect(stderr).not.toContain('my-password');
+});
+
+test('what was counted about an account goes when it becomes the owner', async () => {
+  await logInAs('ann');
+  await pool.query(
+    `INSERT INTO events (at, kind, name, user_id, browser, system, device)
+     SELECT now(), e.kind, e.event, users.id, 'other', 'other', 'computer' FROM users,
+       (VALUES ('usage', 'reading_added'), ('account', 'logged_in')) AS e(kind, event)`
+  );
+
+  await run(['ann@example.com', 'yes', PASSWORD, PASSWORD, APP_CODE, 'yes']);
+
+  const { rows } = await pool.query('SELECT name FROM events');
+  expect(rows).toEqual([{ name: 'logged_in' }]);
 });

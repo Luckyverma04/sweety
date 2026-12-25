@@ -1,6 +1,7 @@
 import {
   changeOwnerPassword,
   changeSecondStep,
+  countDisabled,
   createOwner,
   findAccount,
   findOwner,
@@ -68,7 +69,9 @@ async function move(io, owner) {
 }
 
 async function remove(io, owner) {
-  io.say('The account and its diary stay. Disabled accounts can log in again.');
+  const disabled = await countDisabled();
+  io.say('The account and its diary stay. The list of logins and all recorded events are deleted.');
+  io.say(`Disabled accounts that can log in again after this: ${disabled}.`);
   await confirm(io, 'Remove the owner?');
   await removeOwner(owner.id);
   io.say('There is no owner now.');

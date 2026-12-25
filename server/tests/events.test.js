@@ -1,0 +1,331 @@
+import request from 'supertest';
+import { afterEach, expect, test, vi } from 'vitest';
+import { app } from '../src/app.js';
+import { config } from '../src/config.js';
+import { pool } from '../src/db.js';
+import { cleanUp } from '../src/services/cleanUp.js';
+import {
+  checkSizeAgain,
+  flush,
+  getRecordingState,
+  LIMITS,
+  record,
+} from '../src/services/record.js';
+import { fakeBrevo, getCode, sentEmails } from './fakeBrevo.js';
+import { logInAs } from './helpers.js';
+import { logInOwner, makeOwner } from './ownerHelpers.js';
+
+const LIMITS_BEFORE = { ...LIMITS };
+const PHONE = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/120.0 Mobile Safari/537.36';
+
+afterEach(() => {
+  Object.assign(LIMITS, LIMITS_BEFORE);
+  config.isEmailOn = false;
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+// What is stored, without the times.
+async function stored() {
+  await flush();
+  const { rows } = await pool.query(
+    `SELECT e.kind, e.name, e.detail, u.name AS who FROM events e
+     LEFT JOIN users u ON u.id = e.user_id ORDER BY e.id`
+  );
+  return rows.map((row) => [row.name, row.detail, row.who].filter(Boolean).join(' '));
+}
+
+const addReading = (agent, slot = 'after_lunch') =>
+  agent.post('/api/readings').send({ date: '2026-07-25', slot, value: 120 });
+const send = (agent, body) => agent.post('/api/events').send(body);
+const logIn = (email, password = 'long-enough') =>
+  request(app).post('/api/auth/login').set('User-Agent', PHONE).send({ email, password });
+const choose = (agent, share) => agent.put('/api/auth/usage').send({ share });
+
+async function setUp({ shares = true } = {}) {
+  await makeOwner();
+  const ann = await logInAs('ann');
+  if (shares !== null) await choose(ann, shares);
+  await flush();
+  await pool.query('TRUNCATE events');
+  return ann;
+}
+
+// Uses the parts of the app that note something for the server.
+async function useTheApp(agent) {
+  const { body } = await addReading(agent, 'after_breakfast');
+  await agent
+    .put(`/api/readings/${body.reading.id}`)
+    .send({ date: '2026-07-25', slot: 'after_breakfast', value: 130 });
+  await agent.get('/api/reports/month-to-date?date=2026-07-25');
+  await agent.delete(`/api/readings/${body.reading.id}`);
+  await send(agent, { name: 'page_viewed', detail: 'dashboard' });
+}
+
+const USE = [
+  'reading_added ann',
+  'reading_changed ann',
+  'report_viewed month_to_date ann',
+  'reading_deleted ann',
+  'page_viewed dashboard ann',
+];
+
+test('without an owner nothing is noted, and no query is made for it', async () => {
+  const ann = await logInAs('ann');
+  await flush();
+  const query = vi.spyOn(pool, 'query');
+
+  await useTheApp(ann);
+  await logIn('ann@example.com');
+  await logIn('nobody@example.com');
+  query.mockClear();
+  await flush();
+
+  expect(query).not.toHaveBeenCalled();
+  expect((await send(ann, { name: 'page_viewed', detail: 'dashboard' })).status).toBe(404);
+  expect(await stored()).toEqual([]);
+});
+
+test('after a yes, what a person does is stored', async () => {
+  const ann = await setUp();
+
+  await useTheApp(ann);
+
+  expect(await stored()).toEqual(USE);
+});
+
+test.each([
+  ['before the answer', null],
+  ['after a no', false],
+])('%s no usage is stored', async (when, shares) => {
+  const ann = await setUp({ shares });
+
+  await useTheApp(ann);
+
+  expect(await stored()).toEqual([]);
+});
+
+test('a no stops counting at once, and deletes what was counted and nothing else', async () => {
+  const ann = await setUp();
+  const ben = await logInAs('ben');
+  await choose(ben, true);
+  await addReading(ann);
+  await addReading(ben);
+  await logIn('ann@example.com');
+  await flush();
+  // One more is still waiting in memory when the answer changes.
+  await addReading(ann, 'after_dinner');
+
+  await choose(ann, false);
+  await useTheApp(ann);
+
+  expect((await stored()).filter((line) => line.endsWith('ann'))).toEqual(['logged_in ann']);
+  expect(await stored()).toContain('reading_added ben');
+});
+
+test('the database refuses usage of someone who does not share, whatever the request says', async () => {
+  await setUp({ shares: false });
+  const { rows } = await pool.query("SELECT id FROM users WHERE name = 'ann'");
+  const claims = { id: rows[0].id, role: 'USER', sharesUsage: true, hasOwner: true };
+
+  record({ get: () => PHONE }, 'reading_added', { who: claims });
+
+  expect(await stored()).toEqual([]);
+});
+
+test('the owner’s own use is never stored', async () => {
+  await makeOwner();
+  const owner = await logInOwner();
+  await pool.query('UPDATE users SET shares_usage = true');
+
+  await addReading(owner);
+
+  expect((await stored()).filter((line) => line.startsWith('reading'))).toEqual([]);
+});
+
+test('logins, failed ones and log outs are kept without asking, with one word for each device', async () => {
+  await setUp({ shares: null });
+
+  const agent = request.agent(app);
+  await agent
+    .post('/api/auth/login')
+    .set('User-Agent', PHONE)
+    .send({ email: 'ann@example.com', password: 'long-enough' });
+  await logIn('ann@example.com', 'not-the-one');
+  await logIn('nobody@example.com', 'not-the-one');
+  await agent.post('/api/auth/logout');
+  await agent.post('/api/auth/logout');
+
+  expect(await stored()).toEqual([
+    'logged_in ann',
+    'login_failed ann',
+    'login_failed',
+    'logged_out ann',
+  ]);
+  const { rows } = await pool.query('SELECT browser, system, device FROM events ORDER BY id');
+  expect(rows[0]).toEqual({ browser: 'chrome', system: 'android', device: 'phone' });
+});
+
+test('registering, a refused code, a new password and a reached limit are kept', async () => {
+  await makeOwner();
+  config.isEmailOn = true;
+  sentEmails.length = 0;
+  vi.stubGlobal('fetch', vi.fn(fakeBrevo));
+  const eve = { name: 'eve', email: 'eve@example.com', password: 'long-enough' };
+  await request(app).post('/api/auth/register').send(eve);
+  const code = getCode(eve.email);
+  const wrong = code === '000000' ? '111111' : '000000';
+  await request(app).post('/api/auth/verify-email').send({ ...eve, code: wrong });
+  await request(app).post('/api/auth/verify-email').send({ ...eve, code });
+  await request(app).post('/api/auth/forgot-password').send({ email: eve.email });
+  // Nobody waits for this email.
+  await vi.waitFor(() => expect(sentEmails).toHaveLength(2));
+  const reset = getCode(eve.email);
+  await request(app)
+    .post('/api/auth/reset-password')
+    .send({ email: eve.email, password: 'another-long-one', code: reset });
+
+  expect(await stored()).toEqual([
+    'code_refused register',
+    'registered eve',
+    'email_verified eve',
+    'password_changed eve',
+  ]);
+});
+
+test.each([
+  ['an unknown name', { name: 'mood', detail: 'dashboard' }],
+  ['an unknown word', { name: 'page_viewed', detail: 'secret_page' }],
+  ['a path', { name: 'page_viewed', detail: '/readings?date=2026-07-25' }],
+  ['a number', { name: 'page_viewed', detail: 120 }],
+  ['a value on top', { name: 'page_viewed', detail: 'dashboard', value: 120 }],
+  ['a long text', { name: 'page_error', detail: 'x'.repeat(5000) }],
+  ['what only the server says', { name: 'logged_in' }],
+  ['a reading the browser made up', { name: 'reading_added' }],
+  ['a name of every object', { name: 'constructor', detail: 'dashboard' }],
+  ['nothing', {}],
+])('refuses %s, and stores nothing', async (what, body) => {
+  const ann = await setUp();
+
+  const response = await send(ann, body);
+
+  expect(response.status).toBe(400);
+  expect(await stored()).toEqual([]);
+});
+
+test('the table itself takes no digits', async () => {
+  const insert = pool.query(
+    `INSERT INTO events (at, kind, name, detail, browser, system, device)
+     VALUES (now(), 'usage', 'page_viewed', '120', 'chrome', 'linux', 'computer')`
+  );
+
+  await expect(insert).rejects.toThrow('violates check constraint');
+});
+
+test('a request answers as usual while the events cannot be written', async () => {
+  const ann = await setUp();
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  await pool.query('ALTER TABLE events RENAME TO events_away');
+
+  try {
+    expect((await addReading(ann)).status).toBe(201);
+    await expect(flush()).resolves.toBeUndefined();
+    expect((await logIn('ann@example.com')).status).toBe(200);
+    await flush();
+  } finally {
+    await pool.query('ALTER TABLE events_away RENAME TO events');
+  }
+
+  expect(getRecordingState().notRecorded).toBeGreaterThan(0);
+  expect(log).toHaveBeenCalled();
+  expect(await stored()).toEqual([]);
+});
+
+test('a request answers as usual when noting itself fails', async () => {
+  await setUp();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const broken = {
+    get: () => {
+      throw new Error('broken');
+    },
+  };
+  const who = { hasOwner: true };
+
+  expect(() => record(broken, 'logged_in', { who })).not.toThrow();
+});
+
+test('one person cannot fill the list', async () => {
+  const ann = await setUp();
+  LIMITS.perPerson = 3;
+
+  for (let request = 0; request < 5; request += 1) {
+    await send(ann, { name: 'page_viewed', detail: 'dashboard' });
+  }
+
+  expect(await stored()).toHaveLength(3);
+  expect(getRecordingState().notRecorded).toBe(2);
+});
+
+test('neither can strangers without an account', async () => {
+  await makeOwner();
+  LIMITS.withoutPerson = 2;
+
+  for (let tries = 0; tries < 4; tries += 1) await logIn('nobody@example.com', 'wrong');
+
+  expect(await stored()).toEqual(['login_failed', 'login_failed']);
+});
+
+test('a full table takes no more usage until old rows are deleted, and still takes logins', async () => {
+  const ann = await setUp();
+  LIMITS.tableBytes = 0;
+  checkSizeAgain();
+  await addReading(ann);
+  await flush();
+
+  await addReading(ann, 'after_dinner');
+  await logIn('ann@example.com');
+
+  expect(await stored()).toEqual(['reading_added ann', 'logged_in ann']);
+  expect(getRecordingState().isFull).toBe(true);
+
+  LIMITS.tableBytes = LIMITS_BEFORE.tableBytes;
+  await cleanUp();
+  await addReading(ann, 'morning_fasting');
+  expect(await stored()).toContain('reading_added ann');
+  expect(getRecordingState().isFull).toBe(false);
+});
+
+test('old events are deleted: usage after 90 days, account events after a year', async () => {
+  await setUp();
+  await pool.query(
+    `INSERT INTO events (at, kind, name, browser, system, device)
+     SELECT now() - make_interval(days => days), kind, name, 'chrome', 'linux', 'computer'
+     FROM (VALUES (89, 'usage', 'young_use'), (91, 'usage', 'old_use'),
+       (364, 'account', 'young_account'), (366, 'account', 'old_account')) AS e(days, kind, name)`
+  );
+
+  await cleanUp();
+
+  expect((await stored()).sort()).toEqual(['young_account', 'young_use']);
+});
+
+test('deleting the account removes that person’s events, also the ones that still wait', async () => {
+  const ann = await setUp();
+  const ben = await logInAs('ben');
+  await choose(ben, true);
+  await addReading(ann);
+  await addReading(ben);
+  await flush();
+  await addReading(ann, 'after_dinner');
+
+  await ann.delete('/api/auth/account').send({ password: 'long-enough' });
+
+  const lines = await stored();
+  expect(lines.filter((line) => line.endsWith('ann'))).toEqual([]);
+  expect(lines).toContain('reading_added ben');
+  expect(lines).toContain('account_deleted');
+  const { rows } = await pool.query(
+    "SELECT count(*)::int AS rows FROM events WHERE kind = 'usage' AND user_id IS NULL"
+  );
+  expect(rows[0].rows).toBe(0);
+});

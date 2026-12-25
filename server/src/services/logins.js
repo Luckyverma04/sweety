@@ -15,15 +15,18 @@ export async function findLoggedInUser({ userId, passwordVersion, loginId }) {
   return rows[0];
 }
 
+// Says if there is an owner, and nothing when the login was cancelled already.
 export async function cancelLogin({ loginId, expiresAt }) {
   // An expired token is refused anyway, so the table keeps at most 7 days of log outs.
   await pool.query('DELETE FROM cancelled_logins WHERE expires_at < now()');
   // Two tabs can log out at the same moment.
-  await pool.query(
+  const { rows } = await pool.query(
     `INSERT INTO cancelled_logins (login_id, expires_at) VALUES ($1, to_timestamp($2))
-     ON CONFLICT DO NOTHING`,
+     ON CONFLICT DO NOTHING
+     RETURNING EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner"`,
     [loginId, expiresAt]
   );
+  return rows[0];
 }
 
 // Notes a new login for the owner's list. Only called when there is an owner. The list decides

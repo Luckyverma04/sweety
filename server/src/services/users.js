@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
-import { pool, UNIQUE_VIOLATION } from '../db.js';
+import { inTransaction, pool, UNIQUE_VIOLATION } from '../db.js';
 import { HttpError } from '../utils/httpError.js';
 import { isTooLongForBcrypt } from '../utils/validateUser.js';
+import { forgetUsage } from './record.js';
 
 export const BCRYPT_COST = 10;
 export const WRONG_LOGIN = 'Invalid email or password.';
@@ -24,8 +25,15 @@ export function getUsageChoice({ role, sharesUsage, hasOwner }) {
   return sharesUsage ? 'on' : 'off';
 }
 
+// A No deletes what was counted, in the same transaction.
 export async function chooseUsage(userId, shares) {
-  await pool.query('UPDATE users SET shares_usage = $2 WHERE id = $1', [userId, shares]);
+  if (!shares) forgetUsage(userId);
+  await inTransaction(async (client) => {
+    await client.query('UPDATE users SET shares_usage = $2 WHERE id = $1', [userId, shares]);
+    if (!shares) {
+      await client.query("DELETE FROM events WHERE user_id = $1 AND kind = 'usage'", [userId]);
+    }
+  });
 }
 
 // What a page gets to know about its user. Only the owner's answer says that there is an owner.
@@ -62,18 +70,24 @@ export async function createUser({ name, email, password }) {
 // compared, so a login cannot outlive a password that is changed at the same moment.
 export async function findUserByLogin({ email, password }) {
   const { rows } = await pool.query(
-    `SELECT id, name, email, role, disabled_at, password_hash, password_version,
-       EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner"
-     FROM users WHERE email = $1`,
+    // A row also for an address without an account, to know if there is an owner.
+    `SELECT u.id, u.name, u.email, u.role, u.disabled_at, u.password_hash, u.password_version,
+       o.has_owner AS "hasOwner"
+     FROM (SELECT EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS has_owner) o
+     LEFT JOIN users u ON u.email = $1`,
     [email]
   );
   const found = rows[0];
-  if (!(await isRightPassword(password, found?.password_hash))) return {};
+  const { hasOwner } = found;
+  // The id is null when nobody has this address.
+  if (!(await isRightPassword(password, found.password_hash ?? undefined))) {
+    return { account: { id: found.id, hasOwner } };
+  }
   return {
     user: toPublicUser(found),
     passwordVersion: found.password_version,
     isDisabled: found.disabled_at !== null,
-    hasOwner: found.hasOwner,
+    account: { id: found.id, hasOwner },
   };
 }
 
@@ -91,13 +105,14 @@ export async function canResetPassword(email) {
   return rows.length > 0;
 }
 
-// Every login with the old password ends, on all devices. False when there is no such account.
+// Every login with the old password ends, on all devices. Nothing when there is no such account.
 export async function changePassword(email, password) {
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
-  const { rowCount } = await pool.query(
+  const { rows } = await pool.query(
     `UPDATE users SET password_hash = $2, password_version = password_version + 1
-     WHERE email = $1 AND role = 'USER'`,
+     WHERE email = $1 AND role = 'USER'
+     RETURNING id, EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner"`,
     [email, passwordHash]
   );
-  return rowCount === 1;
+  return rows[0];
 }

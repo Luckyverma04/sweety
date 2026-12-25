@@ -1,7 +1,9 @@
+import request from 'supertest';
 import { beforeEach, expect, test } from 'vitest';
+import { app } from '../src/app.js';
 import { pool } from '../src/db.js';
 import { adminRouter } from '../src/routes/admin.js';
-import { writeSeen } from '../src/services/seenLogins.js';
+import { flush } from '../src/services/record.js';
 import { logInAs } from './helpers.js';
 import { codeNow, makeOwner, openConsole, OWNER } from './ownerHelpers.js';
 
@@ -16,10 +18,13 @@ let annId;
 beforeEach(async () => {
   owner = await makeOwner();
   ann = await logInAs('ann');
+  await ann.put('/api/auth/usage').send({ share: true });
   await ann.post('/api/readings').send({ date: '1999-03-04', slot: 'after_lunch', value: VALUES[0] });
   await ann.post('/api/readings').send({ date: '1999-03-04', slot: 'after_dinner', value: VALUES[1] });
   await ann.get('/api/reports/daily?date=1999-03-04');
-  await writeSeen();
+  await ann.post('/api/events').send({ name: 'page_viewed', detail: 'readings' });
+  await request(app).post('/api/auth/login').send({ email: 'ann@example.com', password: 'wrong-one' });
+  await flush();
   room = await openConsole(owner);
   const { rows } = await pool.query("SELECT id FROM users WHERE name = 'ann'");
   annId = rows[0].id;
@@ -62,7 +67,14 @@ function withoutNoise(text) {
 }
 
 async function everyRow() {
-  const tables = ['logins', 'audit_log', 'owner_login', 'owner_sessions', 'cancelled_logins'];
+  const tables = [
+    'events',
+    'logins',
+    'audit_log',
+    'owner_login',
+    'owner_sessions',
+    'cancelled_logins',
+  ];
   let text = '';
   for (const table of tables) {
     const { rows } = await pool.query(`SELECT * FROM ${table}`);
@@ -91,5 +103,9 @@ test('nothing from a diary, and no secret, is in any admin answer or new table',
     'owner=',
   ];
   expect(secrets.filter((secret) => text.includes(secret))).toEqual([]);
+  // The events are there to be looked at: a login, readings added, a report and a page.
+  for (const name of ['logged_in', 'reading_added', 'report_viewed', 'page_viewed']) {
+    expect(text).toContain(name);
+  }
   expect(text).toContain('an•••@example.com');
 });

@@ -6,6 +6,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 import { refuseOtherSites } from './middleware/refuseOtherSites.js';
 import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
+import { eventsRouter } from './routes/events.js';
 import { privacyRouter } from './routes/privacy.js';
 import { readingsRouter } from './routes/readings.js';
 import { reportsRouter } from './routes/reports.js';
@@ -32,6 +33,7 @@ app.get('/api/health', (req, res) => {
 });
 app.use('/api/auth', authRouter);
 app.use('/api/privacy', privacyRouter);
+app.use('/api/events', eventsRouter);
 app.use('/api/readings', readingsRouter);
 app.use('/api/reports', reportsRouter);
 app.use('/api/admin', adminRouter);

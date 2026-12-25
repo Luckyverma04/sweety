@@ -138,3 +138,23 @@ test('every request that can send an email counts', async () => {
   expect((await forgot('c@example.com')).body).toEqual(TOO_MANY);
   expect((await register('d@example.com')).status).toBe(429);
 });
+
+test('a reached limit is noted for the owner', async () => {
+  await startApp({ LOGIN_LIMIT: '1', REGISTER_LIMIT: '1' });
+  const { flush } = await import('../src/services/record.js');
+  await pool.query(
+    `INSERT INTO users (name, email, password_hash, role)
+     VALUES ('Owner', 'owner@example.com', 'x', 'OWNER_ADMIN')`
+  );
+  await login('wrong');
+  await register('a@example.com');
+
+  await login('wrong');
+  await register('b@example.com');
+  await flush();
+
+  const { rows } = await pool.query(
+    "SELECT detail FROM events WHERE name = 'limit_reached' ORDER BY id"
+  );
+  expect(rows.map((row) => row.detail)).toEqual(['login', 'registration']);
+});
