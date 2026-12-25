@@ -24,6 +24,8 @@ test('a connection that the database has closed does not break the next request'
   await other.query('SELECT pg_terminate_backend($1)', [rows[0].pid]);
   await other.end();
   await lost;
+  // Our own listener has heard of it. Without one, this would crash the server.
+  expect(log).toHaveBeenCalledWith('Lost a database connection:', expect.any(String));
 
   const after = await pool.query('SELECT 1 AS ok');
   expect(after.rows).toEqual([{ ok: 1 }]);
