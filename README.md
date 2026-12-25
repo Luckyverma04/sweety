@@ -9,11 +9,11 @@ Sweety is a blood glucose diary for people with diabetes. You record up to 4 rea
 - Register, log in and log out.
 - With emails turned on: confirm a new account with a 6-digit code, and reset a forgotten password. See [Email codes](#email-codes-optional).
 - Add, view, edit and delete readings in 4 slots: Morning (fasting), After breakfast, After lunch and After dinner.
-- See on the Dashboard which of today's readings are missing, the last 14 days and the recent readings.
+- See on the Dashboard which of today's readings are missing and when the next one is usually taken, the week, the last 14 days, the month so far and the recent readings.
 - Pick a day in a month calendar that shows how full each day is.
-- See the highest, lowest and average value and the number of readings, for a day, for the month so far and for the month before. The two month reports draw a chart for each slot.
+- See the highest, lowest and average value and the number of readings, for a day, for the month so far and for the month before. The month reports show each day from lowest to highest, a summary by slot and a chart for each slot.
 - Save a report as a CSV file, or print it.
-- Use it on a phone or with the keyboard, in a light or a dark theme.
+- Use it on a phone or with the keyboard, in a light or a dark theme. The sun sets and the moon rises when you change it.
 
 It gives no medical advice and never calls a reading high or low.
 
@@ -35,7 +35,7 @@ With Docker: `docker compose exec postgres psql -U sweety -c "CREATE DATABASE sw
 
 Stop `npm run dev` in `server`, because the demo starts its own API on port 4000. Then run `npm run demo:owner` in `server` and `npm run dev` in `client`. It empties the demo database and prints an invented owner with a password and recovery codes. To get in: log in on the website with that email and password, open the account menu, choose Control Center, give the password again, click "Use a recovery code" and type one of the printed codes.
 
-**What users see.** Once there is an owner, each user is asked once whether Sweety may count which pages and features they use. Nothing is counted until they say yes, a No deletes what was counted, and they can change the answer on the Privacy page. Security entries, such as logins, are kept without asking, and the Privacy page says so. Users can also delete their account there.
+**What users see.** Once there is an owner, each user is asked once whether Sweety may count which pages and features they use. Nothing is counted until they say yes, a No deletes what was counted, and they can change the answer on the Settings or Privacy page. Security entries, such as logins, are kept without asking, and the Privacy page says so. Users delete their account on either page.
 
 **After a new `JWT_SECRET`** the phone's key can no longer be read: run `npm run owner` and choose a new phone.
 

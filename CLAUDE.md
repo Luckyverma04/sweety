@@ -187,9 +187,13 @@ The client loads the page again on a 409 without a field, so no other error may 
 
 ## User interface
 
-- Use only the colours in `client/src/index.css`. Each has a light and a dark value. Only the pictures in `components/sky` have colours of their own, never used for text, buttons or values.
+- Use only the colours in `client/src/index.css`. Each has a light and a dark value. Only the pictures in `client/src/art` and `components/sky` have colours of their own, never used for text, buttons or values.
 - Never judge a reading by a colour or a word. Slots differ by icon, name, place and the picture of their hour, never by their value.
 - At most one `.sky-frame` on a page: its `view-transition-name` must be unique.
+- Pictures are decoration: show them with `Scene`, with no text of their own. A file in `client/src/art` is found by its name; `<name>-night` is its night. A slot picture stays under 25 kB, a page picture under 45 kB, the world under 90 kB (40 kB for phones).
+- One clock changes day and night: the `--sky` value. No second timer, and no theme by the hour.
+- Surfaces are `tile` (nearly opaque) or `glass` (translucent, only for the nav and boxes on the hero, at most 3 on a page).
+- The usual time of each slot is in `slotTimes.js`. It never blocks a slot.
 - Nothing moves in a loop, except while something loads or is sent.
 - The running app asks no other site for fonts, images or icons.
 - The space on the sides of a button goes into the second argument of `buttonClass`, not beside it.
