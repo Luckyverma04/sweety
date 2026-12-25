@@ -13,7 +13,7 @@ Sweety is a blood glucose diary for people with diabetes. You record up to 4 rea
 - Pick a day in a month calendar that shows how full each day is.
 - See the highest, lowest and average value and the number of readings, for a day, for the month so far and for the month before. The two month reports draw a chart for each slot.
 - Save a report as a CSV file, or print it.
-- Through the API, turn on reminders for each slot at a time of your choice, in your own time zone, in the app and by email. The pages for this are not built yet. See [Reminders](#reminders).
+- Turn on reminders in Settings: each slot at a time of your choice, in your own time zone, in the app and by email. A bell in the header holds them. See [Reminders](#reminders).
 - Use it on a phone or with the keyboard, in a light or a dark theme.
 
 It gives no medical advice and never calls a reading high or low.
@@ -462,6 +462,7 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 - After 10 seconds without an answer, the client shows a message. A save may have arrived all the same. You can try again: the same slot cannot be filled twice. Only the first request of a visit waits longer, for a hosted server that is waking up.
 - A log out needs the database. When it is down, you stay logged in and see the error.
 - The API has pages only for the list of reminders.
+- The bell shows a new reminder when the page is opened or shown again, and at most 5 minutes later while it stays in view. There are no notifications from the browser or the phone.
 - A reminder email is lost if Brevo does not answer, or if the server stops at the moment of sending. The daily limit of 150 is counted over the last 24 hours, and the emails of a deleted account no longer count.
 - Reminder emails were never sent through a real Brevo account. It is not known if Brevo keeps the `List-Unsubscribe` headers that the server gives it.
 - The API listens on all network addresses of the computer, not only on `localhost`.
