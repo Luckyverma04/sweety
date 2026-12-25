@@ -1,12 +1,13 @@
 import { useId } from 'react';
 
 // Where the sun or moon stands in the 300 × 100 picture. All are near the middle, because a phone
-// shows only the middle. The narrowest one shows less, and sky.css moves them closer there.
+// shows only the middle. The narrowest one shows less, and sky.css moves them closer there. A wide
+// card cuts the top, so none stands high.
 const DISCS = {
   morning_fasting: { cx: 150, cy: 58 },
-  after_breakfast: { cx: 122, cy: 34 },
-  after_lunch: { cx: 170, cy: 24 },
-  after_dinner: { cx: 178, cy: 32 },
+  after_breakfast: { cx: 122, cy: 44 },
+  after_lunch: { cx: 170, cy: 40 },
+  after_dinner: { cx: 178, cy: 42 },
 };
 
 const FAR_HILL = 'M0 66c40-14 70-20 110-8s60 12 100 0 60-8 90 2';

@@ -49,6 +49,8 @@ async function createAccount(page) {
 async function askForNewPassword(page, email) {
   await page.goto('/login');
   await page.getByRole('link', { name: 'Forgot password?' }).click();
+  // Login has an Email field too. Without this, the address can be typed into the page being left.
+  await expect(heading(page, 'Forgot password?')).toBeVisible();
   await page.getByLabel('Email').fill(email);
   await button(page, 'Send a code').click();
   await expect(heading(page, 'New password')).toBeVisible();

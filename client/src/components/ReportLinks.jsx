@@ -32,7 +32,7 @@ export function ReportLinksShape() {
         {REPORTS.map(({ type }) => (
           <div key={type} className="grid gap-3 rounded-card border border-line bg-surface p-5">
             <Skeleton className="h-5 w-17" />
-            <Skeleton className="h-12.5" />
+            <Skeleton className="h-16.75 md:h-25 xl:h-18.75" />
           </div>
         ))}
       </div>

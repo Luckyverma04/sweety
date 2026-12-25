@@ -173,15 +173,22 @@ test.describe('at 320 pixels, and with the longest name', () => {
       await expect(title).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
 
-      // The lines of text: the box of the heading has free space below them for the arc.
-      const textBottom = await title.evaluate((element) => {
+      // The lines of text: the box of the heading has free space for the arc.
+      const lines = await title.evaluate((element) => {
         const range = document.createRange();
         range.selectNodeContents(element);
-        return Math.max(...Array.from(range.getClientRects(), (line) => line.bottom));
+        return Array.from(range.getClientRects(), (line) => line.toJSON());
       });
       for (const moment of await page.locator('.sky-moment').all()) {
         const box = await moment.boundingBox();
-        expect(box.y).toBeGreaterThan(textBottom);
+        const covered = lines.filter(
+          (line) =>
+            line.right > box.x &&
+            line.left < box.x + box.width &&
+            line.bottom > box.y &&
+            line.top < box.y + box.height
+        );
+        expect(covered).toEqual([]);
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
       }

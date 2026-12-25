@@ -62,7 +62,11 @@ function EmptyReport({ to }) {
       <SlotOutlines className="mx-auto max-w-216" />
       <p className="mt-8 mb-5 text-lg">No readings for this period yet.</p>
       {/* The last day of the period. For Monthly, the selected date would be a month too late. */}
-      <Link className={buttonClass('primary')} to={`/readings?date=${to}`}>
+      {/* On the narrowest phones the words need 2 lines. */}
+      <Link
+        className={buttonClass('primary', 'h-auto! min-h-11 px-4 py-2 whitespace-normal!')}
+        to={`/readings?date=${to}`}
+      >
         Add a reading for {formatDate(to)}
       </Link>
     </section>

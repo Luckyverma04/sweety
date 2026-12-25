@@ -358,8 +358,13 @@
   --per-px: 2.8;
 }
 
-.sky-lost .sky-landscape {
+/* White mist would glare at night, so it is thinner there. */
+.sky-lost .sky-landscape.sky-day {
   --mist: 0.8;
+}
+
+.sky-lost .sky-landscape.sky-night {
+  --mist: 0.25;
 }
 
 /* One of the 4 moments of the arc. */
