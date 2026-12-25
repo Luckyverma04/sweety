@@ -349,7 +349,7 @@ Measured on 25 December 2026: the commit before this work (`7b62558`) against th
 | Script downloaded, per page | 131 to 254 KB | 131 to 255 KB |
 | Layout jumps on a phone (CLS) | 0.000 | 0.000 |
 
-The Dashboard did not get faster: its chart is near the top, so it is drawn at once as before. Opening it was blocked 420 ms before and 494 ms after in one test, but two tests with 15 turns each found no difference (371 and 360 ms, 363 and 385 ms).
+The Dashboard did not get faster: its chart is near the top, so it is drawn at once as before. Opening it was blocked 420 ms before and 494 ms after in one test, but two tests with 15 turns each found no difference (371 and 360 ms, 363 and 385 ms). The new design came after these numbers. Since then, the Dashboard asks for its chart one frame later, so that a phone does not load it ahead of the greeting.
 
 \* A **simulation**, not Neon: 2.9 million readings, 30 ms added to every round trip, with TLS and a password. If Render and Neon are in the same region, the real delay should be much smaller, and so should the gain.
 
