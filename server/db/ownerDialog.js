@@ -70,7 +70,7 @@ async function move(io, owner) {
 
 async function remove(io, owner) {
   const disabled = await countDisabled();
-  io.say('The account and its diary stay. The list of logins and all recorded events are deleted.');
+  io.say('The account and its diary stay. The list of logins, all recorded events and the settings are deleted.');
   io.say(`Disabled accounts that can log in again after this: ${disabled}.`);
   await confirm(io, 'Remove the owner?');
   await removeOwner(owner.id);

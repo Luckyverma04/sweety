@@ -24,5 +24,11 @@ export const NAV = [
       { to: '/owner/performance', label: 'Performance' },
     ],
   },
-  { group: 'Control', pages: [{ to: '/owner/security', label: 'Security' }] },
+  {
+    group: 'Control',
+    pages: [
+      { to: '/owner/security', label: 'Security' },
+      { to: '/owner/settings', label: 'Settings' },
+    ],
+  },
 ];

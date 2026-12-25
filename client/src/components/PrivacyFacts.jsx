@@ -57,7 +57,7 @@ function Running({ sendsEmails }) {
   );
 }
 
-function Statistics({ usageDays, accountDays }) {
+function Statistics({ usageDays, accountDays, isCountingOn = true }) {
   return (
     <>
       <Panel title="Security entries, kept without asking">
@@ -75,6 +75,9 @@ function Statistics({ usageDays, accountDays }) {
         </Lines>
       </Panel>
       <Panel title="Usage, only if you say yes">
+        {!isCountingOn && (
+          <p className="mb-3 font-semibold">Counting is switched off at the moment.</p>
+        )}
         <p className="mb-3">
           For {usageDays} days: which pages you open, which reports you view and save as a file, that
           you added, changed or deleted a reading, that a page had an error and of what kind, and how
@@ -124,7 +127,11 @@ export default function PrivacyFacts({ facts }) {
       <Diary isCollecting={isCollecting} />
       <Running sendsEmails={facts.sendsEmails} />
       {isCollecting ? (
-        <Statistics usageDays={facts.usageDays} accountDays={facts.accountDays} />
+        <Statistics
+          usageDays={facts.usageDays}
+          accountDays={facts.accountDays}
+          isCountingOn={facts.isCountingOn}
+        />
       ) : (
         <Panel title="Statistics">
           <p>This server collects no usage statistics.</p>

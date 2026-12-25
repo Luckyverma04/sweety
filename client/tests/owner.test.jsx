@@ -270,3 +270,27 @@ test('a share of few people is given as two numbers, and of many also in percent
   expect(screen.getByRole('cell', { name: '–' })).toBeVisible();
   expect(screen.getByText('Opened a report, Monthly')).toBeVisible();
 });
+
+test('a switch asks first and sends one setting', async () => {
+  const settings = {
+    registrationOpen: true,
+    countUsage: true,
+    feedbackForm: true,
+    csvExport: true,
+    message: '',
+    usageDays: 90,
+    accountDays: 365,
+  };
+  const { user, fetch } = visit('/owner/settings', (path, options) => {
+    if (path === '/api/admin/session') return session();
+    return options.method === 'PUT' ? reply(204) : reply(200, { settings, fixed: {} });
+  });
+
+  await user.click(await screen.findByRole('button', { name: 'Switch off: New accounts' }));
+  const dialog = await screen.findByRole('alertdialog');
+  await user.click(within(dialog).getByRole('button', { name: 'Switch off' }));
+
+  expect(await screen.findByText('Saved.')).toBeVisible();
+  const [, sent] = fetch.mock.calls.find(([, options]) => options.method === 'PUT');
+  expect(JSON.parse(sent.body)).toEqual({ name: 'registrationOpen', value: false });
+});

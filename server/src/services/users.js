@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { inTransaction, pool, UNIQUE_VIOLATION } from '../db.js';
 import { HttpError } from '../utils/httpError.js';
+import { withStandards } from '../utils/settingList.js';
 import { isTooLongForBcrypt } from '../utils/validateUser.js';
 import { forgetUsage } from './record.js';
 
@@ -19,9 +20,10 @@ export async function isRightPassword(password, hash = NOBODYS_HASH) {
 
 // What /me says about counting: 'ask', 'on' or 'off'. Nothing without an owner, and nothing for
 // the owner, whose own use is never counted.
-export function getUsageChoice({ role, sharesUsage, hasOwner }) {
+export function getUsageChoice({ role, sharesUsage, hasOwner, settings }) {
   if (!hasOwner || role !== 'USER') return undefined;
-  if (sharesUsage === null) return 'ask';
+  // While counting is switched off nobody is asked. Who has answered can still change the answer.
+  if (sharesUsage === null) return withStandards(settings).countUsage ? 'ask' : undefined;
   return sharesUsage ? 'on' : 'off';
 }
 

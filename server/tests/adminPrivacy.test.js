@@ -72,6 +72,7 @@ async function everyRow() {
     'email_log',
     'request_stats',
     'server_errors',
+    'app_settings',
     'logins',
     'audit_log',
     'owner_login',

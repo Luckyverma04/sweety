@@ -1,11 +1,13 @@
 import { AUDIT_ACTIONS } from '../actions.js';
 import DataTable from '../DataTable.jsx';
 import { formatWhen } from '../format.js';
+import { SETTING_NAMES } from '../settingWords.js';
 import OwnerPage, { Empty, ShowMore, Waiting } from '../OwnerPage.jsx';
 import { useOwner, useOwnerList } from '../useOwner.js';
 
 function describeAction({ action, detail }) {
   const words = AUDIT_ACTIONS[action] ?? action;
+  if (action === 'setting_changed') return `${words}: ${SETTING_NAMES[detail] ?? detail}`;
   return detail === 'recovery_code' ? `${words} with a recovery code` : words;
 }
 

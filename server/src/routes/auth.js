@@ -7,6 +7,7 @@ import { cancelLogin, rememberLogin } from '../services/logins.js';
 import { requestPasswordReset, resetPassword } from '../services/passwordReset.js';
 import { record } from '../services/record.js';
 import { noteOwner } from '../services/requestLog.js';
+import { readSettings, toPageSettings } from '../services/settings.js';
 import {
   findRegistration,
   finishRegistration,
@@ -53,6 +54,9 @@ async function noteRefusedCode(req, purpose, work) {
 
 authRouter.post('/register', limitRegistrations, async (req, res) => {
   const details = validateRegistration(req.body);
+  if (!(await readSettings()).registrationOpen) {
+    throw new HttpError(403, 'New accounts are closed at the moment.');
+  }
   if (config.isEmailOn) {
     // The same answer for every address, so it tells nobody who has an account.
     res.status(202).json(await startRegistration(details));
@@ -131,7 +135,14 @@ authRouter.delete('/account', limitLogins, requireAuth, async (req, res) => {
 authRouter.get('/me', requireAuth, (req, res) => {
   const usage = getUsageChoice(req.user);
   const user = toPublicUser(req.user);
-  res.json({ user, today: getToday(), hour: getHour(), ...(usage && { usage }) });
+  const settings = toPageSettings(req.user.settings);
+  res.json({
+    user,
+    today: getToday(),
+    hour: getHour(),
+    ...(usage && { usage }),
+    ...(Object.keys(settings).length > 0 && { settings }),
+  });
 });
 
 authRouter.put('/usage', requireAuth, async (req, res) => {

@@ -12,7 +12,7 @@ const DEMO = { email: 'demo@example.com', password: 'demo-password' };
 function removeNewParts() {
   return pool.query(`DROP TABLE cancelled_logins, email_codes, registrations, owner_login,
       owner_sessions, logins, audit_log, events, email_log,
-      request_stats, server_errors;
+      request_stats, server_errors, app_settings;
     DROP FUNCTION protect_audit_log;
     ALTER TABLE users DROP COLUMN password_version, DROP COLUMN role, DROP COLUMN disabled_at,
       DROP COLUMN shares_usage`);

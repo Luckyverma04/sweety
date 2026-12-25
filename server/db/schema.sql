@@ -147,6 +147,13 @@ CREATE TABLE IF NOT EXISTS server_errors (
   PRIMARY KEY (route, type, place)
 );
 
+-- What the owner has set: see utils/settingList.js. A missing row means the standard value.
+CREATE TABLE IF NOT EXISTS app_settings (
+  name       TEXT PRIMARY KEY,
+  value      JSONB NOT NULL,
+  changed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- What the owner did. user_id has no foreign key, so a line stays when the account is deleted.
 CREATE TABLE IF NOT EXISTS audit_log (
   id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

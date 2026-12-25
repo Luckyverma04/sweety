@@ -1,12 +1,14 @@
 import { pool } from '../db.js';
 import { describeDevice } from '../utils/describeDevice.js';
+import { STORED_SETTINGS } from './settings.js';
 
 // Finds nobody when the login was cancelled, or when its user was deleted, disabled or has a new
 // password.
 export async function findLoggedInUser({ userId, passwordVersion, loginId }) {
   const { rows } = await pool.query(
     `SELECT id, name, email, role, shares_usage AS "sharesUsage",
-       EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner"
+       EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner",
+       ${STORED_SETTINGS} AS settings
      FROM users
      WHERE id = $1 AND password_version = $2 AND disabled_at IS NULL
        AND NOT EXISTS (SELECT 1 FROM cancelled_logins WHERE login_id = $3)`,

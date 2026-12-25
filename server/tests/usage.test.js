@@ -80,6 +80,7 @@ test('a choice needs a login, and sets only the own one', async () => {
 test('the privacy page learns what this server does, without a login', async () => {
   expect(await privacy()).toEqual({
     isCollecting: false,
+    isCountingOn: true,
     usageDays: 90,
     accountDays: 365,
     sendsEmails: false,

@@ -12,4 +12,5 @@ export const AUDIT_ACTIONS = {
   user_disabled: 'Disabled an account',
   user_enabled: 'Enabled an account',
   activity_opened: 'Opened the activity of a person',
+  setting_changed: 'Changed a setting',
 };

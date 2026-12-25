@@ -81,6 +81,7 @@ export function record(req, name, { detail = null, who = req.user } = {}) {
     if (event.details ? !event.details.includes(detail) : detail !== null) return;
     const isUsage = event.kind === 'usage';
     if (isUsage && !(who?.sharesUsage === true && who.role === 'USER')) return;
+    if (isUsage && who.settings?.countUsage === false) return;
     if ((isUsage && isFull) || isTooMany(isUsage, who?.id)) {
       notRecorded += 1;
       return;
@@ -126,7 +127,8 @@ async function writeEvents() {
        FROM e LEFT JOIN people u ON u.id = e.user_id
        WHERE EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN')
          AND (e.user_id IS NULL OR u.id IS NOT NULL)
-         AND (e.kind = 'account' OR (u.shares_usage AND u.role = 'USER'))`,
+         AND (e.kind = 'account' OR (u.shares_usage AND u.role = 'USER' AND NOT EXISTS (
+           SELECT 1 FROM app_settings WHERE name = 'countUsage' AND value = 'false')))`,
       [JSON.stringify(events)]
     );
     await checkSize();

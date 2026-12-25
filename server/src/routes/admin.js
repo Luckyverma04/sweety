@@ -13,6 +13,7 @@ import {
   startOwnerSession,
 } from '../services/admin/ownerSessions.js';
 import { checkFreshCode, checkSecondStep } from '../services/admin/secondStep.js';
+import { changeSetting, readAllSettings } from '../services/admin/settings.js';
 import { endSession, listSessions } from '../services/admin/sessions.js';
 import { readHealth, readPerformance } from '../services/admin/system.js';
 import {
@@ -92,6 +93,16 @@ adminRouter.get('/health', async (req, res) => {
 
 adminRouter.get('/performance', async (req, res) => {
   res.json(await readPerformance(readDays(req.query.days)));
+});
+
+adminRouter.get('/settings', async (req, res) => {
+  res.json(await readAllSettings());
+});
+
+adminRouter.put('/settings', async (req, res) => {
+  const { name, value } = req.body ?? {};
+  await changeSetting(name, typeof value === 'string' ? value.trim() : value);
+  res.status(204).end();
 });
 
 adminRouter.get('/events', async (req, res) => {

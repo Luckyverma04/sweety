@@ -16,6 +16,7 @@ import Performance from './pages/Performance.jsx';
 import Person from './pages/Person.jsx';
 import Security from './pages/Security.jsx';
 import Sessions from './pages/Sessions.jsx';
+import Settings from './pages/Settings.jsx';
 import Users from './pages/Users.jsx';
 import Website from './pages/Website.jsx';
 import { OwnerContext } from './useOwner.js';
@@ -82,6 +83,7 @@ export default function OwnerApp() {
           <Route path="emails" element={<Emails />} />
           <Route path="health" element={<Health />} />
           <Route path="performance" element={<Performance />} />
+          <Route path="settings" element={<Settings />} />
           <Route path="users" element={<Users />} />
           <Route path="users/:id" element={<Person />} />
           <Route path="sessions" element={<Sessions />} />
