@@ -33,7 +33,7 @@ one address:    browser -> client host -> /api is passed on -> Render (Express) 
 The new code must run on the server before the new client asks it.
 
 1. Under Environment, add `FRONTEND_URL` = `https://sweety.amplify.app`
-2. Set `TRUST_PROXY` to `3`, if it is `4` now: the requests no longer pass a rewrite, so there is one proxy fewer. It is a guess until checks 7 and 8 below.
+2. Set `TRUST_PROXY` to `3`, whatever it is now, then do checks 7 and 8 below, and repeat them after each change of it. `3` is a guess: one proxy fewer than behind a rewrite.
 3. `NODE_ENV` stays `production`. `APP_URL` stays empty.
 4. Deploy the new code.
 
@@ -46,10 +46,12 @@ curl -i -X OPTIONS https://sweety-4394.onrender.com/api/auth/login \
 
 ### 2. Then Amplify
 
-1. Under the app's environment variables, add `VITE_API_URL` = `https://sweety-4394.onrender.com`
+1. Under **Settings, Environment variables**, add `VITE_API_URL` = `https://sweety-4394.onrender.com` for the environment **production**. With AWS's command line, name that environment: it takes `preview` by default.
 2. Build and deploy again. Vite reads `VITE_` variables **while it builds**, so saving the variable alone changes nothing.
 
-A wrong value stops the build with a message that names `VITE_API_URL`.
+A value that is not an address stops the build with a message that names `VITE_API_URL`.
+
+Addresses of previews and of single deployments are other origins than `https://sweety.amplify.app`, so the login fails there. That is on purpose: only the address in `FRONTEND_URL` may use the server.
 
 **Addresses such as `/login`.** `amplify.jsonc` has `spa_fallback`, so that Amplify answers them with the app. Open `https://sweety.amplify.app/login` and reload `/reports/monthly`. AWS says that the file belongs in the root of the repository, but not if it is read from there when Root directory is `client`. If these pages still answer 404, copy the file to `client/amplify.jsonc`, push and build again. An address with a dot in its last part still gives 404, which is right for a missing file.
 
@@ -75,6 +77,8 @@ Gen 3 builds with Node 24. `engines` in `client/package.json` allows it, but the
 | 12 | Close everything for 20 minutes, then open the site | "The server is waking up", then Login |
 
 **If the site only says "The server is waking up" and then "Cannot reach the server"** although `/api/health` answers: the browser gets no CORS headers. Compare `FRONTEND_URL` with the address bar, letter by letter.
+
+**The same two messages after putting the Amplify address into `VITE_API_URL` by mistake.** The build cannot tell the two addresses apart, so it succeeds, and the site asks itself for `/api`. In the developer tools, under Network, `me` goes to `amplify.app` and not to `onrender.com`. Put the Render address there and deploy again.
 
 ### Why the cross-site cookie stays safe
 
