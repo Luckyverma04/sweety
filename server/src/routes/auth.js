@@ -53,11 +53,16 @@ async function noteRefusedCode(req, purpose, work) {
   }
 }
 
-authRouter.post('/register', limitRegistrations, async (req, res) => {
-  const details = validateRegistration(req.body);
+// Closed means closed: also for someone who registered before and still waits for the code.
+async function refuseWhileClosed() {
   if (!(await readSettings()).registrationOpen) {
     throw new HttpError(403, 'New accounts are closed at the moment.');
   }
+}
+
+authRouter.post('/register', limitRegistrations, async (req, res) => {
+  const details = validateRegistration(req.body);
+  await refuseWhileClosed();
   if (config.isEmailOn) {
     // The same answer for every address, so it tells nobody who has an account.
     res.status(202).json(await startRegistration(details));
@@ -82,6 +87,7 @@ authRouter.post('/login', limitLogins, async (req, res) => {
     res.json({ user });
   } else if (config.isEmailOn && (await findRegistration(details))) {
     // The password is right, but the code is still missing. A new one is sent.
+    await refuseWhileClosed();
     res.status(202).json(await sendVerificationCode(details.email));
   } else {
     // Stored without the address: people type passwords into the wrong field.
@@ -92,6 +98,7 @@ authRouter.post('/login', limitLogins, async (req, res) => {
 
 authRouter.post('/verify-email', limitLogins, async (req, res) => {
   const details = validateVerification(req.body);
+  await refuseWhileClosed();
   const { user, hasOwner } = await noteRefusedCode(req, 'register', finishRegistration(details));
   await logIn(req, res, { userId: user.id, hasOwner });
   record(req, 'registered', { who: { id: user.id, hasOwner } });

@@ -1,12 +1,19 @@
 import request from 'supertest';
-import { beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { app } from '../src/app.js';
+import { config } from '../src/config.js';
 import { pool } from '../src/db.js';
 import { cleanUp } from '../src/services/cleanUp.js';
 import { flush } from '../src/services/record.js';
 import { removeOwner } from '../src/services/ownerAccount.js';
+import { fakeBrevo, getCode, sentEmails } from './fakeBrevo.js';
 import { logInAs } from './helpers.js';
 import { makeOwner, openConsole } from './ownerHelpers.js';
+
+afterEach(() => {
+  config.isEmailOn = false;
+  vi.unstubAllGlobals();
+});
 
 let owner;
 let ann;
@@ -130,4 +137,27 @@ test('a stored value that is not allowed counts as the standard one', async () =
   expect(await count("events WHERE name = 'old_use'")).toBe(0);
   const { body } = await request(app).get('/api/privacy');
   expect(body).toMatchObject({ usageDays: 90, accountDays: 365 });
+});
+
+test('closed means closed also for someone who still waits for a code', async () => {
+  config.isEmailOn = true;
+  vi.stubGlobal('fetch', vi.fn(fakeBrevo));
+  const eve = { name: 'eve', email: 'eve@example.com', password: 'long-enough' };
+  await request(app).post('/api/auth/register').send(eve);
+  await set('registrationOpen', false);
+  const emails = sentEmails.length;
+
+  const answers = [
+    await request(app)
+      .post('/api/auth/verify-email')
+      .send({ ...eve, code: getCode(eve.email) }),
+    await request(app).post('/api/auth/login').send(eve),
+  ];
+
+  for (const response of answers) {
+    expect(response.status).toBe(403);
+    expect(response.body.error.message).toBe('New accounts are closed at the moment.');
+  }
+  expect(sentEmails).toHaveLength(emails);
+  expect(await count("users WHERE name = 'eve'")).toBe(0);
 });
