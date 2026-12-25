@@ -1,7 +1,8 @@
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatDay } from '../dates.js';
 
-// Bars for each day, with the same numbers as a table under them. The last day is today, which is
+// One bar for each day, its series stacked, so that it stays wide enough to see with 90 days on a
+// phone. The same numbers are a table under it. The last day is today, which is
 // not over, so its bar is lighter. series is a list of { key, label, fill }.
 export default function DayChart({ label, rows, series }) {
   const last = rows.length - 1;
@@ -41,15 +42,17 @@ export default function DayChart({ label, rows, series }) {
           labelFormatter={formatDay}
           cursor={{ fill: 'var(--color-quiet)' }}
           contentStyle={{ background: 'var(--color-raised)', borderColor: 'var(--color-line)' }}
+          // The colour of a bar is too light for text in the light theme.
+          itemStyle={{ color: 'var(--color-ink)' }}
           isAnimationActive={false}
         />
         {series.flatMap(({ key, label: name, fill = 'var(--color-chart)' }) => [
-          <Bar key={key} dataKey={key} name={name} stackId={key} fill={fill} isAnimationActive={false} />,
+          <Bar key={key} dataKey={key} name={name} stackId="day" fill={fill} isAnimationActive={false} />,
           <Bar
             key={`${key}Today`}
             dataKey={`${key}Today`}
             name={`${name}, today so far`}
-            stackId={key}
+            stackId="day"
             fill={fill}
             fillOpacity={0.45}
             isAnimationActive={false}
