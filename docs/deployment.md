@@ -68,7 +68,15 @@ Environment variables:
 
 Do not set `PORT`: Render sets it.
 
-Open `https://YOUR-SERVICE.onrender.com/api/health` and expect `{"ok":true}`. If the build cannot reach the variables, run `npm run db:setup` once from your own computer with the Neon address, and use `npm ci` as the Build Command.
+Open `https://YOUR-SERVICE.onrender.com/api/health` and expect `{"ok":true}`.
+
+**If the build cannot reach the variables**, make the tables from your own computer and use `npm ci` as the Build Command:
+
+1. In `server/.env`, note your own `DATABASE_URL`, and put the pooled Neon address in its place.
+2. In `server`, run `npm run db:setup`. It prints `Tables are ready.`
+3. Put your own `DATABASE_URL` back at once. With the Neon address left there, `npm run dev` and `npm run db:seed` work on the real database.
+
+Do this again after an update that changes `server/db/schema.sql`.
 
 ## 3. AWS Amplify: the client
 
@@ -164,5 +172,6 @@ As read on 25 December 2026. Check the price pages before you rely on them, and 
 - **A bad version of the client:** in Amplify, open an earlier build and choose "Redeploy this version".
 - **A bad version of the server:** in Render, deploy an earlier commit by hand.
 - **The database:** `db:setup` only adds tables and columns, so nothing has to be undone for an earlier version.
+- **After going back to an older server version**, also set a new `JWT_SECRET`: a version from before the password reset does not know that a reset ended a login, so such a login works again.
 - **Everyone must log in again:** set a new `JWT_SECRET` on Render.
 - **Take the site down:** delete the Amplify app and suspend the Render service. The data stays in Neon.
