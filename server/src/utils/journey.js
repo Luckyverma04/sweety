@@ -52,7 +52,9 @@ function listDevices(visit) {
   return [...new Map(words.map((one) => [Object.values(one).join(), one])).values()];
 }
 
-function describeVisit(visit, firstEntryAt) {
+// startedEarlier: the start was not read. So it is not known whether this was a return, and the first
+// page that was read is not the one the visit started on.
+function describeVisit(visit, firstEntryAt, startedEarlier) {
   const times = estimatePageTimes(visit);
   const pages = visit
     .filter((entry) => entry.name === 'page_viewed')
@@ -74,9 +76,10 @@ function describeVisit(visit, firstEntryAt) {
     endedAt: new Date(last.at).toISOString(),
     estimatedSeconds: visit.length > 1 ? seconds(first.at, last.at) : null,
     // Whether an earlier visit is still held. Older entries may have been deleted.
-    isReturn: first.at > firstEntryAt,
+    isReturn: !startedEarlier && first.at > firstEntryAt,
+    startedEarlier,
     devices: listDevices(visit),
-    entryPage: pages[0]?.page ?? null,
+    entryPage: startedEarlier ? null : (pages[0]?.page ?? null),
     exitPage: pages.at(-1)?.page ?? null,
     pages,
     // The reading form was opened, and no save followed in this visit.
@@ -159,9 +162,10 @@ export function describeJourney(entries, { from, to, firstEntryAt, isCut }) {
   const all = toVisits(own);
   // When older entries were not read, the oldest visit may lack its start, so it is left out. A
   // visit that is the only one stays: without it the answer would say that there was none.
+  const isOnlyAndCut = isCut && all.length === 1;
   if (isCut && all.length > 1) all.shift();
   const kept = all.filter((visit) => isInRange(visit[0].day));
-  const visits = kept.map((visit) => describeVisit(visit, firstEntryAt));
+  const visits = kept.map((visit) => describeVisit(visit, firstEntryAt, isOnlyAndCut));
   const features = describeFeatures(kept.flat());
   const failed = entries.filter((entry) => entry.name === 'login_failed' && isInRange(entry.day));
   const lengths = visits.map((visit) => visit.estimatedSeconds).filter((length) => length !== null);

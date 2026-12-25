@@ -5,7 +5,7 @@ import { pool } from '../src/db.js';
 import { cleanUp } from '../src/services/cleanUp.js';
 import { flush } from '../src/services/record.js';
 import { getToday, readRange } from '../src/utils/dates.js';
-import { MOST_ENTRIES } from '../src/utils/journey.js';
+import { describeJourney, MOST_ENTRIES } from '../src/utils/journey.js';
 import { logInAs } from './helpers.js';
 import { logInOwner, makeOwner, openConsole } from './ownerHelpers.js';
 
@@ -313,6 +313,32 @@ test('counts at most 20,000 entries, leaves out the cut visit and says so', asyn
   expect(isCut).toBe(true);
   expect(summary).toMatchObject({ visits: 1, pageViews: null });
   expect(visits[0].steps.length + visits[0].moreSteps).toBe(MOST_ENTRIES - 1);
+});
+
+test('the only visit, when its start was cut off, has no entry page and is no return', () => {
+  const at = Date.parse('2026-06-10T10:00:00Z');
+  const entry = (id, page) => ({
+    id,
+    at: at + id * 1000,
+    day: '2026-06-10',
+    name: 'page_viewed',
+    detail: page,
+  });
+  const range = { from: '2026-06-10', to: '2026-06-10', firstEntryAt: at - 86_400_000 };
+
+  const cut = describeJourney([entry(1, 'readings'), entry(2, 'settings')], {
+    ...range,
+    isCut: true,
+  });
+
+  expect(cut.visits[0]).toMatchObject({
+    startedEarlier: true,
+    isReturn: false,
+    entryPage: null,
+    exitPage: 'settings',
+  });
+  expect(cut.summary.returnVisits).toBeNull();
+  expect(cut.entryPages).toEqual([]);
 });
 
 test('with exactly 20,000 entries nothing is cut', async () => {

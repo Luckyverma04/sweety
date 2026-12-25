@@ -35,9 +35,12 @@ function Visit({ visit, timeZone }) {
     visit.estimatedSeconds === null
       ? 'One action'
       : `${describeSeconds(visit.estimatedSeconds)} (estimated)`;
-  const path = visit.entryPage
-    ? `Started on ${describeDetail(visit.entryPage)}, ended on ${describeDetail(visit.exitPage)}`
-    : 'Pages not observed';
+  const ended = `ended on ${describeDetail(visit.exitPage)}`;
+  let path = 'Pages not observed';
+  if (visit.entryPage) path = `Started on ${describeDetail(visit.entryPage)}, ${ended}`;
+  else if (visit.startedEarlier) {
+    path = visit.exitPage ? `Started earlier, ${ended}` : 'Started earlier';
+  }
   return (
     <li className="overflow-hidden rounded-2xl border border-line bg-surface">
       <details className="group">
