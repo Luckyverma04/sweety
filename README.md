@@ -379,6 +379,8 @@ Its limits:
 - The audit log stops the app and mistakes from changing it, not someone with the database password. Whoever runs the database can read everything in it, also the diaries.
 - The owner sees the time of the entry "a reading was added", which tells roughly when a person measured, if they share usage and enter readings at once.
 - A feedback message keeps numbers that are written as words.
+- The owner sees when a person was last active only while a login of theirs is open, so at most for 7 days.
+- Old data is deleted when the server starts and then twice a day, so a server that sleeps keeps it until it wakes.
 - Numbers for the console wait up to 10 seconds in memory, and are lost if the server is killed. A server that sleeps records no uptime and deletes nothing until it wakes.
 - The authenticator was tested with codes made by the tests, not with a real phone.
 

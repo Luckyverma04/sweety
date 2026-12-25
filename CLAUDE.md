@@ -160,7 +160,7 @@ In the slot message, use the real slot name and the right article: "an After din
 | Body cannot be read | 400 (413 over 100 KB, 415 for an unknown encoding) | `null` | The request could not be read. Please send valid JSON. |
 | Unknown address | 404 | `null` | This address does not exist. |
 | Any other error | 500 | `null` | Something went wrong. Please try again. |
-| Registration while the owner has closed it | 403 | `null` | New accounts are closed at the moment. |
+| Registration, or finishing one, while the owner has closed new accounts | 403 | `null` | New accounts are closed at the moment. |
 | Account disabled by the owner, after the right password | 403 | `null` | This account is disabled. Please contact the owner of this site. |
 | The owner deletes their own account | 403 | `null` | The owner’s account can only be deleted after `npm run owner`. |
 | An event that is not in the list | 400 | `null` | This is not an event. |
@@ -169,6 +169,12 @@ In the slot message, use the real slot name and the right article: "an After din
 | Feedback without a message | 400 | `message` | Please write a message. |
 | Feedback over 1,000 characters | 400 | `message` | Message must be 1,000 characters or fewer. |
 | Sixth message of one day | 429 | `null` | Too many messages today. Please try again tomorrow. |
+| Account deletion with a wrong password | 400 | `password` | This password is wrong. |
+| Owner: wrong password or code on opening the console | 400 | `null` | The password or the code is wrong. |
+| Owner: wrong or used code when confirming | 400 | `null` | That code is wrong or was used already. |
+| Owner: the second step is missing | 403 | `login` | Please confirm that it is you. |
+| Owner: a change needs a newer code | 403 | `code` | Please enter a new code. |
+| Owner: a session that does not exist | 404 | `null` | This session does not exist. |
 | Owner: a setting value that is not allowed | 400 | `null` | This setting cannot have that value. |
 | Owner: a message or person that does not exist | 404 | `null` | This message does not exist. / This person does not exist. |
 | Owner: a message is marked without yes or no | 400 | `done` | Please say if it is done. |

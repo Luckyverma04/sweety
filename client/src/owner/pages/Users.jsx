@@ -82,7 +82,10 @@ export default function Users() {
   ];
 
   return (
-    <OwnerPage title="Users" about="Who has an account. Never what is in a diary." onRefresh={list.reload}>
+    <OwnerPage title="Users" about={
+        'Who has an account. Never what is in a diary. “Last active” is known only while a ' +
+        'login is open: it ends after 7 days, or with Log out.'
+      } onRefresh={list.reload}>
       <Filters params={params} onChange={set} />
       {waiting > 0 && (
         <p className="mb-4 text-ink-soft">

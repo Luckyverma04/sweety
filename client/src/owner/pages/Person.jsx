@@ -52,6 +52,12 @@ export default function Person() {
               </Link>
             </Fact>
           </dl>
+          {!user.lastActiveAt && (
+            <p className="mb-5 text-ink-soft">
+              “Last active” is known only while a login is open: it ends after 7 days, or with Log
+              out.
+            </p>
+          )}
           <PersonActions user={user} onChange={reload} />
           <PersonActivity user={user} />
         </>
