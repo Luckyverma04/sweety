@@ -253,6 +253,11 @@ The server has no timer for reminders, because a free Render server sleeps and t
 
 3. Make a second job that is the same, at minutes 2 and 32. cron-job.org waits only 30 seconds, and a sleeping server needs about a minute: the first call may only wake it, and fails. The second one then does the work. Two calls are harmless, because nothing is sent twice. For the same reason, do not let cron-job.org switch a job off after failures.
 4. Check: run the job by hand. A status of 200 with `{"reminders":0,"emails":{"sent":0,"failed":0}}` (or higher numbers) is right. 404 means that the secret or the method is wrong.
+5. One real test, with your own inbox. It needs email codes on, and an account whose address a code has confirmed (a new one, or through "Forgot password?"). Not the owner's account.
+   1. In Settings, turn on "Remind me", keep one slot that has no reading today, set it to the next half hour, turn on "Also send an email" and save.
+   2. Wait for that time and the job that follows it. The email should arrive within a few minutes.
+   3. Open its link. With two addresses it starts with the Render address. Press "Turn off reminder emails": the page says that they are off, and Settings shows the same after a reload.
+   4. To try again on the same day, take another slot: each gets one reminder a day.
 
 One run sends at most 30 emails, so with many people the later calls within 2 hours send the rest. A reminder older than 2 hours is not emailed.
 
