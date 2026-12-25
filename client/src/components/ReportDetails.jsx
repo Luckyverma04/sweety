@@ -5,10 +5,10 @@ import { formatDate, formatRange } from '../dates.js';
 import { downloadCsv } from '../downloadCsv.js';
 import { buttonClass } from './buttonClass.js';
 import ChartMissing from './ChartMissing.jsx';
-import DayArc from './DayArc.jsx';
 import Logbook from './Logbook.jsx';
 import Panel from './Panel.jsx';
 import { SkeletonCharts } from './Skeleton.jsx';
+import SlotOutlines from './sky/SlotOutlines.jsx';
 
 // Recharts is bigger than the rest of the app, so it loads with the first chart and not before.
 const SlotCharts = lazy(() => import('./SlotCharts.jsx').catch(() => ({ default: ChartMissing })));
@@ -18,7 +18,7 @@ function ReportNumber({ label, value, unit }) {
     <div className="bg-surface p-4 sm:p-6">
       <dt className="text-ink-soft">{label}</dt>
       <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
-        <strong className="text-4xl leading-tight font-bold tracking-tight sm:text-5xl lg:text-6xl">
+        <strong className="text-4xl leading-tight font-semibold tracking-[-0.03em] sm:text-5xl lg:text-6xl">
           {value}
         </strong>
         {unit && <span className="text-ink-soft">{unit}</span>}
@@ -31,7 +31,7 @@ function ReportNumber({ label, value, unit }) {
 function ReportNumbers({ report }) {
   return (
     // The lines between the numbers are the background, seen through gaps of 1 pixel.
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line lg:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line shadow-card lg:grid-cols-4">
       <ReportNumber label="Highest" value={report.highest} unit="mg/dl" />
       <ReportNumber label="Lowest" value={report.lowest} unit="mg/dl" />
       {/* The server has already rounded it. This only turns 110 into 110.0. */}
@@ -58,8 +58,8 @@ function ReportButtons({ report }) {
 
 function EmptyReport({ to }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface px-4 py-12 text-center">
-      <DayArc className="mx-auto h-24 max-w-sm" />
+    <section className="rounded-card border border-line bg-surface px-4 py-10 text-center shadow-card">
+      <SlotOutlines className="mx-auto max-w-216" />
       <p className="mt-8 mb-5 text-lg">No readings for this period yet.</p>
       {/* The last day of the period. For Monthly, the selected date would be a month too late. */}
       <Link className={buttonClass('primary')} to={`/readings?date=${to}`}>
@@ -76,7 +76,7 @@ export default function ReportDetails({ type, covers, report }) {
     <div className="grid gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold">{formatRange(from, to)}</h2>
+          <h2 className="text-[1.375rem] leading-8 font-semibold">{formatRange(from, to)}</h2>
           <p className="text-ink-soft">{covers}</p>
         </div>
         {count > 0 && <ReportButtons report={report} />}

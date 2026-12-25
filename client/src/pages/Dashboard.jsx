@@ -8,13 +8,12 @@ import LoadError from '../components/LoadError.jsx';
 import Logbook from '../components/Logbook.jsx';
 import Panel from '../components/Panel.jsx';
 import ReportLinks, { ReportLinksShape } from '../components/ReportLinks.jsx';
-import SlotPicture from '../components/sky/SlotPicture.jsx';
+import SlotOutlines from '../components/sky/SlotOutlines.jsx';
 import Skeleton, { SkeletonPanel, SkeletonTable } from '../components/Skeleton.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { addDays, formatDay, formatFullDate } from '../dates.js';
 import { useApi } from '../hooks/useApi.js';
 import { useSelectedDate } from '../hooks/useSelectedDate.js';
-import { SLOTS } from '../slots.js';
 
 // Recharts is bigger than the rest of the app, so it loads with the first chart and not before.
 const TrendChart = lazy(() =>
@@ -30,11 +29,7 @@ function LastReadings({ from, to, readings }) {
   if (readings.length === 0) {
     return (
       <Panel title={`${DAYS_SHOWN} days to ${formatDay(to)}`}>
-        <div className="mb-4 flex gap-2" aria-hidden="true">
-          {SLOTS.map((slot) => (
-            <SlotPicture key={slot} slot={slot} className="h-18 max-w-54 flex-1 rounded-xl" />
-          ))}
-        </div>
+        <SlotOutlines className="mb-4" />
         <p className="max-w-prose text-ink-soft">
           No readings in these {DAYS_SHOWN} days yet. Add one above, and it appears here in a chart
           and a table.

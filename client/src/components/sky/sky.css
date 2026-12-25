@@ -349,6 +349,19 @@
   }
 }
 
+/* The page that does not exist: a low sun in a lot of mist. */
+.sky-lost {
+  --cx: 50%;
+  --r: min(220px, 40vw);
+  --cy: calc(118px + var(--r) / 2);
+  --d: 56px;
+  --per-px: 2.8;
+}
+
+.sky-lost .sky-landscape {
+  --mist: 0.8;
+}
+
 /* One of the 4 moments of the arc. */
 .sky-moment {
   --turn: calc(var(--step) * var(--spread));

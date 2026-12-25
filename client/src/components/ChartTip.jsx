@@ -7,7 +7,7 @@ export default function ChartTip({ active, payload, slots }) {
   const day = payload[0].payload;
 
   return (
-    <div className="rounded-lg border border-line bg-raised px-3 py-2 shadow-float" role="status">
+    <div className="rounded-xl border border-line bg-raised px-3 py-2 shadow-float" role="status">
       <p className="font-semibold">{formatDay(day.date)}</p>
       {slots.map((slot) => (
         <p key={slot} className="flex justify-between gap-6">

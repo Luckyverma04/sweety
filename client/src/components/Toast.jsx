@@ -16,7 +16,7 @@ export default function Toast({ notice, onClose }) {
 
   return (
     <div
-      className="fixed inset-x-4 bottom-24 z-30 flex justify-center md:bottom-8 print:hidden"
+      className="fixed inset-x-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-30 flex justify-center md:right-8 md:bottom-8 md:justify-end print:hidden"
       role="status"
       aria-live="polite"
     >
