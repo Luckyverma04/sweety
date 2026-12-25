@@ -125,7 +125,7 @@ export default function OwnerLayout() {
   }
 
   return (
-    <div className="min-h-dvh md:grid md:grid-cols-[232px_minmax(0,1fr)]">
+    <div className="min-h-dvh bg-page md:grid md:grid-cols-[232px_minmax(0,1fr)]">
       <a
         className={
           'sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 ' +
