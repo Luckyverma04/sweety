@@ -79,6 +79,15 @@ async function addReading(page, slot, value) {
 
 const reading = (page, slot) => page.getByRole('listitem').filter({ hasText: slot });
 
+// The answer of the API to one event of the browser.
+const eventAnswer = (page, name) =>
+  page.waitForResponse(
+    (response) =>
+      response.url() === `${API_URL}/api/events` &&
+      response.request().method() === 'POST' &&
+      response.request().postDataJSON().name === name
+  );
+
 test('the pages carry a policy that allows the API and no other address', async ({
   openBrowser,
 }) => {
@@ -160,14 +169,22 @@ test('register, stay logged in, keep a diary, read reports and log out', async (
   await expect(greeting(page, 'Ann')).toBeVisible();
 
   // There is an owner, so the app asks. After a yes, events go to the other site too.
-  const counted = page.waitForResponse(
-    (response) => response.url() === `${API_URL}/api/events` && response.request().method() === 'POST'
-  );
+  // The browser asks first (preflight), because of the headers, and sends the cookie along. A 204
+  // says that the API knew who it was and took the event.
+  const counted = eventAnswer(page, 'page_viewed');
   await page.getByRole('region', { name: /May Sweety count/ }).getByRole('button', { name: 'Yes' }).click();
   await page.getByRole('link', { name: 'Readings' }).first().click();
-  expect((await counted).status()).toBe(204);
+  const answer = await counted;
+  expect(answer.status()).toBe(204);
+  expect(await answer.request().allHeaders()).toMatchObject({
+    'content-type': 'application/json',
+    'x-account-id': expect.any(String),
+    cookie: expect.stringContaining('token='),
+  });
 
+  const formOpened = eventAnswer(page, 'reading_form_opened');
   await addReading(page, 'After lunch', '130');
+  expect((await formOpened).status()).toBe(204);
   await button(page, 'Edit After lunch').click();
   await valueField(page).fill('145');
   await saveButton(page).click();
