@@ -158,8 +158,12 @@
 }
 
 /* White by day, a faint blue by night. */
-.sky-clouds {
-  fill: color-mix(in srgb, rgb(142 163 220 / 0.15) var(--flip), rgb(255 255 255 / 0.69));
+.sky-clouds-day {
+  opacity: calc(0.9 - var(--sky) * 0.9);
+}
+
+.sky-clouds-night {
+  opacity: calc(var(--sky) * 0.55);
 }
 
 /* The mountains stand on the bottom edge, in front of the sun, the moon and the clouds. The night
