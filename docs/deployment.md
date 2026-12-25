@@ -144,6 +144,7 @@ Environment variables:
 | `EMAIL_VERIFICATION` | `false` at first. `true` needs the 3 Brevo values below: read [the gap that stays](#checks-with-one-address) before you turn it on |
 | `APP_URL` | Empty. Only for one address, see [One address](#one-address-for-the-pages-and-the-api) |
 | `FRONTEND_URL` | With two addresses: the address of the client, see [the live site](#the-live-site-two-addresses). With one address: empty |
+| `API_URL` | Only for [reminder](#reminders) emails. With two addresses: the Render address, such as `https://sweety-4394.onrender.com`. With one address: empty |
 | `REMINDER_SECRET` | Only for [reminders](#reminders): a new long random text of at least 32 characters. Empty switches the address off |
 
 Do not set `PORT`: Render sets it.
@@ -238,7 +239,9 @@ Not tried: none of this was run on Render, with cron-job.org or with a real Brev
 
 The server has no timer for reminders, because a free Render server sleeps and the timer would stop. A clock outside calls `POST /api/jobs/reminders`. Without it, people still see their reminders when they open the app, but no email is sent.
 
-1. On Render, set `REMINDER_SECRET`. For emails, also `EMAIL_VERIFICATION=true`, the 3 Brevo values and `APP_URL`, which the link that turns emails off needs.
+1. On Render, set `REMINDER_SECRET`. For emails, also `EMAIL_VERIFICATION=true`, the 3 Brevo values and an address for the link that turns emails off:
+   - With two addresses (Amplify and Render), set `API_URL` to the Render address. The page behind the link is made by the server, and Amplify has no such page. Keep `APP_URL` empty and `FRONTEND_URL` as it is. The server does not start without `API_URL` here.
+   - With one address, `APP_URL` is enough.
 2. At [cron-job.org](https://cron-job.org), make a job:
 
    | Setting | Value |

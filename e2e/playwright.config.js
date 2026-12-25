@@ -37,6 +37,7 @@ export default defineConfig({
         EMAIL_VERIFICATION: 'false',
         APP_URL: '',
         REMINDER_SECRET: '',
+        API_URL: '',
         FRONTEND_URL: '',
       },
       url: `${API_URL}/api/health`,

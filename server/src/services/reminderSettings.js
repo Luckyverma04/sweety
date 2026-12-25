@@ -1,11 +1,11 @@
-import { config } from '../config.js';
+import { config, getLinkOrigin } from '../config.js';
 import { inTransaction, pool } from '../db.js';
 import { DEFAULT_SLOTS } from '../utils/reminderTimes.js';
 
 // 'off': this server sends no reminder emails. 'unconfirmed': the person has to confirm their
-// address first, with a code. The link that turns the emails off needs APP_URL.
+// address first, with a code. The link that turns the emails off needs API_URL or APP_URL.
 export function getEmailState({ isEmailConfirmed }) {
-  if (!config.isEmailOn || !config.appOrigin) return 'off';
+  if (!config.isEmailOn || !getLinkOrigin()) return 'off';
   return isEmailConfirmed ? 'confirmed' : 'unconfirmed';
 }
 

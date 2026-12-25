@@ -25,7 +25,7 @@ Off until a person turns them on. Each slot has its own switch and a time in ste
 - A reminder is made for a slot that has no reading, and never for a time that had passed when the reminders were turned on. There is at most one for each date and slot, in the app and by email.
 - A person can choose a time zone. It then decides their "today" everywhere. Empty means `APP_TIMEZONE`.
 - In the app, the reminders that were missed are made when the app is opened. They are kept for 30 days.
-- An email says only "You asked for a reminder: After lunch", with a link that turns the emails off without a login. It is sent at most 2 hours late, only to an address that a code from an email has confirmed, and only with `EMAIL_VERIFICATION=true` and `APP_URL` set. A person gets at most 4 in 24 hours, and all people together at most 150. An email that fails is not sent again.
+- An email says only "You asked for a reminder: After lunch", with a link that turns the emails off without a login. It is sent at most 2 hours late, only to an address that a code from an email has confirmed, and only with `EMAIL_VERIFICATION=true` and `API_URL` or `APP_URL` set. A person gets at most 4 in 24 hours, and all people together at most 150. An email that fails is not sent again.
 - The server has no timer for this. A clock outside calls it: see [docs/deployment.md](docs/deployment.md#reminders). The owner and disabled accounts get none.
 
 ## The owner's Control Center
@@ -270,6 +270,7 @@ The server reads them from `server/.env`. The client has only `VITE_API_URL`, wh
 | `TRUST_PROXY` | `0` | How many proxies stand in front of the server |
 | `APP_URL` | none | Only behind a rewrite, such as on AWS Amplify: the address that people open. See [docs/deployment.md](docs/deployment.md) |
 | `FRONTEND_URL` | none | Only when the client is on another address and calls the API directly: that address, or several with commas. See [docs/deployment.md](docs/deployment.md) |
+| `API_URL` | `APP_URL` | The address of the server, for the link in a reminder email. Needed for reminder emails with `FRONTEND_URL` |
 | `VITE_API_URL` (client, read while building) | none | The API's address, when it is not behind the address of the pages |
 | `ALLOW_DEMO_SEED` | `false` | `true` lets `db:seed` add the demo user in production or on another computer |
 | `EMAIL_VERIFICATION` | `false`, required in production | `true` asks a new account for a code from an email, and allows a password reset |

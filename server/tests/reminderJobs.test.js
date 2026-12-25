@@ -31,6 +31,7 @@ beforeEach(() => {
 
 afterEach(() => {
   Object.assign(config, { reminderSecret: undefined, isEmailOn: false, appOrigin: undefined });
+  Object.assign(config, { apiOrigin: undefined, frontendOrigins: [] });
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -312,6 +313,27 @@ test('a person gets at most 4 emails in 24 hours, also after changing the time z
 
 const link = (token, method = 'get') =>
   request(app)[method](`/api/reminders/unsubscribe${token === undefined ? '' : `?token=${token}`}`);
+
+test('with two addresses the link leads to the API, and its button works there', async () => {
+  const client = 'https://app.example.com';
+  const api = 'https://api.example.org';
+  Object.assign(config, { appOrigin: undefined, apiOrigin: api, frontendOrigins: [client] });
+  await addPeople(1, BY_EMAIL);
+
+  await run();
+  const url = new URL(sentEmails[0].text.match(/https:\S+/)[0]);
+  expect(url.origin).toBe(api);
+  const address = url.pathname + url.search;
+  expect((await request(app).get(address)).status).toBe(200);
+  // As a browser sends the form of that page.
+  const pressed = await request(app)
+    .post(address)
+    .set({ Origin: api, 'Sec-Fetch-Site': 'same-origin' })
+    .type('form');
+
+  expect(pressed.status).toBe(200);
+  expect(await byEmailOf(1)).toBe(false);
+});
 
 test('the link shows a button and changes nothing; the button turns only the emails off', async () => {
   await addPeople(2, BY_EMAIL);

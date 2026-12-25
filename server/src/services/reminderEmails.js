@@ -1,4 +1,4 @@
-import { config } from '../config.js';
+import { config, getLinkOrigin } from '../config.js';
 import { inTransaction } from '../db.js';
 import { reminderEmail } from '../emails/messages.js';
 import { logEmailError, sendEmail } from '../emails/sendEmail.js';
@@ -49,14 +49,14 @@ function claimEmails(due, now) {
 }
 
 function send({ id, email, slot }) {
-  const url = `${config.appOrigin}/api/reminders/unsubscribe?token=${makeUnsubscribeToken(id)}`;
+  const url = `${getLinkOrigin()}/api/reminders/unsubscribe?token=${makeUnsubscribeToken(id)}`;
   return sendEmail(email, reminderEmail(slot, url));
 }
 
 // An email that cannot be sent is not tried again: after no answer it may have arrived all the same.
 export async function sendReminderEmails(now = new Date()) {
   const none = { sent: 0, failed: 0 };
-  if (!config.isEmailOn || !config.appOrigin) return none;
+  if (!config.isEmailOn || !getLinkOrigin()) return none;
   const due = await listDueTimes(now);
   if (due === '[]') return none;
 
