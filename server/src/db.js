@@ -31,11 +31,12 @@ export async function inTransaction(work) {
     await client.query('BEGIN');
     const result = await work(client);
     await client.query('COMMIT');
+    client.release();
     return result;
   } catch (error) {
-    await client.query('ROLLBACK');
+    // No ROLLBACK: a database that has stopped answering would make the person wait a second time.
+    // With the error, the pool closes the connection, and PostgreSQL undoes the transaction.
+    client.release(error);
     throw error;
-  } finally {
-    client.release();
   }
 }
