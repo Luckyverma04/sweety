@@ -104,6 +104,59 @@ test.describe('on a phone', () => {
   });
 });
 
+test.describe('on the narrowest phone', () => {
+  test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true });
+
+  test('nothing covers the title of Login and Register', async ({ page }) => {
+    for (const path of ['/login', '/register']) {
+      await page.goto(path);
+      const title = page.getByRole('heading', { level: 1 });
+      await expect(title).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const theme = await page.getByRole('button', { name: 'Theme' }).boundingBox();
+      // The lines of text, not the heading: its box can be wider than what it shows.
+      const lines = await title.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return Array.from(range.getClientRects(), (line) => line.toJSON());
+      });
+      const covered = lines.filter(
+        (line) =>
+          line.right > theme.x &&
+          line.left < theme.x + theme.width &&
+          line.bottom > theme.y &&
+          line.top < theme.y + theme.height
+      );
+      expect(covered, path).toEqual([]);
+    }
+  });
+
+  test('the whole date fits in its field, beside the Today button', async ({ page, user }) => {
+    for (const path of ['/dashboard', '/readings', '/reports/daily']) {
+      await page.goto(`${path}?date=2020-01-01`);
+      const today = page.getByRole('button', { name: 'Today' });
+      await expect(today, path).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const field = page.locator('input[type="date"]').first();
+      // How wide the field is, and how wide it would be with all the room it wants.
+      const { width, needed } = await field.evaluate((input) => {
+        const copy = input.cloneNode();
+        copy.style.cssText = 'position: absolute; width: max-content';
+        input.after(copy);
+        const sizes = { width: input.offsetWidth, needed: copy.offsetWidth };
+        copy.remove();
+        return sizes;
+      });
+      expect(width, path).toBeGreaterThanOrEqual(needed);
+      for (const control of [field, today]) {
+        expect((await control.boundingBox()).height, path).toBe(44);
+      }
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(extra, path).toBeLessThanOrEqual(0);
+    }
+  });
+});
+
 // The page colour of each theme, from index.css.
 const PAGE_COLOUR = { light: 'rgb(243, 247, 247)', dark: 'rgb(12, 21, 23)' };
 

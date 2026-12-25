@@ -231,7 +231,7 @@ The server reads them from `server/.env`. The client has none.
 | `JWT_SECRET` | none, required | Signs the logins. A long random text, at least 32 characters in production |
 | `APP_TIMEZONE` | `Asia/Kolkata` | Decides which date is today |
 | `LOGIN_LIMIT` | `10` | Failed logins and wrong codes from one internet address in 15 minutes |
-| `REGISTER_LIMIT` | `20` | Registrations and forgotten passwords from one internet address in 15 minutes |
+| `REGISTER_LIMIT` | `20` | Tries to register or to ask for a password reset from one internet address in 15 minutes, also refused ones |
 | `TRUST_PROXY` | `0` | How many proxies stand in front of the server |
 | `ALLOW_DEMO_SEED` | `false` | `true` lets `db:seed` add the demo user in production or on another computer |
 | `EMAIL_VERIFICATION` | `false`, required in production | `true` asks a new account for a code from an email, and allows a password reset |
@@ -331,7 +331,7 @@ The statuses are 400, 401, 403, 404, 409, 413, 415, 429, 500, 502 and 503.
 - **The login** is a JWT in an httpOnly, `SameSite=Lax` cookie that lasts 7 days. A log out cancels it on the server too, so a copy of the cookie stops working.
 - **Your data only.** Every readings and reports query filters by the logged-in user. Another user's reading gives 404, the same as one that does not exist.
 - **Every request names the account on the page.** All tabs of a browser share one login. If another tab logged in as someone else, the server refuses the request and the page loads again, so nothing is saved for the wrong person.
-- **Guessing is limited.** After 10 failed logins or 20 registrations from one internet address, the server refuses more for 15 minutes. A wrong email takes as long as a wrong password.
+- **Guessing is limited.** After 10 failed logins, or 20 tries to register (also refused ones), from one internet address, the server refuses more for 15 minutes. A wrong email takes as long as a wrong password.
 - **Email codes** come from `crypto.randomInt`. The database holds only a keyed hash (HMAC) of each. A code works for 5 minutes, once, and for 5 attempts, and a new one replaces it. One SQL statement counts and compares, so many requests at the same moment gain nothing.
 - **An email that fails lets nobody in.**
 - **A new password** ends every login on every device.
@@ -342,6 +342,7 @@ The statuses are 400, 401, 403, 404, 409, 413, 415, 429, 500, 502 and 503.
 
 Its limits:
 
+- A login made by an older version of Sweety has no id, so a log out cannot cancel a copy of it. It ends after at most 7 days.
 - The login limit counts in the memory of one server. A restart clears it, people behind one address share it, and someone with many addresses can try more often.
 - Behind a proxy or a hosting service, `TRUST_PROXY` must be the number of proxies. With a wrong number, all visitors share one limit, or can escape it.
 - In production the server refuses a short or example `JWT_SECRET`. It cannot tell if a long one is easy to guess.

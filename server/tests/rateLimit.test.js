@@ -20,6 +20,7 @@ async function startApp(settings) {
 
 afterEach(async () => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   await pool.end();
@@ -56,6 +57,20 @@ test('logins that work do not count', async () => {
 
   for (let i = 0; i < 5; i += 1) expect((await login()).status).toBe(200);
   expect((await login('wrong')).status).toBe(401);
+});
+
+test('a server error does not count as a failed login', async () => {
+  await startApp({ LOGIN_LIMIT: '2' });
+  await register();
+  expect((await login('wrong')).status).toBe(401);
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const broken = vi.spyOn(pool, 'query').mockRejectedValue(new Error('the database is down'));
+
+  for (let i = 0; i < 3; i += 1) expect((await login()).status).toBe(500);
+
+  broken.mockRestore();
+  expect((await login('wrong')).status).toBe(401);
+  expect((await login()).status).toBe(429);
 });
 
 test('guesses at the same moment are counted too', async () => {

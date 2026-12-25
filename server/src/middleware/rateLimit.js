@@ -20,6 +20,8 @@ function limitRequests(options) {
 export const limitLogins = limitRequests({
   limit: config.loginLimit,
   skipSuccessfulRequests: true,
+  // By default a 500 would count too, and then a database that is down would lock people out.
+  requestWasSuccessful: (req, res) => res.statusCode < 400 || res.statusCode >= 500,
 });
 
 // Also for a forgotten password: both can send an email.

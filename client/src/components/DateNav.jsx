@@ -10,7 +10,7 @@ export default function DateNav({ label }) {
   const isLastDay = date >= today;
 
   return (
-    <div className="flex items-center gap-1 max-sm:w-full print:hidden">
+    <div className="flex flex-wrap items-center gap-1 max-sm:w-full print:hidden">
       <button
         className={buttonClass('ghost', 'w-11')}
         type="button"
@@ -39,7 +39,11 @@ export default function DateNav({ label }) {
         <ChevronRight className="size-5" />
       </button>
       {date !== today && (
-        <button className={buttonClass('ghost')} type="button" onClick={() => showDate(today)}>
+        <button
+          className={buttonClass('ghost', 'ml-auto px-4')}
+          type="button"
+          onClick={() => showDate(today)}
+        >
           Today
         </button>
       )}
