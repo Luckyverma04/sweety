@@ -75,7 +75,7 @@ The README has the main ones under Notes.
 | Years before 1000 | Rejected as not a real date | PostgreSQL has no year 0, and a date picker sends `0202` while 2026 is typed |
 | Password | At least 8 characters and at most 72 bytes. At login, a longer one is a wrong password | bcrypt ignores anything after 72 bytes, so it would accept a longer password that starts with the right one |
 | Logout | Clears the cookie and cancels its token, in a small table that forgets a token when it would expire anyway | A copied token must stop working. Other devices stay logged in |
-| Login limit | 10 failed logins and 20 tries to register (also refused ones) for each internet address in 15 minutes, counted in memory. Both can be changed in `.env` | Stops guessing without an extra service such as Redis |
+| Login limit | 10 failed logins and 20 tries to register (also refused ones) for each internet address in 15 minutes, counted in memory. A wrong code, and a login that sends a code, count as failed logins. Both can be changed in `.env` | Stops guessing without an extra service such as Redis |
 | Requests from other websites | Refused when they would change something: first by `Sec-Fetch-Site`, and in old browsers by `Origin`, which must have the server's own host or be exactly `APP_URL` | The cookie is `SameSite=Lax`, but any website could still log a person out |
 | Open tabs and windows | A log in or log out reloads the others, and returning to a tab asks `/me` again. Every request also names the account on the page, and the server refuses it when the cookie belongs to another | No tab keeps showing another account, or yesterday's date after midnight. The message to other tabs can be late or lost, and then the server still saves nothing for the wrong account |
 | Start page | The Dashboard: the 4 slots of one day, the 14 days up to it, and links to the reports. One request brings all 14 days | The day's readings can be added at once, and the parts of the page cannot disagree |
@@ -97,7 +97,7 @@ The README has the main ones under Notes.
 | A code | 6 random digits for 5 minutes, 5 attempts, used once. The database has only an HMAC of it | There are only a million codes, so a plain hash could be turned back at once |
 | Counting attempts | One `UPDATE` counts, compares and empties the code | Requests at the same moment cannot get extra attempts or use a code twice |
 | Emails to one address | One a minute, and after 5 in a row one an hour, for each purpose | Nobody can fill the inbox of someone else |
-| Email cannot be sent | A new account gets an error and can try again at once. For a forgotten password it is only in the server's log | Only an address with an account gets a reset email, so an error would tell who has one |
+| Email cannot be sent | A new account gets an error and can try again at once. The try still counts towards the 5 emails in a row. For a forgotten password it is only in the server's log | Only an address with an account gets a reset email, so an error would tell who has one |
 | New password by email | Ends all logins, with a number in `users` that is also in the token. Then log in again | Someone who knew the old password must be out. A number needs no clock |
 | Words in an email | Never what Sweety is for, and nothing that a person typed | Others can see an inbox, and anyone can register an address with an advertisement as the name |
 | Brevo key | Refused at start if it has a space, a line break or another such character | `fetch` quotes such a value in its error message, which goes to the log |
