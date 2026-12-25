@@ -13,9 +13,20 @@ Sweety is a blood glucose diary for people with diabetes. You record up to 4 rea
 - Pick a day in a month calendar that shows how full each day is.
 - See the highest, lowest and average value and the number of readings, for a day, for the month so far and for the month before. The two month reports draw a chart for each slot.
 - Save a report as a CSV file, or print it.
+- Through the API, turn on reminders for each slot at a time of your choice, in your own time zone, in the app and by email. The pages for this are not built yet. See [Reminders](#reminders).
 - Use it on a phone or with the keyboard, in a light or a dark theme.
 
 It gives no medical advice and never calls a reading high or low.
+
+## Reminders
+
+Off until a person turns them on. Each slot has its own switch and a time in steps of 30 minutes. The suggested times are 07:00, 09:30, 14:00 and 21:00: they are suggestions, not medical advice.
+
+- A reminder is made for a slot that has no reading, and never for a time that had passed when the reminders were turned on. There is at most one for each date and slot, in the app and by email.
+- A person can choose a time zone. It then decides their "today" everywhere. Empty means `APP_TIMEZONE`.
+- In the app, the reminders that were missed are made when the app is opened. They are kept for 30 days.
+- An email says only "You asked for a reminder: After lunch", with a link that turns the emails off without a login. It is sent at most 2 hours late, only to an address that a code from an email has confirmed, and only with `EMAIL_VERIFICATION=true` and `APP_URL` set. All people together get at most 150 a day. An email that fails is not sent again.
+- The server has no timer for this. A clock outside calls it: see [docs/deployment.md](docs/deployment.md#reminders). The owner and disabled accounts get none.
 
 ## The owner's Control Center
 
@@ -253,7 +264,7 @@ The server reads them from `server/.env`. The client has none.
 | `PRIVACY_CONTACT` | none | An email address for questions, shown on the Privacy page |
 | `DEMO_DATABASE_URL` | `DATABASE_URL` with `_demo` added to the name | Only for `npm run demo:owner`, which empties it |
 | `JWT_SECRET` | none, required | Signs the logins. A long random text, at least 32 characters in production |
-| `APP_TIMEZONE` | `Asia/Kolkata` | Decides which date is today |
+| `APP_TIMEZONE` | `Asia/Kolkata` | Decides which date is today, for people who chose no time zone of their own |
 | `LOGIN_LIMIT` | `10` | Failed logins, wrong codes and logins that lead to the code page, from one internet address in 15 minutes |
 | `REGISTER_LIMIT` | `20` | Tries to register or to ask for a password reset from one internet address in 15 minutes, also refused ones |
 | `TRUST_PROXY` | `0` | How many proxies stand in front of the server |
@@ -266,6 +277,7 @@ The server reads them from `server/.env`. The client has none.
 | `OTP_EXPIRY_MINUTES` | `5` | How long a code works. This and the next two are at least 1 |
 | `OTP_RESEND_COOLDOWN_SECONDS` | `60` | The time until the next code can be sent |
 | `OTP_MAX_ATTEMPTS` | `5` | How many times one code can be tried |
+| `REMINDER_SECRET` | none | At least 32 characters. Lets a clock outside call `POST /api/jobs/reminders`. Empty: that address does not exist. A secret |
 
 ## Tests
 
@@ -351,6 +363,22 @@ More addresses, for the Privacy page, the usage choice, account deletion, events
 | `POST /api/events` | A page tells one thing from a fixed list, only after a yes |
 | `POST /api/feedback` | Send `topic` and `message` to the owner |
 
+Reminders, with a login (they do not exist for the owner):
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /api/reminders/settings` | `settings` (`isOn`, `byEmail`, `timeZone`, `slots`), `defaultTimeZone` and `emailState`: `off`, `unconfirmed` or `confirmed` |
+| `PUT /api/reminders/settings` | Save all of `settings`. `slots` holds `isOn` and `time` for each slot |
+| `GET /api/reminders?page=1` | `reminders`, 20 a page, with `hasMore` and `unread`. Each has `id`, `date`, `slot`, `dueAt`, `state` (`unread`, `read`, `dismissed`, `snoozed` or `recorded`) and `snoozedUntil` |
+| `POST /api/reminders/read-all` | Mark all as read |
+| `POST /api/reminders/:id/read` | Mark one as read |
+| `POST /api/reminders/:id/dismiss` | Dismiss one |
+| `POST /api/reminders/:id/snooze` | Ask again in 1 hour, in the app only |
+
+While reminders are on, `GET /api/auth/me` also holds `unreadReminders`.
+
+Without a login: `POST /api/jobs/reminders` with the header `X-Reminder-Secret` makes and sends what is due and answers with counts, and `/api/reminders/unsubscribe?token=...` is the link of an email (`GET` shows a button, `POST` turns the emails off).
+
 The owner's addresses are under `/api/admin`, listed in [server/src/routes/admin.js](server/src/routes/admin.js). Anyone else gets 404 there.
 
 With email codes, `register` answers 202 with `resendInSeconds` in place of the user, and so does `login` for an account that still waits for its code.
@@ -375,8 +403,8 @@ The statuses are 400, 401, 403, 404, 409, 413, 415, 429, 500, 502 and 503.
 - **Email codes** come from `crypto.randomInt`. The database holds only a keyed hash (HMAC) of each. A code works for 5 minutes, once, and for 5 attempts, and a new one replaces it. One SQL statement counts and compares, so many requests at the same moment gain nothing.
 - **An email that fails lets nobody in.**
 - **A new password** ends every login on every device.
-- **Emails** never say what Sweety is for, and hold no reading, no name, no link and no picture.
-- **Other websites cannot change anything.** The server refuses such requests. It sends security headers with Helmet, and tells the browser not to keep any answer.
+- **Emails** never say what Sweety is for, and hold no reading, no name and no picture. Only a reminder email has a link: the one that turns these emails off.
+- **Other websites cannot change anything.** The server refuses such requests. Two addresses take no cookie and have no such check: the one of the clock, which needs `REMINDER_SECRET`, and the one that turns reminder emails off, which needs a token signed by the server. It sends security headers with Helmet, and tells the browser not to keep any answer.
 - **SQL** always uses parameters. The database also checks the value range, the slot names and one reading per slot.
 - **No other site.** The running app loads its fonts and icons from itself. It sends nothing elsewhere, except the emails to Brevo if you turn them on. Brevo then sees the addresses and the codes.
 
@@ -416,7 +444,8 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 - An average exactly halfway is rounded up: 100.25 becomes 100.3.
 - A day without a reading is a gap in the chart, never 0.
 - A password needs at least 8 characters and at most 72 bytes, because bcrypt ignores the rest.
-- Everyone shares one time zone, `APP_TIMEZONE`. The server decides which day is today: a server that used UTC would refuse today's date in India until 5:30 in the morning.
+- The server decides which day is today, in `APP_TIMEZONE` or in the time zone that a person chose: a server that used UTC would refuse today's date in India until 5:30 in the morning. After a move west, a reading that was saved for the next day can still be seen, corrected and deleted, but no new one can be added there.
+- A time that the clocks skip, at the start of summer time, counts as the time an hour later. A time that comes twice counts once, the first time.
 - Dates are text, such as `2026-10-15`. A JavaScript date can move to the day before in some time zones.
 - The rules live on the server. The client shows the server's message beside the field, so the two cannot disagree.
 - A report is one SQL statement, so its numbers and its list are from the same moment.
@@ -432,7 +461,9 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 - If one user sends several edits at the same instant, one can fail with "Something went wrong. Please try again." Nothing wrong is saved.
 - After 10 seconds without an answer, the client shows a message. A save may have arrived all the same. You can try again: the same slot cannot be filled twice. Only the first request of a visit waits longer, for a hosted server that is waking up.
 - A log out needs the database. When it is down, you stay logged in and see the error.
-- The API has no pages for long lists.
+- The API has pages only for the list of reminders.
+- A reminder email is lost if Brevo does not answer, or if the server stops at the moment of sending. The daily limit of 150 is counted over the last 24 hours, and the emails of a deleted account no longer count.
+- Reminder emails were never sent through a real Brevo account. It is not known if Brevo keeps the `List-Unsubscribe` headers that the server gives it.
 - The API listens on all network addresses of the computer, not only on `localhost`.
 - It was not tested in Firefox or Safari, on macOS or Windows, on a real phone, or with a screen reader.
 
