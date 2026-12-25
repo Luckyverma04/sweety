@@ -10,13 +10,21 @@ const STATES = {
   missing: ['Not recorded', Minus],
 };
 
+// A phone has one line for the time and the button, so it says it shorter.
+function UsualTime({ slot, times }) {
+  const time = describeUsualTime(slot, times).replace('Usually around ', '');
+  return (
+    <p className="text-ink-soft">
+      <span className="max-sm:hidden">Usually around</span>
+      <span className="sm:hidden">Around</span> {time}
+    </p>
+  );
+}
+
 function CardValue({ slot, reading, state, times }) {
   if (!reading) {
-    return (
-      <p className="text-ink-soft">
-        {state === 'upcoming' ? describeUsualTime(slot, times) : 'No reading yet'}
-      </p>
-    );
+    if (state === 'upcoming') return <UsualTime slot={slot} times={times} />;
+    return <p className="text-ink-soft">No reading yet</p>;
   }
   return (
     <p className="flex items-baseline gap-1">

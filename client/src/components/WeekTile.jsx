@@ -93,7 +93,9 @@ export default function WeekTile({ monday, date, today, lastDay = today, reading
               key={day}
               type="button"
               className={
-                'grid min-h-14 content-center rounded-xl bg-quiet text-sm leading-4 sm:leading-5 ' +
+                // A phone and a tablet have no tall column beside them, so the days are taller.
+                'grid min-h-17 content-center rounded-xl bg-quiet py-1.5 text-sm leading-4 ' +
+                'sm:leading-5 lg:min-h-14 lg:py-0 ' +
                 'hover:bg-accent-soft disabled:cursor-default disabled:bg-transparent ' +
                 'disabled:text-ink-soft aria-[current=date]:bg-accent ' +
                 'aria-[current=date]:text-on-accent'

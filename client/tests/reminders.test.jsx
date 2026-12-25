@@ -102,7 +102,10 @@ test("the Dashboard uses the person's own times, and names the next reminder", a
   visit();
 
   expect(await screen.findByText('Reminder at 2:30 PM')).toBeVisible();
-  expect(screen.getByText('Usually around 9:00 PM')).toBeVisible();
+  // Upcoming at 12: the card of lunch has the person's time, and dinner, which is off, the usual one.
+  const card = (name) => screen.getByRole('heading', { name }).closest('li');
+  expect(card('After lunch')).toHaveTextContent('Around 2:30 PM');
+  expect(card('After dinner')).toHaveTextContent('Around 9:00 PM');
   expect(screen.queryByRole('link', { name: 'Set a reminder' })).not.toBeInTheDocument();
 });
 

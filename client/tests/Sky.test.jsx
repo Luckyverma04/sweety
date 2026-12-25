@@ -15,9 +15,9 @@ test('holds the mountains of the day and of the night, with nothing to read out'
   const { container } = render(<Sky />);
   const found = () => [...container.querySelectorAll('.sky-mountains img')];
 
-  // By day only the day is loaded at first, and the night once the page is idle.
+  // By day only the day is loaded at first, and the night a while after the page has loaded.
   expect(found()).toHaveLength(1);
-  act(() => vi.advanceTimersByTime(1500));
+  act(() => vi.advanceTimersByTime(3000));
   const pictures = found();
   vi.useRealTimers();
 
