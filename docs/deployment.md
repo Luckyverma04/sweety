@@ -1,36 +1,110 @@
 # Hosting Sweety
 
-Nothing is deployed, and none of these steps has been tried with a real account. They are for a client on AWS Amplify, the API on Render, the database on Neon and emails from Brevo.
+The live client is on `https://sweety.amplify.app` (AWS Amplify **Gen 3**) and the API is on `https://sweety-4394.onrender.com` (Render). Neon holds the database and Brevo sends the emails, if they are on.
+
+There are two ways to connect the client and the API:
+
+| | Two addresses (the live site) | One address |
+| --- | --- | --- |
+| The browser calls | Render directly | only the client's host, which passes `/api` on |
+| Client on | Amplify Gen 3, or any static host | classic Amplify Hosting, or a Render Static Site |
+| Set | `VITE_API_URL` and `FRONTEND_URL` | `APP_URL`; leave the other two empty |
+| Login cookie | `SameSite=None; Secure; Partitioned` | `SameSite=Lax; Secure` |
+| Works in Safari before 26.2 | **No** | Yes |
+
+**Use one address if people must log in with Safari before 26.2** (on an iPhone or iPad every browser is Safari inside, so: iOS before 26.2), or with a browser set to block even partitioned cookies. With two addresses such a person reads "Your browser blocked the login cookie of this site" after the login. One address needs no change of the code.
 
 ```text
-browser -> AWS Amplify (the built client) -> /api is passed on -> Render (Express) -> Neon (PostgreSQL)
-                                                                        |
-                                                                        +-> Brevo (emails, optional)
+two addresses:  browser -> Amplify (the built client)
+                browser -> Render (Express) -> Neon (PostgreSQL)
+
+one address:    browser -> client host -> /api is passed on -> Render (Express) -> Neon
 ```
 
-The browser must see **one address** for the pages and for `/api`. The login cookie is `SameSite=Lax` and the server refuses changes from other websites, so calling Render directly from the page would not work.
+## The live site: two addresses
 
-## What is known, and what is not
+### Before you start
 
-**Known from the code and its tests**
+- **The addresses.** Copy the client's address from the browser's address bar and the API's from Render. Nothing may follow them: no path, no `*`.
+- **`amplify.jsonc`** (in the root of the repository): its `name` must be the name of the app in the Amplify console. Change it if the app is not called `sweety`. The app's **Root directory** is `client`.
 
-- `APP_URL` is needed only for old browsers, which send no `Sec-Fetch-Site`: behind a rewrite the server's `Host` is not the address of the page.
-- The first request of a visit waits up to 90 seconds for a sleeping server. A request that changes data is never repeated.
-- The Content-Security-Policy in `customHttp.yml` blocks nothing that the app does, tested with `vite preview` in Chromium.
-- `db:setup` only adds, so it can run at every build.
+### 1. Render first
 
-**To check after deploying** (see [the checks](#6-checks-after-deploying))
+The new code must run on the server before the new client asks it.
 
-- **Cookies through the Amplify rewrite.** No official AWS page says that `Cookie`, `Set-Cookie`, `Sec-Fetch-Site`, `Origin`, PUT and DELETE pass it. If they do not, use [plan B](#plan-b-the-client-on-render-too).
-- **The 30 second limit.** Amplify is reported to give up after 30 seconds on a request that it passes on. This comes from [a reply in an issue](https://github.com/aws-amplify/amplify-backend/issues/1812), not from an official page. A free Render server needs about a minute to wake up.
-- **`TRUST_PROXY`.** `4` is a guess from reports about Render's chain of proxies.
-- That the header patterns of `customHttp.yml` and `nvm install 22` in `amplify.yml` work on Amplify.
+1. Under Environment, add `FRONTEND_URL` = `https://sweety.amplify.app`
+2. Set `TRUST_PROXY` to `3`, if it is `4` now: the requests no longer pass a rewrite, so there is one proxy fewer. It is a guess until checks 7 and 8 below.
+3. `NODE_ENV` stays `production`. `APP_URL` stays empty.
+4. Deploy the new code.
 
-## Before you start
+Then this must answer `204` with `access-control-allow-origin: https://sweety.amplify.app`. The old code answers 200 without it:
 
-- **Merge** what you want to host into the branch that Amplify and Render will build.
-- **The demo account.** Its password is in the README, so on a public site everybody can use and change it. It is safest to make a new, empty Neon database for the public site and not to run `db:seed`. To offer a shared demo on purpose, run `db:seed` with `ALLOW_DEMO_SEED=true`.
-- **Secrets** are typed into Render only. Never put them in a file of the repository.
+```bash
+curl -i -X OPTIONS https://sweety-4394.onrender.com/api/auth/login \
+  -H "Origin: https://sweety.amplify.app" -H "Access-Control-Request-Method: POST"
+```
+
+### 2. Then Amplify
+
+1. Under the app's environment variables, add `VITE_API_URL` = `https://sweety-4394.onrender.com`
+2. Build and deploy again. Vite reads `VITE_` variables **while it builds**, so saving the variable alone changes nothing.
+
+A wrong value stops the build with a message that names `VITE_API_URL`.
+
+**Addresses such as `/login`.** `amplify.jsonc` has `spa_fallback`, so that Amplify answers them with the app. Open `https://sweety.amplify.app/login` and reload `/reports/monthly`. AWS says that the file belongs in the root of the repository, but not if it is read from there when Root directory is `client`. If these pages still answer 404, copy the file to `client/amplify.jsonc`, push and build again. An address with a dot in its last part still gives 404, which is right for a missing file.
+
+Gen 3 builds with Node 24. `engines` in `client/package.json` allows it, but the app was built and tested here with Node 22 only.
+
+`amplify.yml` and `customHttp.yml` are for classic Amplify Hosting. Gen 3 does not read them for this purpose.
+
+### 3. Check
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 1 | Open `https://sweety.amplify.app/login`, and reload it | The Login page, not "Not Found" |
+| 2 | Log in. In the developer tools, under Network, look at `login` | 200 from `onrender.com`, and a `Set-Cookie` with HttpOnly, Secure, SameSite=None and Partitioned |
+| 3 | Reload the page | Still logged in |
+| 4 | Register, enter the code, reset a password (with email codes on) | All work |
+| 5 | Add, edit and delete a reading, open all three reports, save the CSV | All work |
+| 6 | With two accounts in two browsers, open the Dashboard several times | Each sees only their own readings |
+| 7 | Try one wrong password at home and one with phone data, and read `X-RateLimit-Remaining` | 9 and 9. With 9 and 8 the two share a limit: raise `TRUST_PROXY` by 1 |
+| 8 | At home: `curl -i -X POST https://sweety-4394.onrender.com/api/auth/login -H "Content-Type: application/json" -H "X-Forwarded-For: 1.2.3.4" -d '{"email":"x@example.com","password":"wrong-password"}'` | The number goes on counting down. If it jumps back to 9, lower `TRUST_PROXY` by 1 |
+| 9 | On https://example.com, in the console: `fetch('https://sweety-4394.onrender.com/api/auth/logout', { method: 'POST', credentials: 'include' })` | Blocked by CORS, status 403, and you stay logged in |
+| 10 | Log out, and reload | The Login page |
+| 11 | Open `/owner` and give the password and the code | The Control Center opens |
+| 12 | Close everything for 20 minutes, then open the site | "The server is waking up", then Login |
+
+**If the site only says "The server is waking up" and then "Cannot reach the server"** although `/api/health` answers: the browser gets no CORS headers. Compare `FRONTEND_URL` with the address bar, letter by letter.
+
+### Why the cross-site cookie stays safe
+
+- The cookie is HttpOnly: no script can read it. No token is in `localStorage`.
+- It is **Partitioned**: the browser keeps it for the site of the page that the person is on. A page on another site that calls the API sends no cookie.
+- A request that changes something is refused unless its `Origin` is exactly on `FRONTEND_URL` (or it comes from the API's own address). This also protects a browser that does not know Partitioned.
+- Only those addresses get CORS headers, so no other page can read an answer.
+- Logging out, a password reset and deleting the account end the login on the server, as before.
+
+### Headers, and frames
+
+Gen 3 cannot set headers of its own (AWS keeps an app that needs them on classic Amplify Hosting). Amplify itself sends HSTS and `nosniff`. The Content-Security-Policy is written into the page by the build, as a `<meta>` element, when `VITE_API_URL` is set: the policy of `customHttp.yml`, with the API added to `connect-src`.
+
+A `<meta>` element cannot say `frame-ancestors`, so **another website can show the site in a frame**. In such a frame the cookie is partitioned by the other site, so nobody is logged in there and there is nothing to click on in a diary: the browser tests show this. What is left: a person could still be talked into logging in inside such a frame, and a browser that does not know Partitioned and allows third-party cookies would show them logged in. To forbid frames, host the client where headers can be set (see below).
+
+`Referrer-Policy` and `Permissions-Policy` of `customHttp.yml` are not sent either.
+
+### Back to before
+
+Deploy the earlier builds in Amplify and Render. The old code does not work with two addresses, so this is only for a move to one address: there, remove `VITE_API_URL` and `FRONTEND_URL`, set `APP_URL`, and build again. Everyone logs in once more. No database change is involved.
+
+### What is known, and what is not
+
+- Tested in Chromium on two different sites, with a production build and `NODE_ENV=production`, with and without third-party cookies blocked (`e2e/playwright.sites.config.js`).
+- **Not tested:** Firefox, Safari, real private windows, and the live Amplify and Render services.
+- Safari has Partitioned cookies from 26.2 (also 18.4, taken out again in 18.5). This comes from WebKit's reports, not from a test here.
+
+## Setting up the services
+
+Before you start: merge what you want to host into the branch that the hosts build. The demo password is in the README, so it is safest to give a public site a new, empty database and not to run `db:seed` (to offer a shared demo on purpose, use `ALLOW_DEMO_SEED=true`). Secrets are typed into the hosts only, never into a file of the repository.
 
 ## 1. Neon: the database
 
@@ -62,9 +136,10 @@ Environment variables:
 | `DATABASE_URL` | The pooled Neon address |
 | `JWT_SECRET` | A new long random text, not the one of your computer. The README shows how to make one |
 | `APP_TIMEZONE` | `Asia/Kolkata` |
-| `TRUST_PROXY` | `4`, then do checks 7 and 8 |
-| `EMAIL_VERIFICATION` | `false` at first. `true` needs the 3 Brevo values below: read [the gap that stays](#6-checks-after-deploying) before you turn it on |
-| `APP_URL` | Empty for now, see step 4 |
+| `TRUST_PROXY` | With two addresses `3`, with one address `4`. Both are guesses: do checks 7 and 8 |
+| `EMAIL_VERIFICATION` | `false` at first. `true` needs the 3 Brevo values below: read [the gap that stays](#checks-with-one-address) before you turn it on |
+| `APP_URL` | Empty. Only for one address, see [One address](#one-address-for-the-pages-and-the-api) |
+| `FRONTEND_URL` | With two addresses: the address of the client, see [the live site](#the-live-site-two-addresses). With one address: empty |
 
 Do not set `PORT`: Render sets it.
 
@@ -80,28 +155,7 @@ Do this again after an update that changes `server/db/schema.sql`.
 
 **The owner (optional).** On your own computer, in `server`, run `npm run owner` and give it the Neon address and the `JWT_SECRET` of Render. After a new `JWT_SECRET`, run it again and choose a new phone.
 
-## 3. AWS Amplify: the client
-
-Open the AWS console, then Amplify, and choose **Amplify Hosting**, **not Amplify Gen 3**. AWS recommends Gen 3 for new apps, but it cannot pass `/api` on to another server for a plain React app. If the page talks about `amplify.jsonc` or Gen 3, it is the wrong product, and login could not work.
-
-1. Connect the GitHub repository and the branch.
-2. Say that it is a monorepo, with the root `client`. Amplify then reads [amplify.yml](../amplify.yml) and [customHttp.yml](../customHttp.yml) from the root of the repository.
-3. After the first build, open **Hosting, Rewrites and redirects**, and add these two rules **in this order**, with the address of your Render service:
-
-```json
-[
-  { "source": "/api/<*>", "target": "https://YOUR-SERVICE.onrender.com/api/<*>", "status": "200", "condition": null },
-  { "source": "</^[^.]+$/>", "target": "/index.html", "status": "200", "condition": null }
-]
-```
-
-The first passes `/api` on. The second sends every address without a dot to the app, so a reload of `/reports/monthly` works and a missing file is not answered with a page.
-
-## 4. APP_URL
-
-Put the Amplify address, such as `https://main.abc123.amplifyapp.com`, into `APP_URL` on Render, with nothing after it, and deploy again. With another address or your own domain, change it too.
-
-## 5. Brevo: the emails (only with email codes)
+## 3. Brevo: the emails (only with email codes)
 
 On a public site, do this only after checks 7 and 8, and read "A gap that stays" below them.
 
@@ -113,16 +167,52 @@ On a public site, do this only after checks 7 and 8, and read "A gap that stays"
 
 Then register with an inbox of your own, enter the code, log out and use "Forgot password?". Errors of Brevo are in the logs of the Render service.
 
-## 6. Checks after deploying
+## One address for the pages and the API
 
-`A` is the Amplify address.
+Nothing to change in the code. Leave `VITE_API_URL` and `FRONTEND_URL` empty, and set `APP_URL` on Render to the client's address: old browsers need it, because behind a rewrite the server's `Host` is not the address of the page.
+
+**Gen 3 cannot do this:** its `routes` do not pass a request on to another server. So use classic Amplify Hosting or a Render Static Site.
+
+### (a) Classic Amplify Hosting
+
+In the AWS console choose **Amplify Hosting**, not Gen 3, and connect the repository with the root `client`. It reads `amplify.yml` and `customHttp.yml`. Under **Hosting, Rewrites and redirects** add these two rules, in this order:
+
+```json
+[
+  { "source": "/api/<*>", "target": "https://sweety-4394.onrender.com/api/<*>", "status": "200", "condition": null },
+  { "source": "</^[^.]+$/>", "target": "/index.html", "status": "200", "condition": null }
+]
+```
+
+`customHttp.yml` sends `connect-src 'self'`, which is right here. **If you use classic Amplify with two addresses instead**, that header blocks the API: write `connect-src 'self' https://sweety-4394.onrender.com` in `customHttp.yml`.
+
+No official AWS page says that `Cookie`, `Set-Cookie`, `Sec-Fetch-Site`, `Origin`, PUT and DELETE pass the rewrite, and Amplify is reported to give up after 30 seconds ([an issue](https://github.com/aws-amplify/amplify-backend/issues/1812)), while a sleeping free Render server needs about a minute. The checks below find out. If it fails, use (b).
+
+### (b) Render Static Site (free)
+
+Render's [documentation](https://render.com/docs/redirects-rewrites) offers rewrites to another service, and [says](https://render.com/articles/how-to-proxy-analytics-through-your-own-domain) that they pass cookies on. This was not tried.
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `client` |
+| Build Command | `npm ci && npm run build` |
+| Publish Directory | `dist` |
+| Rewrite 1 | `/api/*` to `https://sweety-4394.onrender.com/api/*` |
+| Rewrite 2 | `/*` to `/index.html` |
+| Headers | Render does not read `customHttp.yml`: type the same headers into the settings of the site |
+
+Then set `APP_URL` to the address of the static site. The number for `TRUST_PROXY` can differ: do checks 7 and 8.
+
+### Checks with one address
+
+`A` is the address of the client.
 
 | # | Do | Expect | If not |
 | --- | --- | --- | --- |
 | 1 | Open `A/api/health` | `{"ok":true}` | A page instead: the order of the rules is wrong |
-| 2 | Log in at `A`. In the developer tools, under Network, look at `login` | 200 and a `Set-Cookie` with HttpOnly, Secure and SameSite=Lax | 200 without `Set-Cookie`: Amplify removes it, use plan B. 403: check `APP_URL` |
-| 3 | Reload the page | Still logged in | The cookie does not reach Render: plan B |
-| 4 | Add, edit and delete a reading | All work | PUT or DELETE fails: plan B |
+| 2 | Log in at `A`. In the developer tools, under Network, look at `login` | 200 and a `Set-Cookie` with HttpOnly, Secure and SameSite=Lax | 200 without `Set-Cookie`: Amplify removes it, use the Render Static Site. 403: check `APP_URL` |
+| 3 | Reload the page | Still logged in | The cookie does not reach Render: the Render Static Site |
+| 4 | Add, edit and delete a reading | All work | PUT or DELETE fails: the Render Static Site |
 | 5 | With two accounts in two browsers, open the Dashboard several times | Each sees only their own readings, and the `/api` answers have `Cache-Control: no-store` | **Stop the site at once**: answers are being cached |
 | 6 | On https://example.com, in the console: `fetch('A/api/auth/logout', { method: 'POST', mode: 'no-cors' })` | The Network tab shows 403, and you stay logged in at `A` | Do not use the site until this is understood |
 | 7 | Try one wrong password at home and one with phone data, and read `X-RateLimit-Remaining` | 9 and 9 | 9 and 8: the two share a limit, raise `TRUST_PROXY` by 1 |
@@ -142,21 +232,6 @@ Codes stay safe, because their attempts are counted in the database, and so does
 A free Render server sleeps after 15 minutes without a request. The first visit after that waits about a minute and says so. A save from a page that stayed open while the server fell asleep ends after 10 seconds with "The server took too long to answer": send it again.
 
 Render's paid server does not sleep (from about $7 a month, check the price first). A service that calls the server every few minutes would use up almost all free hours.
-
-## Plan B: the client on Render too
-
-If cookies or methods do not pass Amplify, host the client as a free Render **Static Site** instead. Render's [documentation](https://render.com/docs/redirects-rewrites) offers rewrites to another service, and [says](https://render.com/articles/how-to-proxy-analytics-through-your-own-domain) that they pass cookies on. This was not tried either.
-
-| Setting | Value |
-| --- | --- |
-| Root Directory | `client` |
-| Build Command | `npm ci && npm run build` |
-| Publish Directory | `dist` |
-| Rewrite 1 | `/api/*` to `https://YOUR-SERVICE.onrender.com/api/*` |
-| Rewrite 2 | `/*` to `/index.html` |
-| Headers | Render does not read `customHttp.yml`: type the same headers into the settings of the site |
-
-Set `APP_URL` to the address of the static site, and do all the checks again: the number for `TRUST_PROXY` can differ.
 
 ## Costs
 
