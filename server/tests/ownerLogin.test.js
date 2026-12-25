@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { app } from '../src/app.js';
 import { config } from '../src/config.js';
 import { pool } from '../src/db.js';
+import { flush } from '../src/services/record.js';
 import { changeOwnerPassword } from '../src/services/ownerAccount.js';
 import { getStep, makeCode } from '../src/utils/totp.js';
 import { codeNow, cookiesOf, logInOwner, makeOwner, openConsole, OWNER } from './ownerHelpers.js';
@@ -238,4 +239,30 @@ test('/me tells only the owner that there is an owner', async () => {
   const expected = { id: owner.id, name: 'Owner', email: OWNER.email, isOwner: true };
   expect(me.body.user).toEqual(expected);
   expect(login.body.user).toEqual(expected);
+});
+
+async function refused() {
+  await flush();
+  const { rows } = await pool.query(
+    "SELECT detail, user_id FROM events WHERE name = 'code_refused' ORDER BY id"
+  );
+  return rows;
+}
+
+test('writes down each refused try at the second step, also while it is locked', async () => {
+  for (let tries = 0; tries < 6; tries += 1) await open({ code: wrongCode() });
+
+  const rows = await refused();
+
+  expect(rows).toHaveLength(6);
+  expect(rows[0]).toEqual({ detail: 'console', user_id: expect.any(Number) });
+});
+
+test('writes down a refused code in an open console, and no right one', async () => {
+  await open({});
+  expect(await refused()).toEqual([]);
+
+  await diary.post('/api/admin/confirm').send({ code: wrongCode() });
+
+  expect(await refused()).toHaveLength(1);
 });

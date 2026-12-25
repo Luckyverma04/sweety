@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { config } from '../config.js';
 import { requireFreshCode, requireOwner, requireOwnerSession } from '../middleware/requireOwner.js';
+import { record } from '../services/record.js';
 import { listEvents, openActivity } from '../services/admin/activity.js';
 import { listAudit, writeAudit } from '../services/admin/audit.js';
 import { readEmails } from '../services/admin/emails.js';
@@ -38,7 +39,7 @@ import {
   readUserId,
   readWord,
 } from '../utils/adminQuery.js';
-import { check } from '../utils/httpError.js';
+import { check, HttpError } from '../utils/httpError.js';
 import { clearOwnerCookie, setOwnerCookie } from '../utils/ownerCookie.js';
 
 // Every admin address is here, in one flat router, so that the order below protects them all and
@@ -55,8 +56,18 @@ async function describeConsole(confirmedUntil) {
   return { confirmedUntil, timeZone, openFeedback, ...(isDemoData && { isDemoData }) };
 }
 
+// Waits for a check of the second step, and notes a refused try, also while it is locked.
+async function noteRefused(req, check) {
+  try {
+    return await check;
+  } catch (error) {
+    if (error instanceof HttpError) record(req, 'code_refused', { detail: 'console' });
+    throw error;
+  }
+}
+
 adminRouter.post('/login', async (req, res) => {
-  const kind = await checkSecondStep(req.userId, req.body ?? {});
+  const kind = await noteRefused(req, checkSecondStep(req.userId, req.body ?? {}));
   const { token, confirmedUntil } = await startOwnerSession(req.userId, req.loginId);
   await writeAudit(null, 'console_opened', req.userId, kind);
   setOwnerCookie(res, token, SESSION_HOURS);
@@ -76,7 +87,7 @@ adminRouter.post('/logout', async (req, res) => {
 });
 
 adminRouter.post('/confirm', async (req, res) => {
-  await checkFreshCode(req.userId, req.body ?? {});
+  await noteRefused(req, checkFreshCode(req.userId, req.body ?? {}));
   res.json({ confirmedUntil: await confirmOwnerSession(req.ownerSession.tokenHash) });
 });
 

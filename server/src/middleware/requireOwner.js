@@ -12,6 +12,7 @@ export async function requireOwner(req, res, next) {
   refusePageOfAnotherAccount(req, user);
   noteSeen(login.loginId);
   req.userId = user.id;
+  req.user = user;
   req.loginId = login.loginId;
   next();
 }

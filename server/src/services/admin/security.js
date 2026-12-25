@@ -6,7 +6,9 @@ async function countPerDay(days) {
   const { rows } = await pool.query(
     `SELECT to_char(d, 'YYYY-MM-DD') AS day,
        (count(e.id) FILTER (WHERE e.name = 'login_failed'))::int AS "failedLogins",
-       (count(e.id) FILTER (WHERE e.name = 'code_refused'))::int AS "refusedCodes",
+       (count(e.id) FILTER (WHERE e.name = 'code_refused' AND e.detail <> 'console'))::int
+         AS "refusedCodes",
+       (count(e.id) FILTER (WHERE e.detail = 'console'))::int AS "refusedConsole",
        (count(e.id) FILTER (WHERE e.name = 'limit_reached'))::int AS limits
      FROM generate_series((${PERIOD_START}) AT TIME ZONE $1, now() AT TIME ZONE $1, '1 day') AS d
      LEFT JOIN events e ON e.name IN ('login_failed', 'code_refused', 'limit_reached')

@@ -30,9 +30,11 @@ async function countResults(days) {
   return rows;
 }
 
+// Only codes from an email, not the refused tries at the Control Center.
 async function countCodes(days) {
   const { rows } = await pool.query(
-    `SELECT (count(*) FILTER (WHERE name = 'code_refused'))::int AS "codesRefused",
+    `SELECT (count(*) FILTER (WHERE name = 'code_refused' AND detail <> 'console'))::int
+         AS "codesRefused",
        (count(*) FILTER (WHERE name = 'email_verified'))::int AS confirmed
      FROM events WHERE kind = 'account' AND at >= ${PERIOD_START}`,
     [config.timeZone, days]

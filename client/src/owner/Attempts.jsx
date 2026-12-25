@@ -11,7 +11,12 @@ import { useOwner, useOwnerData } from './useOwner.js';
 
 const SERIES = [
   { key: 'failedLogins', label: 'Failed logins' },
-  { key: 'refusedCodes', label: 'Refused codes' },
+  { key: 'refusedCodes', label: 'Refused codes from emails' },
+  {
+    key: 'refusedConsole',
+    label: 'Refused at the Control Center',
+    fill: 'var(--color-ink-soft)',
+  },
   { key: 'limits', label: 'Limits reached', fill: 'var(--color-danger)' },
 ];
 

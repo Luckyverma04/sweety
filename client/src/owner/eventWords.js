@@ -23,6 +23,7 @@ const NAMES = {
 const DETAILS = {
   register: 'When registering',
   reset_password: 'For a new password',
+  console: 'At the Control Center',
   login: 'Logins',
   registration: 'Registrations',
   daily: 'Daily',

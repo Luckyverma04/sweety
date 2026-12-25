@@ -12,7 +12,7 @@ export const EVENTS = {
   logged_in: account(),
   login_failed: account(),
   logged_out: account(),
-  code_refused: account(['register', 'reset_password']),
+  code_refused: account(['register', 'reset_password', 'console']),
   password_changed: account(),
   limit_reached: account(['login', 'registration']),
   account_deleted: account(),

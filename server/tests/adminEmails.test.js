@@ -82,3 +82,16 @@ test('gives the numbers of the emails to the owner', async () => {
   expect(body.perDay).toHaveLength(7);
   expect(body.perDay.at(-1)).toMatchObject({ sent: 1, failed: 0 });
 });
+
+test('counts only refused codes from emails, not those of the Control Center', async () => {
+  const room = await openConsole(await makeOwner());
+  await pool.query(
+    `INSERT INTO events (at, kind, name, detail, browser, system, device)
+     SELECT now(), 'account', 'code_refused', detail, 'other', 'other', 'computer'
+     FROM (VALUES ('register'), ('reset_password'), ('console')) AS e(detail)`
+  );
+
+  const { body } = await room.get('/api/admin/emails');
+
+  expect(body.codesRefused).toBe(2);
+});
