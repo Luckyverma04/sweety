@@ -81,4 +81,5 @@ test('wrong passwords are limited like logins', async () => {
 
   expect(status).toBe(429);
   expect(await count('users')).toBe(1);
-});
+  // Every try compares a password, which is slow on purpose.
+}, 20_000);
