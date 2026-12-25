@@ -224,7 +224,9 @@ test('shows only that person, and nothing but the words that were stored', async
   expect(body.visits.flatMap((visit) => visit.steps.map((step) => step.name))).toEqual([
     'reading_added',
   ]);
-  expect(JSON.stringify(body)).not.toMatch(/137|after_lunch|2026-06-01/);
+  // Without the times of the entries, whose milliseconds can be 137 by chance.
+  const rest = JSON.stringify(body).replace(/\d{4}-\d\d-\d\dT[\d:.]+Z/g, '');
+  expect(rest).not.toMatch(/137|after_lunch|2026-06-01/);
 });
 
 test('is only for the owner who passed the second step, and is written down', async () => {
