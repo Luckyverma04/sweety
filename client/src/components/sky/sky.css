@@ -282,17 +282,20 @@
    stay away from the logo and the line of words. */
 .sky-auth {
   --cx: 50%;
-  --cy: 330px;
+  /* On a phone the moon stands clear above the summits. */
+  --cy: 310px;
   --r: 250px;
   --d: 52px;
-  --land: 62%;
+  --land: 56%;
   /* Two masks add up: stars below the words, or right of them. */
   --star-mask:
     linear-gradient(#0000 90px, #000 110px), linear-gradient(90deg, #0000 170px, #000 190px);
 }
 
 @media (width >= 48rem) {
+  /* The sky ends softly beside the form. */
   .sky-auth {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 80px), #0000);
     --cy: 86%;
     --r: min(46vh, 330px);
     --d: 92px;

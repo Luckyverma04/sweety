@@ -12,8 +12,8 @@ const SCENES = {
   // The sun stands low on the left: a day begins.
   '/register': { art: 'register', at: -38, line: 'Start with one reading.' },
   '/verify-email': { art: 'verify', at: 6, line: 'The code is on its way.' },
-  '/forgot-password': { art: 'forgot', at: 34, line: 'It happens. The way back is short.' },
-  '/reset-password': { art: 'reset', at: 34, line: 'Choose a new password.' },
+  '/forgot-password': { art: 'forgot', at: 6, line: 'It happens. The way back is short.' },
+  '/reset-password': { art: 'reset', at: 6, line: 'Choose a new password.' },
 };
 
 // The sun rises once, when Login is the first of these pages to open.
@@ -38,7 +38,7 @@ export default function AuthLayout() {
       <header className="sky-frame sky-auth" style={{ '--at': `${at}deg` }}>
         <Sky rises={rises} />
         <Logo className="absolute top-5 left-5 [&_svg]:text-current md:top-10 md:left-10" />
-        <p className="absolute top-28 left-12 max-w-[9em] text-[3.25rem] leading-14 font-light tracking-[-0.03em] max-lg:hidden">
+        <p className="absolute top-28 left-10 max-w-[9em] text-[3.25rem] leading-14 font-light tracking-[-0.03em] max-lg:hidden">
           {line}
         </p>
       </header>
