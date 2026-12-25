@@ -62,6 +62,7 @@ test('after a move west a reading can be seen, corrected and deleted, but no new
   await setZone('Pacific/Kiritimati');
   const { body } = await ann.post('/api/readings').send(reading('2026-10-16'));
   const { id } = body.reading;
+  const earlier = await ann.post('/api/readings').send(reading('2026-09-30'));
   await setZone('Pacific/Pago_Pago');
 
   expect((await ann.get('/api/readings?date=2026-10-16')).body.readings).toHaveLength(1);
@@ -70,6 +71,11 @@ test('after a move west a reading can be seen, corrected and deleted, but no new
   expect((await ann.get('/api/readings?date=2026-10-17')).status).toBe(400);
   expect((await ann.put(`/api/readings/${id}`).send(reading('2026-10-16', 130))).status).toBe(200);
   expect((await ann.put(`/api/readings/${id}`).send(reading('2026-10-17'))).status).toBe(400);
+  // Nor can a reading of an earlier day be moved to that day, also into a free slot.
+  const moved = await ann
+    .put(`/api/readings/${earlier.body.reading.id}`)
+    .send({ ...reading('2026-10-16'), slot: 'after_dinner' });
+  expect(moved.body.error).toEqual({ field: 'date', message: 'Date cannot be in the future.' });
   const added = await ann.post('/api/readings').send({ ...reading('2026-10-16'), slot: 'after_dinner' });
   expect(added.body.error).toEqual({ field: 'date', message: 'Date cannot be in the future.' });
   expect((await ann.delete(`/api/readings/${id}`)).status).toBe(204);
