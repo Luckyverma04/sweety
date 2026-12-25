@@ -81,3 +81,22 @@ test('every account from before is a USER and is not disabled', async () => {
   const { rows } = await pool.query('SELECT role, disabled_at FROM users');
   expect(rows).toEqual([{ role: 'USER', disabled_at: null }]);
 });
+
+test('an email log from before takes reminders, and keeps its lines', async () => {
+  await pool.query(`ALTER TABLE email_log DROP CONSTRAINT email_log_purpose_check,
+    ADD CONSTRAINT email_log_purpose_check
+      CHECK (purpose IN ('verify', 'account_exists', 'reset', 'password_changed'))`);
+  const note = (purpose) =>
+    pool.query(
+      "INSERT INTO email_log (at, purpose, result, took_ms) VALUES (now(), $1, 'sent', 1)",
+      [purpose]
+    );
+  await note('verify');
+
+  await createTables();
+  await createTables();
+  await note('reminder');
+
+  const { rows } = await pool.query('SELECT purpose FROM email_log ORDER BY id');
+  expect(rows).toEqual([{ purpose: 'verify' }, { purpose: 'reminder' }]);
+});
