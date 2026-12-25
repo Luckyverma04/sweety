@@ -125,3 +125,18 @@ test('Register leads to Login with a message', async () => {
     password: 'test-password',
   });
 });
+
+// The router takes these addresses as Login or Register too, but no scene has their spelling.
+test.each(['/login//', '/register//', '/%6Cogin'])('shows a scene and a form at %s', async (path) => {
+  await visit(path);
+
+  expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+  expect(screen.getByText('A day has four moments.')).toBeInTheDocument();
+});
+
+test('shows the scene of the cabin on Login', async () => {
+  await visit('/login');
+
+  expect(screen.getByText('A day has four moments.')).toBeInTheDocument();
+  expect(document.querySelector('[data-prop="cabin"]')).toBeInTheDocument();
+});
