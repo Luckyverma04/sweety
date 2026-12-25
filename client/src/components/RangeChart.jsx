@@ -1,4 +1,13 @@
-import { Bar, CartesianGrid, ComposedChart, Line, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Bar,
+  CartesianGrid,
+  ComposedChart,
+  Line,
+  Rectangle,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { buildRanges, getTicks } from '../chartData.js';
 import { formatDay } from '../dates.js';
 
@@ -25,6 +34,11 @@ function RangeTip({ active, payload }) {
       )}
     </div>
   );
+}
+
+// A bar that is lower than it is wide looks like a stray mark. The dot alone says it better.
+function RangeBar(props) {
+  return props.height < props.width ? null : <Rectangle {...props} />;
 }
 
 // One bar for each day, from its lowest reading to its highest, with a dot at the average. A day
@@ -67,8 +81,9 @@ export default function RangeChart({ from, to, readings, label, height = 240 }) 
           filterNull={false}
           isAnimationActive={false}
         />
-        {/* A day with one reading has a bar of no height: the dot shows it. */}
+        {/* A day with one reading, or with readings close together, has only its dot. */}
         <Bar
+          shape={<RangeBar />}
           dataKey="range"
           maxBarSize={14}
           radius={7}
