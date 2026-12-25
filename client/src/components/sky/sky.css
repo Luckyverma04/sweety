@@ -156,7 +156,7 @@
 }
 
 .sky-prop {
-  translate: var(--prop-x, 0px) 0;
+  translate: var(--prop-x, 0px) var(--prop-y, 0px);
 }
 
 .sky-glow {
@@ -285,8 +285,11 @@
     --prop-x: -200px;
   }
 
+  /* Only the middle of the valley is in a tall picture, and the water there holds the sun. The
+     cabin moves to the far shore, above the reflection. */
   .sky-auth [data-prop='cabin'] {
-    --prop-x: -200px;
+    --prop-x: -390px;
+    --prop-y: -50px;
   }
 }
 
@@ -299,6 +302,7 @@
 
   .sky-auth [data-prop='cabin'] {
     --prop-x: -60px;
+    --prop-y: 0px;
   }
 }
 
@@ -337,6 +341,11 @@
     --shift: 16%;
     --sink: 84px;
     --star-mask: linear-gradient(100deg, #0000 38%, #000 56%);
+  }
+
+  /* The words are on the left of a wide box, so the cloud under them moves to the right. */
+  .sky-hero .sky-cloud-left {
+    translate: 560px 0;
   }
 }
 
@@ -401,6 +410,21 @@
   --back: light-dark(#454b83, #1a2850);
   --fore: light-dark(#2f3566, #101b3b);
   --disc: light-dark(#eef1f8, #e3e8f5);
+}
+
+/* A phone of 320 pixels shows only the middle fifth of a picture: the discs move into it. */
+@media (width < 22.5rem) {
+  .slot-picture[data-slot='after_breakfast'] .slot-disc {
+    translate: 20px 0;
+  }
+
+  .slot-picture[data-slot='after_lunch'] .slot-disc {
+    translate: -14px 0;
+  }
+
+  .slot-picture[data-slot='after_dinner'] .slot-disc {
+    translate: -20px 0;
+  }
 }
 
 /* A change of theme. The sky goes on moving by itself, so it is not faded as a picture. The rest of
