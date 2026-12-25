@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { config } from '../config.js';
 import { requireFreshCode, requireOwner, requireOwnerSession } from '../middleware/requireOwner.js';
 import { listAudit, writeAudit } from '../services/admin/audit.js';
 import {
@@ -32,13 +33,14 @@ adminRouter.post('/login', async (req, res) => {
   const { token, confirmedUntil } = await startOwnerSession(req.userId, req.loginId);
   await writeAudit(null, 'console_opened', req.userId, kind);
   setOwnerCookie(res, token, SESSION_HOURS);
-  res.json({ confirmedUntil });
+  // The console writes times and days in the time zone of the app, not of the computer.
+  res.json({ confirmedUntil, timeZone: config.timeZone });
 });
 
 adminRouter.use(requireOwnerSession);
 
 adminRouter.get('/session', (req, res) => {
-  res.json({ confirmedUntil: req.ownerSession.confirmedUntil });
+  res.json({ confirmedUntil: req.ownerSession.confirmedUntil, timeZone: config.timeZone });
 });
 
 adminRouter.post('/logout', async (req, res) => {

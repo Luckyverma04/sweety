@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AuthLayout from './components/AuthLayout.jsx';
 import LoadError from './components/LoadError.jsx';
@@ -14,8 +15,11 @@ import Reports from './pages/Reports.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 
+// The Control Center is a file of its own, which only the owner's browser ever asks for.
+const OwnerApp = lazy(() => import('./owner/OwnerApp.jsx'));
+
 export default function App() {
-  const { isLoading, isSlow, loadError } = useAuth();
+  const { user, isLoading, isSlow, loadError } = useAuth();
 
   // Until /me answers, nobody knows if the user is logged in, so no page may show yet.
   if (isLoading || loadError) {
@@ -52,6 +56,17 @@ export default function App() {
         <Route path="/readings" element={<Readings />} />
         <Route path="/reports/:type?" element={<Reports />} />
       </Route>
+      {/* For anyone else this is an address like any other that does not exist. */}
+      {user?.isOwner && (
+        <Route
+          path="/owner/*"
+          element={
+            <Suspense fallback={<p className="px-4 py-24 text-center" role="status">Loading…</p>}>
+              <OwnerApp />
+            </Suspense>
+          }
+        />
+      )}
       <Route
         path="*"
         element={

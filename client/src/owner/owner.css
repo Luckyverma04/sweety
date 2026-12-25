@@ -1,0 +1,38 @@
+/* The console: the night side of the same valley. The rail is night in both themes. A
+   color-scheme on an element does nothing, because the build fixes light-dark() at the root, so
+   the tokens get their dark values again. */
+.owner-night {
+  --color-page: #0c1326;
+  --color-surface: #141d35;
+  --color-raised: #1b2642;
+  --color-quiet: #202b48;
+  --color-line: #2a3757;
+  --color-line-strong: #7585a8;
+  --color-ink: #e9eef8;
+  --color-ink-soft: #aab6d0;
+  --color-accent: #74cfc4;
+  --color-accent-soft: #1b3a4e;
+  color: var(--color-ink);
+  background: var(--color-page);
+}
+
+/* On a phone the bar is the rail, lying down. */
+@media (width < 48rem) {
+  .owner-bar {
+    --color-page: #0c1326;
+    --color-quiet: #202b48;
+    --color-line: #2a3757;
+    --color-line-strong: #7585a8;
+    --color-ink: #e9eef8;
+    --color-ink-soft: #aab6d0;
+    --color-accent: #74cfc4;
+    color: var(--color-ink);
+    background: var(--color-page);
+  }
+}
+
+.owner-title {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+}

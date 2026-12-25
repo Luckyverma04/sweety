@@ -1,0 +1,86 @@
+import { Dialog } from 'radix-ui';
+import { useCallback, useEffect, useState } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import LoadError from '../components/LoadError.jsx';
+import NotFound from '../pages/NotFound.jsx';
+import './owner.css';
+import { OWNER_LOCKED, ownerApi } from './ownerApi.js';
+import OwnerLayout from './OwnerLayout.jsx';
+import OwnerLogin from './OwnerLogin.jsx';
+import { OwnerContext } from './useOwner.js';
+
+// The Control Center: asks if the console is open, and puts the login in front of it when not.
+export default function OwnerApp() {
+  // undefined while nobody knows, null while locked, else what the server says of the session.
+  const [session, setSession] = useState();
+  // The pages stay under the login once they were open, so filters and the place in a list stay.
+  const [wasOpen, setWasOpen] = useState(false);
+  const [unlocks, setUnlocks] = useState(0);
+  const [loadError, setLoadError] = useState(null);
+
+  const open = useCallback((opened) => {
+    setSession(opened);
+    setWasOpen(true);
+  }, []);
+
+  useEffect(() => {
+    ownerApi('/session')
+      .then(open)
+      .catch((error) => (error.status === 403 ? setSession(null) : setLoadError(error)));
+    const lock = () => setSession(null);
+    window.addEventListener(OWNER_LOCKED, lock);
+    return () => window.removeEventListener(OWNER_LOCKED, lock);
+  }, [open]);
+
+  function handleLogin(opened) {
+    open(opened);
+    setUnlocks((count) => count + 1);
+  }
+
+  async function lock() {
+    await ownerApi('/logout', { method: 'POST' });
+    setSession(null);
+  }
+
+  if (!wasOpen) {
+    return (
+      <main className="grid min-h-dvh content-start justify-items-center gap-4 px-4 py-12 md:py-24">
+        {loadError && <LoadError error={loadError} onRetry={() => window.location.reload()} />}
+        {session === null && <OwnerLogin onOpen={handleLogin} />}
+        {session === undefined && !loadError && <p role="status">Loading…</p>}
+      </main>
+    );
+  }
+
+  const value = {
+    confirmedUntil: session?.confirmedUntil,
+    timeZone: session?.timeZone,
+    unlocks,
+    confirmed: (confirmedUntil) => setSession((old) => ({ ...old, confirmedUntil })),
+    lock,
+  };
+
+  return (
+    <OwnerContext value={value}>
+      <Routes>
+        <Route element={<OwnerLayout />}>
+          <Route index element={<Navigate to="users" replace />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Routes>
+      <Dialog.Root open={session === null}>
+        <Dialog.Portal>
+          {/* Over the whole page and not see-through: someone who locks walks away. */}
+          <Dialog.Content
+            className="fixed inset-0 z-50 grid content-start justify-items-center overflow-y-auto bg-page px-4 py-12 md:py-24"
+            aria-describedby={undefined}
+            onEscapeKeyDown={(event) => event.preventDefault()}
+            onInteractOutside={(event) => event.preventDefault()}
+          >
+            <OwnerLogin onOpen={handleLogin} Title={Dialog.Title} />
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </OwnerContext>
+  );
+}

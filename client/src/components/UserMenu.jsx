@@ -1,5 +1,6 @@
-import { ChevronDown, LogOut } from 'lucide-react';
+import { ChevronDown, LogOut, SlidersHorizontal } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth.js';
 import Menu, { MENU_ITEM } from './Menu.jsx';
 
@@ -36,6 +37,14 @@ export default function UserMenu({ notify }) {
         <span className="block truncate font-semibold">{user.name}</span>
         <span className="block truncate text-ink-soft">{user.email}</span>
       </DropdownMenu.Label>
+      {user.isOwner && (
+        <DropdownMenu.Item className={MENU_ITEM} asChild>
+          <Link to="/owner">
+            <SlidersHorizontal className="size-4 text-ink-soft" />
+            Control Center
+          </Link>
+        </DropdownMenu.Item>
+      )}
       <DropdownMenu.Item className={MENU_ITEM} onSelect={handleLogOut}>
         <LogOut className="size-4 text-ink-soft" />
         Log out
