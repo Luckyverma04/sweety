@@ -230,10 +230,11 @@ test.describe('at 320 pixels, and with the longest name', () => {
 });
 
 // The page colour of each theme, from index.css.
-const PAGE_COLOUR = { light: 'rgb(243, 247, 243)', dark: 'rgb(12, 19, 38)' };
+const PAGE_COLOUR = { light: 'rgb(247, 244, 234)', dark: 'rgb(11, 17, 48)' };
 
 function pageColour(page) {
-  return page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  // It is on the root: the world behind the app lies between it and the body.
+  return page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 }
 
 async function chooseTheme(page, label) {

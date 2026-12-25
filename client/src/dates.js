@@ -59,3 +59,24 @@ export function getMonth(date) {
   const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
   return { from, to: `${date.slice(0, 7)}-${lastDay}` };
 }
+
+// Whether the text is a day of the calendar. 30 February is not one.
+export function isRealDate(date) {
+  const day = new Date(date);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === date;
+}
+
+// The Monday of the date's week.
+export function getMonday(date) {
+  return addDays(date, -((new Date(date).getUTCDay() + 6) % 7));
+}
+
+// The same day some months later or earlier, or the last day of that month when it is shorter.
+// Text that is not a date comes back as it is.
+export function addMonths(date, count) {
+  if (!isRealDate(date)) return date;
+  const [year, month, day] = date.split('-').map(Number);
+  const first = new Date(Date.UTC(year, month - 1 + count, 1)).toISOString().slice(0, 10);
+  const { to } = getMonth(first);
+  return `${first.slice(0, 8)}${String(Math.min(day, Number(to.slice(8)))).padStart(2, '0')}`;
+}

@@ -14,17 +14,17 @@ const PAGES = [
   { to: '/reports', label: 'Reports', Icon: ChartLine },
 ];
 
-// On a phone the links are a bar at the bottom, near the thumb. On a wider screen they are in the
-// header. It is one list in both places, so a keyboard or a screen reader finds it only once.
-// The current page has its icon in a pill on a phone, and a dot under its name on a wider screen.
+// On a phone the links are a bar at the bottom, near the thumb. On a wider screen they are tabs of
+// glass in the header. It is one list in both places, so a keyboard or a screen reader finds it
+// only once. The current page is filled with the accent.
 function MainNav() {
   return (
     <nav
       aria-label="Main"
       className={
         'app-nav fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface ' +
-        'pb-[env(safe-area-inset-bottom)] md:static md:gap-1 md:border-0 ' +
-        'md:bg-transparent md:pb-0'
+        'pb-[env(safe-area-inset-bottom)] md:static md:gap-1 md:rounded-2xl md:border ' +
+        'md:bg-surface/85 md:p-1 md:shadow-card'
       }
     >
       {PAGES.map(({ to, label, Icon }) => (
@@ -34,20 +34,19 @@ function MainNav() {
           className={
             'group flex h-16 flex-1 flex-col items-center justify-center gap-0.5 text-sm ' +
             'font-semibold text-ink-soft transition-colors hover:text-ink ' +
-            'aria-[current=page]:text-ink md:relative md:h-11 md:flex-none md:rounded-lg ' +
-            'md:px-4 md:text-base md:after:absolute md:after:bottom-0 md:after:left-1/2 ' +
-            'md:after:size-1.5 md:after:-translate-x-1/2 md:after:rounded-full ' +
-            'md:aria-[current=page]:after:bg-accent'
+            'aria-[current=page]:text-ink md:h-11 md:flex-none md:flex-row md:gap-2 ' +
+            'md:rounded-xl md:px-4 md:text-base md:hover:bg-quiet ' +
+            'md:aria-[current=page]:bg-accent md:aria-[current=page]:text-on-accent'
           }
         >
           <span
             className={
               'grid h-8 w-14 place-items-center rounded-full transition-colors ' +
-              'group-aria-[current=page]:bg-accent-soft group-aria-[current=page]:text-accent ' +
-              'md:hidden'
+              'group-aria-[current=page]:bg-accent group-aria-[current=page]:text-on-accent ' +
+              'md:size-auto md:bg-transparent! md:text-inherit!'
             }
           >
-            <Icon className="size-5" aria-hidden="true" />
+            <Icon className="size-5 md:size-4.5" aria-hidden="true" />
           </span>
           {label}
         </NavLink>
@@ -94,8 +93,8 @@ export default function Layout() {
         Skip to content
       </a>
       {/* Above the pages, so that an open menu is not drawn under the sky of the Dashboard. */}
-      <header className="app-header relative z-20 bg-page print:hidden">
-        <div className="mx-auto flex h-18 max-w-6xl items-center gap-8 px-4 sm:px-6">
+      <header className="app-header relative z-20 px-4 pt-3 sm:px-6 print:hidden">
+        <div className="tile md:glass mx-auto flex h-15 max-w-[81rem] items-center gap-6 rounded-2xl px-3 sm:px-4 lg:gap-8">
           <Logo />
           <MainNav />
           <div className="ml-auto flex items-center gap-1">
@@ -109,7 +108,7 @@ export default function Layout() {
         ref={content}
         id="content"
         tabIndex={-1}
-        className="mx-auto max-w-6xl px-4 pt-6 pb-28 outline-none sm:px-6 md:pt-10 md:pb-16 print:p-0"
+        className="mx-auto max-w-[84rem] px-4 pt-4 pb-28 outline-none sm:px-6 md:pb-12 print:p-0"
       >
         <SiteMessage />
         <UsageQuestion notify={notify} />

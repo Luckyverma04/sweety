@@ -5,6 +5,8 @@ const DATE_TYPE = 1082;
 
 // The error code when a row breaks a UNIQUE rule.
 export const UNIQUE_VIOLATION = '23505';
+// The error code when two transactions wait for each other, and PostgreSQL ends one of them.
+export const DEADLOCK = '40P01';
 
 // Keep DATE as 'YYYY-MM-DD' text. A JavaScript Date could move it to another day.
 types.setTypeParser(DATE_TYPE, (value) => value);

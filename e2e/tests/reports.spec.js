@@ -129,6 +129,10 @@ test.describe('on a phone', () => {
     await addAll(page, READINGS);
     await page.goto('/reports/monthly?date=2025-03-10');
     const figure = (label) => page.locator('figure', { hasText: label });
+    // The charts by time of day come after the numbers, so none is near at the start. Here the
+    // first one ends at the bottom of the screen, and the last one is far below.
+    await expect(figure('Morning (fasting)').getByRole('application')).toHaveCount(0);
+    await figure('Morning (fasting)').evaluate((chart) => chart.scrollIntoView({ block: 'end' }));
 
     await expect(figure('Morning (fasting)').getByRole('application')).toBeVisible();
     await expect(figure('After dinner').getByRole('application')).toHaveCount(0);

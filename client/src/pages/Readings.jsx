@@ -25,6 +25,7 @@ export default function Readings() {
     <>
       <PageHeader
         title="Readings"
+        art="readings"
         subtitle={`${formatFullDate(date)}: ${day.data?.readings.length ?? 0} of 4 recorded`}
         isPending={!day.data}
       >

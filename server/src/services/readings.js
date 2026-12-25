@@ -1,4 +1,4 @@
-import { pool, UNIQUE_VIOLATION } from '../db.js';
+import { DEADLOCK, pool, UNIQUE_VIOLATION } from '../db.js';
 import { HttpError } from '../utils/httpError.js';
 import { SLOT_LABELS, SLOTS } from '../utils/slots.js';
 
@@ -59,8 +59,9 @@ async function saveReading(sql, params, slot) {
     const { rows } = await pool.query(sql, params);
     return rows[0];
   } catch (error) {
-    // Two requests at the same moment can both pass checkDay. The database stops the second one.
-    if (error.code === UNIQUE_VIOLATION) throw duplicateSlotError(slot);
+    // Two requests at the same moment can both pass checkDay. The database stops the second one,
+    // with a duplicate, or with a deadlock when the two wait for each other's slot.
+    if (error.code === UNIQUE_VIOLATION || error.code === DEADLOCK) throw duplicateSlotError(slot);
     throw error;
   }
 }
