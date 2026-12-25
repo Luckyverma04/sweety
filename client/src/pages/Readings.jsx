@@ -34,7 +34,7 @@ export default function Readings() {
           <LoadError error={day.error} onRetry={reload} />
         ) : (
           <DayReadings
-            className="grid gap-3 sm:grid-cols-2 sm:gap-4 *:rounded-2xl *:border *:border-line *:bg-surface"
+            className="grid gap-3 sm:grid-cols-2 sm:gap-4"
             date={date}
             readings={day.data?.readings}
             isLoading={day.isLoading}

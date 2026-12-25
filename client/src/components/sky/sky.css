@@ -330,6 +330,59 @@
   transform: rotate(var(--turn)) translateY(calc(-1 * var(--r))) rotate(calc(-1 * var(--turn)));
 }
 
+/* The 4 small pictures of the slots: sky from --top to --bottom, two hills and the sun or moon. */
+.slot-picture {
+  position: relative;
+  overflow: hidden;
+}
+
+.slot-picture > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.slot-colours {
+  transition: opacity 600ms;
+}
+
+.slot-picture[data-recorded='false'] .slot-colours {
+  opacity: 0;
+}
+
+.slot-picture[data-slot='morning_fasting'] {
+  --top: light-dark(#f6c79a, #2a2f5e);
+  --bottom: light-dark(#fbe6c4, #8a5f80);
+  --back: light-dark(#5f9f95, #253a63);
+  --fore: light-dark(#2f776c, #182a4d);
+  --disc: light-dark(#f3a95c, #f0b07c);
+}
+
+.slot-picture[data-slot='after_breakfast'] {
+  --top: light-dark(#c4e6da, #24407a);
+  --bottom: light-dark(#f6f0d2, #4d7fa0);
+  --back: light-dark(#6fb3a2, #235070);
+  --fore: light-dark(#2f8475, #163a58);
+  --disc: light-dark(#ffd67a, #f5d79a);
+}
+
+.slot-picture[data-slot='after_lunch'] {
+  --top: light-dark(#9fd3d6, #1c5078);
+  --bottom: light-dark(#dff0e2, #3f8d9c);
+  --back: light-dark(#5aa79b, #1d5a6c);
+  --fore: light-dark(#1f7a70, #124459);
+  --disc: light-dark(#ffe08c, #f7e2ae);
+}
+
+.slot-picture[data-slot='after_dinner'] {
+  --top: light-dark(#5a5f9c, #0f1738);
+  --bottom: light-dark(#c9a0b6, #28376d);
+  --back: light-dark(#454b83, #1a2850);
+  --fore: light-dark(#2f3566, #101b3b);
+  --disc: light-dark(#eef1f8, #e3e8f5);
+}
+
 /* A change of theme. The sky goes on moving by itself, so it is not faded as a picture. The rest of
    the page cross-fades while the sun goes down. The header, the bar of a phone and the message are
    faded on their own, or the sky would be drawn over them. */

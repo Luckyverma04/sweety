@@ -1,13 +1,13 @@
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import { SLOT_LABELS } from '../slots.js';
+import { SLOT_ICONS, SLOT_LABELS } from '../slots.js';
 import { buttonClass } from './buttonClass.js';
-import SlotNode from './SlotNode.jsx';
+import SlotPicture from './sky/SlotPicture.jsx';
 
 function CardValue({ reading }) {
   if (!reading) return <p className="text-ink-soft">Not recorded</p>;
   return (
     <p className="flex items-baseline gap-1.5">
-      <strong className="text-4xl leading-none font-bold tracking-tight sm:text-5xl lg:text-6xl">
+      <strong className="text-[2.5rem] leading-none font-semibold tracking-[-0.03em] sm:text-[3.25rem]">
         {reading.value}
       </strong>
       <span className="text-ink-soft">mg/dl</span>
@@ -25,18 +25,22 @@ function CardButtons({ slot, hasReading, onEdit, onDelete }) {
     <>
       <button
         id={`edit-${slot}`}
-        className={buttonClass(hasReading ? 'outline' : 'soft', 'px-3 sm:px-4')}
+        className={buttonClass(
+          hasReading ? 'outline' : 'soft',
+          // The narrowest phones have no room for "Edit" beside the value.
+          hasReading ? 'px-3 max-[22.5rem]:w-11 sm:px-4' : 'px-3 sm:px-4'
+        )}
         type="button"
         aria-label={`${editText} ${label}`}
         onClick={onEdit}
       >
         <EditIcon className="size-4" />
-        {editText}
+        <span className={hasReading ? 'max-[22.5rem]:hidden' : ''}>{editText}</span>
       </button>
       {hasReading && (
         <button
           id={`delete-${slot}`}
-          className={buttonClass('ghost', 'w-11 max-sm:-mr-3')}
+          className={buttonClass('ghost', 'w-11 max-sm:-mr-2')}
           type="button"
           aria-label={`Delete ${label}`}
           onClick={onDelete}
@@ -48,39 +52,36 @@ function CardButtons({ slot, hasReading, onEdit, onDelete }) {
   );
 }
 
-// One moment of the day, with its reading or a button to add one: a row on a phone, and a card on a
-// wider screen. Under the arc of the dashboard the card is centred, and the arc shows its icon.
-export default function SlotCard({ slot, reading, isLoading, isUnderArc, onEdit, onDelete }) {
+// One moment of the day, with the picture of its hour and its reading or a button to add one: a
+// row on a phone, and a card on a wider screen.
+export default function SlotCard({ slot, reading, isLoading, onEdit, onDelete }) {
+  const Icon = SLOT_ICONS[slot];
+
   return (
-    <li
-      className={`grid grid-cols-[auto_1fr_auto] content-center items-center gap-x-3 gap-y-1 p-4 sm:gap-y-5 sm:p-6 ${isUnderArc ? 'sm:justify-items-center' : ''}`}
-    >
-      <span
-        className={`row-span-2 max-[22rem]:hidden sm:row-span-1 ${isUnderArc ? 'sm:hidden' : ''}`}
-      >
-        <SlotNode slot={slot} isRecorded={Boolean(reading)} />
-      </span>
-      <h2
-        className={`font-semibold max-sm:col-start-2 ${isUnderArc ? 'sm:col-span-full' : 'sm:col-span-2'}`}
-      >
-        {SLOT_LABELS[slot]}
-      </h2>
-      <div className="col-start-2 flex h-9 items-center sm:col-span-full sm:h-12 lg:h-15">
-        {isLoading ? (
-          <span className="h-8 w-28 animate-pulse rounded-lg bg-quiet" />
-        ) : (
-          <CardValue reading={reading} />
-        )}
-      </div>
-      <div className="col-start-3 row-span-2 row-start-1 flex min-h-11 sm:col-span-full sm:row-span-1 sm:row-start-3">
-        {!isLoading && (
-          <CardButtons
-            slot={slot}
-            hasReading={Boolean(reading)}
-            onEdit={onEdit}
-            onDelete={onDelete}
-          />
-        )}
+    <li className="grid grid-cols-[4rem_1fr] overflow-hidden rounded-card border border-line bg-surface shadow-card min-[22.5rem]:grid-cols-[5.75rem_1fr] sm:flex sm:flex-col">
+      <SlotPicture slot={slot} isRecorded={Boolean(reading)} className="sm:h-23" />
+      <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto] content-center items-center gap-x-2 gap-y-1 p-3 max-[22.5rem]:px-2 sm:grid-cols-1 sm:gap-y-3 sm:p-5">
+        <h2 className="col-span-full flex items-center gap-2 font-semibold">
+          <Icon className="size-4.5 shrink-0 text-ink-soft" aria-hidden="true" />
+          {SLOT_LABELS[slot]}
+        </h2>
+        <div className="flex h-11 items-center sm:h-13">
+          {isLoading ? (
+            <span className="h-9 w-28 animate-pulse rounded-xl bg-quiet" />
+          ) : (
+            <CardValue reading={reading} />
+          )}
+        </div>
+        <div className="flex min-h-11 gap-1">
+          {!isLoading && (
+            <CardButtons
+              slot={slot}
+              hasReading={Boolean(reading)}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
+          )}
+        </div>
       </div>
     </li>
   );

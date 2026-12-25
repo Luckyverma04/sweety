@@ -121,14 +121,10 @@ export default function Dashboard() {
         <LoadError error={error} onRetry={reload} />
       ) : (
         <div className="grid gap-6">
-          <section
-            className="rounded-2xl border border-line bg-surface"
-            aria-label="Readings of the day"
-          >
+          <section className="grid gap-4" aria-label="Readings of the day">
             <DayProgress readings={dayReadings} />
             <DayReadings
-              isUnderArc
-              className="divide-line border-t border-line max-sm:divide-y sm:grid sm:grid-cols-4 sm:divide-x"
+              className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4"
               date={date}
               readings={dayReadings}
               isLoading={isLoading}

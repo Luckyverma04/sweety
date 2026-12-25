@@ -14,7 +14,6 @@ export default function DayReadings({
   isLoading,
   reload,
   showDate,
-  isUnderArc,
   className,
 }) {
   const { notify } = useOutletContext();
@@ -78,7 +77,6 @@ export default function DayReadings({
               slot={slot}
               reading={reading}
               isLoading={!readings}
-              isUnderArc={isUnderArc}
               onEdit={() => openDialog('edit', reading ?? { date, slot })}
               onDelete={() => openDialog('delete', reading)}
             />
