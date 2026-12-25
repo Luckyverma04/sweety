@@ -69,6 +69,30 @@ test('Settings in the list leads to the section, also from the section itself', 
   expect(user.id).toBeGreaterThan(0);
 });
 
+test('the focus is not taken from a person who has gone on', async ({ page, user }) => {
+  await fillList(page, user);
+  const dialog = await openList(page);
+  await expect(dialog.getByRole('listitem')).toHaveCount(20);
+  // The new list arrives only after the person has gone to another button.
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/reminders?page=1', async (route) => {
+    await held;
+    await route.continue();
+  });
+  const first = dialog.getByRole('listitem').first();
+  await first.getByRole('button', { name: /^In 1 hour/ }).focus();
+  await page.keyboard.press('Enter');
+  const close = dialog.getByRole('button', { name: 'Close' });
+  await close.focus();
+  release();
+
+  await expect(first).toContainText('Again at');
+  await expect(close).toBeFocused();
+});
+
 test('when nothing is left to do, the focus goes to the title of the list', async ({
   page,
   user,

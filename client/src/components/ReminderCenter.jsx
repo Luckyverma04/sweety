@@ -40,7 +40,7 @@ function Reminder({ reminder, isBusy, onAction, onOpen }) {
       type="button"
       aria-label={`${text}: ${name}`}
       aria-disabled={isBusy}
-      onClick={() => onAction(reminder, action)}
+      onClick={(event) => onAction(reminder, action, event.currentTarget)}
     >
       {text}
     </button>
@@ -105,6 +105,7 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
 
   // The button that was used may be gone from the new list. Then the focus goes to the same
   // reminder, else to the next one that has something to do, else to one before, else to the title.
+  // It stays where it is when the button is still there, or the person has gone on to another one.
   const title = useRef(null);
   const list = useRef(null);
   const focusAfter = useRef(null);
@@ -112,6 +113,10 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
     const wanted = focusAfter.current;
     if (!data || !wanted) return;
     focusAfter.current = null;
+    // When a button goes away, the browser or the dialog leaves the focus on the page or the dialog.
+    const dialog = title.current.closest('[role="dialog"]');
+    const hasMovedOn = ![document.body, dialog, wanted.button].includes(document.activeElement);
+    if (wanted.button.isConnected || hasMovedOn) return;
     const items = [...(list.current?.children ?? [])];
     const found = data.reminders.findIndex((reminder) => reminder.id === wanted.id);
     const at = found === -1 ? wanted.index : found;
@@ -130,7 +135,7 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
   // aria-disabled and not disabled: a disabled button would lose the keyboard focus.
   const turner = buttonClass('ghost', 'aria-disabled:cursor-default aria-disabled:opacity-40');
 
-  async function send(path, action, id) {
+  async function send(path, action, button, id) {
     if (isBusy) return;
     setIsBusy(true);
     setFailure(null);
@@ -139,7 +144,7 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
       await api(path, { method: 'POST' });
       setStatus(DONE[action]);
       const index = data.reminders.findIndex((reminder) => reminder.id === id);
-      focusAfter.current = { id, index: Math.max(0, index) };
+      focusAfter.current = { id, button, index: Math.max(0, index) };
     } catch (problem) {
       setFailure(problem);
     }
@@ -147,7 +152,8 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
     setIsBusy(false);
   }
 
-  const act = ({ id }, action) => send(`/api/reminders/${id}/${action}`, action, id);
+  const act = ({ id }, action, button) =>
+    send(`/api/reminders/${id}/${action}`, action, button, id);
 
   // The page changes at once, so nothing waits for this. A problem shows as a message.
   function open({ id, state }) {
@@ -185,7 +191,7 @@ export default function ReminderCenter({ notify, onClose, onLeave }) {
             className={buttonClass('outline', `px-3 ${BUSY}`)}
             type="button"
             aria-disabled={isBusy}
-            onClick={() => send('/api/reminders/read-all', 'read-all')}
+            onClick={(event) => send('/api/reminders/read-all', 'read-all', event.currentTarget)}
           >
             Mark all read
           </button>
