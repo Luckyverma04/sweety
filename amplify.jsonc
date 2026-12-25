@@ -1,0 +1,13 @@
+// For AWS Amplify Gen 3, which builds the client. The app's Root directory in the console is client.
+// amplify.yml and customHttp.yml are for classic Amplify Hosting, which does not read this file.
+{
+  // The name of the app in the Amplify console.
+  "name": "sweety",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  // Without it, a reload of /login or /reports/monthly answers 404.
+  "spa_fallback": "/index.html"
+}
