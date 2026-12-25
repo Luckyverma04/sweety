@@ -11,11 +11,11 @@ export default function PasswordField(fieldProps) {
       {...fieldProps}
       name="password"
       type={isVisible ? 'text' : 'password'}
-      className="h-11 pr-12"
+      className="h-12 pr-12"
       end={
         <button
           type="button"
-          className="grid size-11 place-items-center rounded-lg text-ink-soft hover:text-ink"
+          className="grid size-11 place-items-center rounded-xl text-ink-soft hover:text-ink"
           aria-label={isVisible ? 'Hide password' : 'Show password'}
           onClick={() => setIsVisible(!isVisible)}
         >

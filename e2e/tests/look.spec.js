@@ -2,7 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import {
   DEMO,
   addReading,
+  createUser,
   expect,
+  greeting,
   heading,
   listReadings,
   logInByApi,
@@ -36,7 +38,7 @@ test('with only the keyboard: log in, add a reading and delete it', async ({ pag
   await tabTo(page, page.getByLabel('Password', { exact: true }));
   await page.keyboard.type(user.password);
   await page.keyboard.press('Enter');
-  await expect(heading(page, `Hello, ${user.name}`)).toBeVisible();
+  await expect(greeting(page, user.name)).toBeVisible();
 
   await tabTo(page, page.getByRole('button', { name: 'Add After lunch' }));
   await page.keyboard.press('Enter');
@@ -157,8 +159,78 @@ test.describe('on the narrowest phone', () => {
   });
 });
 
+test.describe('at 320 pixels, and with the longest name', () => {
+  const LONGEST_NAME = 'Maximiliana '.repeat(9).trim().slice(0, 100);
+
+  for (const width of [320, 1440]) {
+    test(`a name of 100 characters stays clear of the moments at ${width} pixels`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await createUser(page, LONGEST_NAME);
+      await page.goto('/dashboard');
+      const title = greeting(page, LONGEST_NAME);
+      await expect(title).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+
+      // The lines of text: the box of the heading has free space for the arc.
+      const lines = await title.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return Array.from(range.getClientRects(), (line) => line.toJSON());
+      });
+      for (const moment of await page.locator('.sky-moment').all()) {
+        const box = await moment.boundingBox();
+        const covered = lines.filter(
+          (line) =>
+            line.right > box.x &&
+            line.left < box.x + box.width &&
+            line.bottom > box.y &&
+            line.top < box.y + box.height
+        );
+        expect(covered).toEqual([]);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+    });
+  }
+
+  test('no page scrolls sideways, and none asks another address for anything', async ({
+    page,
+    user,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const elsewhere = [];
+    page.on('request', (request) => {
+      const { protocol, hostname } = new URL(request.url());
+      if (protocol.startsWith('http') && hostname !== 'localhost') elsewhere.push(request.url());
+    });
+    await addReading(page, user.today, 'after_lunch', 600);
+
+    for (const path of [
+      '/dashboard',
+      '/readings',
+      '/reports/daily',
+      '/reports/month-to-date',
+      '/reports/monthly',
+      '/nothing',
+      '/login',
+      '/register',
+      '/forgot-password',
+    ]) {
+      // A logged-in user is sent on from the last 3 pages.
+      if (path === '/login') await page.context().clearCookies();
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(extra, path).toBeLessThanOrEqual(0);
+    }
+    expect(elsewhere).toEqual([]);
+  });
+});
+
 // The page colour of each theme, from index.css.
-const PAGE_COLOUR = { light: 'rgb(243, 247, 247)', dark: 'rgb(12, 21, 23)' };
+const PAGE_COLOUR = { light: 'rgb(243, 247, 243)', dark: 'rgb(12, 19, 38)' };
 
 function pageColour(page) {
   return page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -183,11 +255,13 @@ test('the theme follows the device until one is chosen, and the choice stays', a
   await chooseTheme(page, 'Light');
   expect(await pageColour(page)).toBe(PAGE_COLOUR.light);
   await page.reload();
-  await expect(heading(page, `Hello, ${user.name}`)).toBeVisible();
+  await expect(greeting(page, user.name)).toBeVisible();
   expect(await pageColour(page)).toBe(PAGE_COLOUR.light);
 
   await chooseTheme(page, 'Same as device');
   expect(await pageColour(page)).toBe(PAGE_COLOUR.dark);
+  // The sky is night too: 1 is night.
+  await expect(page.locator('.sky-frame')).toHaveCSS('--sky', '1');
 });
 
 for (const colorScheme of ['light', 'dark']) {
@@ -267,7 +341,7 @@ test('nothing on the Dashboard jumps when the readings arrive', async ({ page })
     await route.continue();
   });
   await page.goto('/dashboard');
-  await expect(heading(page, 'Hello, Demo User')).toBeVisible();
+  await expect(greeting(page, 'Demo User')).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 
   release();
@@ -346,3 +420,14 @@ for (const path of ['/readings', '/reports/daily', '/readings?date=2020-01-01'])
     expect(await page.evaluate(() => window.shift)).toBeLessThan(0.01);
   });
 }
+
+// Below this width the words stand over the water, and the moon on it would hide them.
+test('the sun and moon have no reflection on a narrower Dashboard', async ({ page, user }) => {
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto('/dashboard');
+  await expect(greeting(page, user.name)).toBeVisible();
+
+  for (const glints of await page.locator('.sky-hero .sky-glints').all()) {
+    await expect(glints).toBeHidden();
+  }
+});

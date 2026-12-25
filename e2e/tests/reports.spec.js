@@ -161,3 +161,21 @@ test('Save as CSV gives the readings of the report', async ({ page, user }) => {
     ].join('\r\n')
   );
 });
+
+// A table of a whole month kept on one page would leave most of the first page empty.
+test('a printed monthly report starts its table on the first page', async ({ page, user }) => {
+  await addAll(
+    page,
+    Array.from({ length: 30 }, (unused, day) => [
+      `2025-06-${String(day + 1).padStart(2, '0')}`,
+      'after_lunch',
+      120,
+    ])
+  );
+  await page.goto('/reports/monthly?date=2025-07-01');
+  await expect(page.getByRole('table')).toBeVisible();
+
+  const pdf = await page.pdf({ format: 'A4' });
+
+  expect(pdf.toString('latin1').match(/\/Type\s*\/Page\b/g)).toHaveLength(2);
+});

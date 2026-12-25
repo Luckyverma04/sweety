@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import AuthLayout from '../components/AuthLayout.jsx';
-import { buttonClass } from '../components/buttonClass.js';
+import AuthForm from '../components/AuthForm.jsx';
 import CodeField from '../components/CodeField.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import PasswordField from '../components/PasswordField.jsx';
 import ResendCode from '../components/ResendCode.jsx';
+import SubmitButton from '../components/SubmitButton.jsx';
 import TextLink from '../components/TextLink.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { getCodeState } from '../hooks/useCodePage.js';
@@ -55,7 +55,7 @@ export default function VerifyEmail() {
   if (!email) return <Navigate to="/login" replace />;
 
   return (
-    <AuthLayout title="Check your email">
+    <AuthForm title="Check your email">
       <p className="-mt-3 mb-6">
         We have sent an email to <strong className="wrap-anywhere">{email}</strong>. Enter the code
         from it to finish your account.
@@ -66,14 +66,14 @@ export default function VerifyEmail() {
         {knownPassword === undefined && (
           <PasswordField label="Your password" autoComplete="current-password" error={error} />
         )}
-        <button className={buttonClass('primary')} type="submit" disabled={isSending}>
-          {isSending ? 'Checking…' : 'Verify email'}
-        </button>
+        <SubmitButton isSending={isSending} sendingText="Checking…">
+          Verify email
+        </SubmitButton>
       </form>
       <ResendCode resendAt={resendAt} onResend={resend} />
       <p className="mt-3">
         Wrong address? <TextLink to="/register">Start again</TextLink>
       </p>
-    </AuthLayout>
+    </AuthForm>
   );
 }

@@ -1,0 +1,500 @@
+/* The sky: one valley, all day. Everything that changes between day and night is calculated from
+   one number, --sky: 0 is day, 1 is night. The sky follows --night, the theme of the page, but
+   takes 2.4 s to get there, and the wheel, the layers and the stars follow. Asking for the other
+   theme halfway turns the number round, so it always fits. A browser without @property changes
+   the sky at once. */
+@property --sky {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+:root {
+  --night: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --night: 1;
+  }
+}
+
+:root[data-theme='light'] {
+  --night: 0;
+}
+
+:root[data-theme='dark'] {
+  --night: 1;
+}
+
+/* A box with the sky behind it. There is at most one on a page. */
+.sky-frame {
+  --sky: var(--night);
+  transition: --sky 2400ms cubic-bezier(0.45, 0, 0.55, 1);
+  /* The words over the sky turn light in one step, when light becomes the easier to read. */
+  --flip: calc(clamp(0, (var(--sky) - 0.2) * 200, 1) * 100%);
+  --sky-ink: color-mix(in srgb, #f3f6fd var(--flip), #14302f);
+  --sky-paper: color-mix(in srgb, #141d35 var(--flip), #fffefb);
+  --sky-fill: color-mix(in srgb, #74cfc4 var(--flip), #0b6b62);
+  --sky-on: color-mix(in srgb, #08211f var(--flip), #ffffff);
+  --sky-ring: var(--sky-ink);
+  color: var(--sky-ink);
+  position: relative;
+  overflow: hidden;
+  contain: layout paint style;
+  view-transition-name: sky;
+}
+
+.sky,
+.sky-air,
+.sky-stars,
+.sky-stars > svg,
+.sky-landscape,
+.sky-air > svg,
+.sky-land {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sky {
+  overflow: hidden;
+  contain: layout paint style;
+}
+
+.sky-air,
+.sky-stars > svg,
+.sky-landscape {
+  will-change: opacity;
+}
+
+/* Sky and clouds, from top to bottom. */
+.sky-air.sky-dusk {
+  background: linear-gradient(#2c3766, #604a7f 34%, #a9626f 60%, #e8a274 80%);
+  --cloud: rgb(74 63 115 / 0.69);
+}
+
+.sky-air.sky-day {
+  background: linear-gradient(#a9d6d3, #cfe8dc 42%, #fbeccd 74%, #fbdcb4 88%);
+  --cloud: rgb(255 255 255 / 0.69);
+}
+
+.sky-air.sky-night {
+  background: linear-gradient(#0a1130, #141f49 45%, #25346a 78%, #33467c);
+  --cloud: rgb(142 163 220 / 0.15);
+}
+
+/* Dusk is always there, below the other two. */
+.sky-day {
+  opacity: calc(1 - var(--sky) / 0.32);
+}
+
+.sky-night {
+  opacity: calc((var(--sky) - 0.42) / 0.43);
+}
+
+/* The valley in its 3 lights. */
+.sky-landscape.sky-day {
+  --far: #a9cfc6;
+  --middle: #7fb5a9;
+  --lake: #d9ede2;
+  --glint: #fff6d8;
+  --bank: #4d9486;
+  --hill: #2b7468;
+  --front: #1a564e;
+  --rim: #fff3cf;
+  --window: #1a564e;
+  --mist: 0.45;
+  --glow: 0;
+}
+
+.sky-landscape.sky-dusk {
+  --far: #7a567f;
+  --middle: #5f4a78;
+  --lake: #c98274;
+  --glint: #ffd59b;
+  --bank: #4a4573;
+  --hill: #3c3f69;
+  --front: #282e53;
+  --rim: #ffc89a;
+  --window: #ffd98f;
+  --mist: 0.12;
+  --glow: 0.3;
+}
+
+.sky-landscape.sky-night {
+  --far: #2b3b70;
+  --middle: #22315f;
+  --lake: #2d4179;
+  --glint: #a9bdf0;
+  --bank: #1a2850;
+  --hill: #132043;
+  --front: #0b1530;
+  --rim: #8fa6e0;
+  --window: #ffd98f;
+  --mist: 0.13;
+  --glow: 0.25;
+}
+
+.sky-land {
+  overflow: visible;
+  translate: 0 var(--sink, 0px);
+}
+
+/* The sun or moon on the water, right below it. --per-px turns pixels of the page into units of
+   the drawing. It is only there while one of them is high. */
+.sky-glints {
+  translate: calc(var(--shift, 0%) + var(--r) * sin(var(--at)) * var(--per-px, 1)) 0;
+  opacity: max(var(--sky) * 6 - 5, 1 - var(--sky) * 6);
+}
+
+.sky-prop {
+  translate: var(--prop-x, 0px) var(--prop-y, 0px);
+}
+
+.sky-glow {
+  opacity: var(--glow);
+}
+
+.sky-stars {
+  mask-image: var(--star-mask);
+}
+
+.sky-stars-1 {
+  opacity: calc((var(--sky) - 0.6) / 0.15);
+}
+
+.sky-stars-2 {
+  opacity: calc((var(--sky) - 0.7) / 0.15);
+}
+
+.sky-stars-3 {
+  opacity: calc((var(--sky) - 0.82) / 0.16);
+}
+
+/* The arc of the day: its centre is at --cx and --cy, and its radius is --r. */
+.sky-path {
+  position: absolute;
+  left: var(--cx);
+  top: var(--cy);
+  width: calc(2 * var(--r));
+  height: calc(2 * var(--r));
+  margin: calc(-1 * var(--r));
+  border: 1.5px solid color-mix(in srgb, var(--sky-ink) 30%, transparent);
+  border-radius: 50%;
+}
+
+.sky-wheel {
+  position: absolute;
+  left: var(--cx);
+  top: var(--cy);
+  rotate: calc(var(--sky) * 180deg);
+  will-change: transform;
+}
+
+.sky-wheel > div {
+  position: absolute;
+}
+
+/* --at is the place of the sun, in degrees from the top. The moon is opposite. */
+.sky-sun,
+.sky-moon {
+  position: absolute;
+  width: var(--d);
+  height: var(--d);
+  margin: calc(var(--d) / -2);
+  border-radius: 50%;
+}
+
+.sky-sun {
+  background: radial-gradient(circle at 50% 42%, #fff6dc, #ffd980 62%, #f7b955);
+  transform: rotate(var(--at)) translateY(calc(-1 * var(--r)));
+}
+
+.sky-moon {
+  /* The last turn holds the moon upright once the wheel has brought it here. */
+  transform: rotate(calc(var(--at) + 180deg)) translateY(calc(-1 * var(--r)))
+    rotate(calc(180deg - var(--at)));
+}
+
+/* The halo around them. */
+.sky-sun::before,
+.sky-moon::before {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+}
+
+.sky-sun::before {
+  inset: -150%;
+  background: radial-gradient(closest-side, #ffe9b0cc, #ffdf9a55 40%, #ffdf9a00);
+}
+
+.sky-moon::before {
+  inset: -100%;
+  background: radial-gradient(closest-side, #cdd9ff66, #aabcf522 55%, #aabcf500);
+}
+
+.sky-moon svg {
+  position: absolute;
+  inset: 0;
+}
+
+/* Login opens with a sunrise. It turns its own box, so it does not disturb the wheel. */
+.sky-rise {
+  animation: sunrise 1400ms cubic-bezier(0.2, 0.6, 0.3, 1);
+}
+
+@keyframes sunrise {
+  from {
+    transform: rotate(-22deg);
+  }
+}
+
+/* The pages before the login: a band on a phone, and the left side on a wider screen. The stars
+   stay away from the logo and the line of words. */
+.sky-auth {
+  --cx: 50%;
+  --cy: 330px;
+  --r: 250px;
+  --d: 52px;
+  --per-px: 3.75;
+  /* Two masks add up: stars below the words, or right of them. */
+  --star-mask:
+    linear-gradient(#0000 90px, #000 110px), linear-gradient(90deg, #0000 170px, #000 190px);
+}
+
+/* On a phone the cabin would stand in the reflection of the sun. */
+.sky-auth [data-prop='cabin'] {
+  --prop-x: 150px;
+}
+
+@media (width >= 48rem) {
+  .sky-auth {
+    --cy: 86%;
+    --r: min(46vh, 330px);
+    --d: 92px;
+    --per-px: 1;
+    --prop-x: -200px;
+  }
+
+  /* Only the middle of the valley is in a tall picture, and the water there holds the sun. The
+     cabin moves to the far shore, above the reflection. */
+  .sky-auth [data-prop='cabin'] {
+    --prop-x: -390px;
+    --prop-y: -50px;
+  }
+}
+
+@media (width >= 64rem) {
+  .sky-auth {
+    --prop-x: -60px;
+    --star-mask:
+      linear-gradient(#0000 260px, #000 290px), linear-gradient(90deg, #0000 540px, #000 570px);
+  }
+
+  .sky-auth [data-prop='cabin'] {
+    --prop-x: -60px;
+    --prop-y: 0px;
+  }
+}
+
+@media (width >= 80rem) {
+  .sky-auth {
+    --prop-x: 0px;
+  }
+
+  .sky-auth [data-prop='cabin'] {
+    --prop-x: 0px;
+  }
+}
+
+/* The greeting of the Dashboard. The arc hangs on the bottom edge, so a long name can make the box
+   higher. --step is the moment of the present hour: -3, -1, 1 or 3. The stars stay away from the
+   words. */
+.sky-hero {
+  --cx: 50%;
+  --cy: calc(100% + 160px);
+  --r: 360px;
+  --d: 68px;
+  --spread: 6.17deg;
+  --at: calc(var(--step) * var(--spread));
+  --per-px: 2.65;
+  --star-mask: linear-gradient(#0000 calc(100% - 235px), #000 calc(100% - 195px));
+}
+
+@media (width >= 64rem) {
+  .sky-hero {
+    --cx: 66%;
+    --cy: calc(100% + 375px);
+    --r: 620px;
+    --d: 92px;
+    --spread: 7deg;
+    --per-px: 1.39;
+    --shift: 16%;
+    --sink: 84px;
+    --star-mask: linear-gradient(100deg, #0000 38%, #000 56%);
+  }
+
+  /* The words are on the left of a wide box, so the cloud under them moves to the right. */
+  .sky-hero .sky-cloud-left {
+    translate: 560px 0;
+  }
+}
+
+/* On a narrower Dashboard the words stand over the water, where the reflection would cross them. */
+@media (width < 64rem) {
+  .sky-hero .sky-glints {
+    display: none;
+  }
+}
+
+/* The page that does not exist: a low sun in a lot of mist. */
+.sky-lost {
+  --cx: 50%;
+  --r: min(220px, 40vw);
+  --cy: calc(118px + var(--r) / 2);
+  --d: 56px;
+  --per-px: 2.8;
+}
+
+/* White mist would glare at night, so it is thinner there. */
+.sky-lost .sky-landscape.sky-day {
+  --mist: 0.8;
+}
+
+.sky-lost .sky-landscape.sky-night {
+  --mist: 0.25;
+}
+
+/* One of the 4 moments of the arc. */
+.sky-moment {
+  --turn: calc(var(--step) * var(--spread));
+  position: absolute;
+  left: var(--cx);
+  top: var(--cy);
+  translate: -50% -50%;
+  transform: rotate(var(--turn)) translateY(calc(-1 * var(--r))) rotate(calc(-1 * var(--turn)));
+}
+
+/* The 4 small pictures of the slots: sky from --top to --bottom, two hills and the sun or moon. */
+.slot-picture {
+  position: relative;
+  overflow: hidden;
+}
+
+.slot-picture > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.slot-colours {
+  transition: opacity 600ms;
+}
+
+.slot-picture[data-recorded='false'] .slot-colours {
+  opacity: 0;
+}
+
+.slot-picture[data-slot='morning_fasting'] {
+  --top: light-dark(#f6c79a, #2a2f5e);
+  --bottom: light-dark(#fbe6c4, #8a5f80);
+  --back: light-dark(#5f9f95, #253a63);
+  --fore: light-dark(#2f776c, #182a4d);
+  --disc: light-dark(#f3a95c, #f0b07c);
+}
+
+.slot-picture[data-slot='after_breakfast'] {
+  --top: light-dark(#c4e6da, #24407a);
+  --bottom: light-dark(#f6f0d2, #4d7fa0);
+  --back: light-dark(#6fb3a2, #235070);
+  --fore: light-dark(#2f8475, #163a58);
+  --disc: light-dark(#ffd67a, #f5d79a);
+}
+
+.slot-picture[data-slot='after_lunch'] {
+  --top: light-dark(#9fd3d6, #1c5078);
+  --bottom: light-dark(#dff0e2, #3f8d9c);
+  --back: light-dark(#5aa79b, #1d5a6c);
+  --fore: light-dark(#1f7a70, #124459);
+  --disc: light-dark(#ffe08c, #f7e2ae);
+}
+
+.slot-picture[data-slot='after_dinner'] {
+  --top: light-dark(#5a5f9c, #0f1738);
+  --bottom: light-dark(#c9a0b6, #28376d);
+  --back: light-dark(#454b83, #1a2850);
+  --fore: light-dark(#2f3566, #101b3b);
+  --disc: light-dark(#eef1f8, #e3e8f5);
+}
+
+/* A phone of 320 pixels shows only the middle fifth of a picture: the discs move into it. */
+@media (width < 22.5rem) {
+  .slot-picture[data-slot='after_breakfast'] .slot-disc {
+    translate: 20px 0;
+  }
+
+  .slot-picture[data-slot='after_lunch'] .slot-disc {
+    translate: -14px 0;
+  }
+
+  .slot-picture[data-slot='after_dinner'] .slot-disc {
+    translate: -20px 0;
+  }
+}
+
+/* A change of theme. The sky goes on moving by itself, so it is not faded as a picture. The rest of
+   the page cross-fades while the sun goes down. The header, the bar of a phone and the message are
+   faded on their own, or the sky would be drawn over them. */
+/* Short, because no click reaches the page while the old picture fades. The group is named too:
+   its own time counts for the end of the transition. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 400ms;
+  animation-timing-function: ease-in-out;
+}
+
+::view-transition-old(sky) {
+  display: none;
+}
+
+::view-transition-new(sky) {
+  animation: none;
+}
+
+.app-header {
+  view-transition-name: header;
+}
+
+@media (width < 48rem) {
+  .app-nav {
+    view-transition-name: bar;
+  }
+}
+
+.toast {
+  view-transition-name: toast;
+}
+
+/* Paper has no picture, and its words are dark. */
+@media print {
+  :root:root {
+    --night: 0;
+  }
+
+  .sky {
+    display: none;
+  }
+
+  /* A landscape page ends near the centre of the wide arc, where the moments lie before they are
+     turned, and would cut them. The small arc of a phone keeps them on the page. */
+  .sky-hero {
+    --cy: calc(100% + 160px);
+    --r: 360px;
+    --spread: 6.17deg;
+  }
+}

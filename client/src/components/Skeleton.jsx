@@ -6,7 +6,7 @@
 export default function Skeleton({ className = '' }) {
   return (
     <span className={`block animate-late ${className}`} aria-hidden="true">
-      <span className="block size-full animate-pulse rounded-lg bg-quiet" />
+      <span className="block size-full animate-pulse rounded-xl bg-quiet" />
     </span>
   );
 }
@@ -14,20 +14,20 @@ export default function Skeleton({ className = '' }) {
 // A Panel with a grey box in place of its heading.
 export function SkeletonPanel({ children }) {
   return (
-    <div className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <div className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
       <Skeleton className="mb-4 h-7 w-44" />
       {children}
     </div>
   );
 }
 
-// The head and the lines of a table.
+// The head and the lines of a table, as high as those of the Logbook.
 export function SkeletonTable({ lines }) {
   return (
-    <div className="grid gap-2">
-      <Skeleton className="h-10" />
+    <div>
+      <Skeleton className="h-11 pb-2 sm:h-16" />
       {Array.from({ length: lines }, (unused, line) => (
-        <Skeleton key={line} className="h-9" />
+        <Skeleton key={line} className="h-12 py-1" />
       ))}
     </div>
   );

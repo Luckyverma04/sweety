@@ -1,8 +1,9 @@
 // The looks of a button, after the Button of shadcn/ui (MIT). A function and not a component,
 // because links and menu buttons use the same looks.
 const BASE =
-  'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg font-semibold ' +
-  'whitespace-nowrap transition-colors disabled:cursor-default disabled:opacity-60';
+  'inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl font-semibold ' +
+  'whitespace-nowrap transition duration-150 active:scale-[0.98] ' +
+  'disabled:cursor-default disabled:opacity-60';
 
 const LOOKS = {
   primary: 'bg-accent text-on-accent hover:bg-accent-strong',

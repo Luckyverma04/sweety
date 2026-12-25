@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
-import AuthLayout from '../components/AuthLayout.jsx';
-import { buttonClass } from '../components/buttonClass.js';
+import AuthForm from '../components/AuthForm.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import FormField from '../components/FormField.jsx';
 import PasswordField from '../components/PasswordField.jsx';
+import SubmitButton from '../components/SubmitButton.jsx';
 import TextLink from '../components/TextLink.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { useCodePage } from '../hooks/useCodePage.js';
@@ -39,7 +39,7 @@ export default function Register() {
   if (user) return <Navigate to="/dashboard" replace />;
 
   return (
-    <AuthLayout title="Create your account">
+    <AuthForm title="Create your account">
       <form className="grid gap-5" onSubmit={handleSubmit} noValidate>
         {error && !error.field && <ErrorMessage>{error.message}</ErrorMessage>}
         <FormField label="Name" name="name" autoComplete="name" error={error} />
@@ -49,13 +49,13 @@ export default function Register() {
           autoComplete="new-password"
           error={error}
         />
-        <button className={buttonClass('primary')} type="submit" disabled={isSending}>
-          {isSending ? 'Creating account…' : 'Create account'}
-        </button>
+        <SubmitButton isSending={isSending} sendingText="Creating account…">
+          Create account
+        </SubmitButton>
       </form>
       <p className="mt-3">
         Already have an account? <TextLink to="/login">Log in</TextLink>
       </p>
-    </AuthLayout>
+    </AuthForm>
   );
 }

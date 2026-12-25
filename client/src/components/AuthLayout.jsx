@@ -1,35 +1,52 @@
-import DayArt from './DayArt.jsx';
+import { useEffect, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import Logo from './Logo.jsx';
+import Sky from './sky/Sky.jsx';
 import ThemeMenu from './ThemeMenu.jsx';
 
-// The frame of every page for people who are not logged in: a picture on one side, the form on the
-// other. On a phone the picture is a band above the form.
-export default function AuthLayout({ title, children }) {
+// What each page shows of the valley: the thing by the water, the place of the sun in degrees from
+// the top of its arc, and the words on the picture.
+const SCENES = {
+  '/login': { prop: 'cabin', at: 18, line: 'A day has four moments.' },
+  // The sun stands low on the left: a day begins.
+  '/register': { prop: 'tree', at: -38, line: 'Start with one reading.' },
+  '/verify-email': { prop: 'mailbox', at: 6, line: 'The code is on its way.' },
+  '/forgot-password': { prop: 'lantern', at: 34, line: 'It happens. The way back is short.' },
+  '/reset-password': { prop: 'lantern', at: 34, line: 'Choose a new password.' },
+};
+
+// The sun rises once, when Login is the first of these pages to open.
+let hasRisen = false;
+
+// The frame of every page for people who are not logged in: the valley on one side, the form on
+// the other. On a phone the valley is a band above the form. The valley stays while the pages
+// change, so it is not drawn anew each time.
+export default function AuthLayout() {
+  // The router also accepts /Login and /login/, and spellings such as /login// that are not in the
+  // list. Those show the valley of Login.
+  const path = useLocation().pathname.toLowerCase().replace(/\/$/, '');
+  const { prop, at, line } = SCENES[path] ?? SCENES['/login'];
+  const [rises] = useState(() => path === '/login' && !hasRisen);
+
+  useEffect(() => {
+    hasRisen = true;
+  }, []);
+
   return (
-    <div className="grid min-h-dvh grid-rows-[auto_1fr] bg-surface md:grid-cols-2 md:grid-rows-1">
-      <title>{`${title} – Sweety`}</title>
-      <header className="relative h-52 overflow-hidden bg-art text-art-ink md:h-auto">
-        <DayArt />
-        <Logo className="absolute top-5 left-5 [&_svg]:text-art-dot md:top-10 md:left-10" />
-        <div className="absolute inset-x-8 bottom-8 xl:bottom-16 text-center max-md:hidden">
-          <p className="text-3xl leading-[1.1] font-bold tracking-tight lg:text-5xl">
-            A day has
-            <br />
-            four moments.
-          </p>
-          <p className="mx-auto mt-4 max-w-60 max-lg:hidden xl:max-w-sm">
-            In the morning, and after breakfast, lunch and dinner. Write down your glucose at each
-            one, and see how your month looks.
-          </p>
-        </div>
+    <div className="grid min-h-dvh grid-rows-[240px_1fr] bg-surface md:grid-cols-[1.15fr_1fr] md:grid-rows-1">
+      <header className="sky-frame sky-auth" style={{ '--at': `${at}deg` }}>
+        <Sky prop={prop} rises={rises} />
+        <Logo className="absolute top-5 left-5 [&_svg]:text-current md:top-10 md:left-10" />
+        <p className="absolute top-28 left-12 max-w-[9em] text-[3.25rem] leading-14 font-light tracking-[-0.03em] max-lg:hidden">
+          {line}
+        </p>
       </header>
       <main className="relative flex p-5 md:p-8">
         <div className="absolute top-7 right-3 md:top-8 md:right-8">
           <ThemeMenu />
         </div>
-        <div className="mx-auto w-full max-w-sm pt-3 md:my-auto">
-          <h1 className="mb-7 text-3xl font-bold tracking-tight max-md:pr-12">{title}</h1>
-          {children}
+        <div className="mx-auto w-full max-w-90 pt-3 md:my-auto">
+          <Outlet />
         </div>
       </main>
     </div>

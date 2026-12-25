@@ -11,7 +11,7 @@ import {
   startRegistration,
 } from '../services/registrations.js';
 import { createUser, findUserByLogin, WRONG_LOGIN } from '../services/users.js';
-import { getToday } from '../utils/dates.js';
+import { getHour, getToday } from '../utils/dates.js';
 import { HttpError } from '../utils/httpError.js';
 import { clearLoginCookie, readLoginCookie, setLoginCookie } from '../utils/loginCookie.js';
 import {
@@ -71,5 +71,5 @@ authRouter.post('/logout', async (req, res) => {
 });
 
 authRouter.get('/me', requireAuth, (req, res) => {
-  res.json({ user: req.user, today: getToday() });
+  res.json({ user: req.user, today: getToday(), hour: getHour() });
 });

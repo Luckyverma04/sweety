@@ -87,6 +87,9 @@ The README has the main ones under Notes.
 | Font | Atkinson Hyperlegible Next, bundled with the app | Made for people with low vision, and nothing is asked from another site |
 | Saved and deleted messages | A small toast of our own, not a package | It is one short component |
 | Animation | CSS only, without an animation package. It is off when the device asks for less movement | CSS is enough, and counting numbers up would show readings that never existed |
+| Pictures | Our own SVG and CSS: one valley with a sun and a moon, and a small picture for each slot | No package, nothing from another site, and no picture depends on a value |
+| Change of theme | One CSS number moves the sun and colours the valley in 2.4 seconds. The rest of the page cross-fades in 0.4 seconds with a View Transition | No click reaches the page during that fade, so it is short. A browser without View Transitions changes the page at once |
+| Greeting | By the hour in `APP_TIMEZONE`, which `/me` sends | The same clock as "today" |
 | CSV | Made in the browser from the readings of the report | Every request to the API goes through `api.js`, which a link to a file would not |
 | Report type and date | Kept in the address, as in `/reports/monthly?date=2026-10-15` | A refresh and Back keep the report |
 | Link in an empty report | Goes to the last day of the period, so for Monthly the last day of that month | A reading on the selected date would not count in the Monthly report |
@@ -126,7 +129,7 @@ The server's packages are listed in `CLAUDE.md`. The client uses these:
 | lucide-react | Icons |
 | @fontsource-variable/atkinson-hyperlegible-next | The bundled font |
 
-The buttons and dialogs follow shadcn/ui (MIT), and the dot pattern on the Login picture follows Magic UI (MIT). 21st.dev was used for ideas only. The licences are in `client/THIRD_PARTY.md`.
+The buttons and dialogs follow shadcn/ui (MIT). 21st.dev was used for ideas only. The licences are in `client/THIRD_PARTY.md`.
 
 The tests use these, as dev packages:
 
@@ -180,6 +183,8 @@ sweety/
     public/favicon.svg    the page icon
     public/theme.js       sets the saved theme before the page is drawn
     src/index.css         colours, font, motion and print
+    src/theme.js          changes the theme
+    src/greeting.js       the words and the place of the sun for an hour
     src/api.js            one fetch helper
     src/slots.js          slot names and icons, in the order of the day
     src/reports.js        the 3 report types
@@ -192,14 +197,16 @@ sweety/
                           Dashboard, Readings, Reports, NotFound
     src/components/       the frame:  Layout, ProtectedRoute, AuthLayout, PageHeader,
                                       Panel, Menu, ThemeMenu, UserMenu, Toast
-                          a day:      DayReadings, SlotCard, ReadingDialog, DeleteDialog,
-                                      DateNav, DatePicker, MonthCalendar
-                          a report:   ReportDetails, SlotCharts, TrendChart, ChartTip,
-                                      ChartMissing, Logbook
-                          drawings:   DayArc, DayArt, dayCurve, SlotNode, Logo
+                          a day:      DayHero, DayReadings, SlotCard, ReadingDialog,
+                                      DeleteDialog, DateNav, DatePicker, MonthCalendar
+                          a report:   ReportLinks, ReportDetails, SlotCharts, TrendChart,
+                                      ChartTip, ChartMissing, Logbook
                           loading:    Skeleton, WhenNear
-                          fields:     FormField, PasswordField, CodeField, ResendCode, TextLink,
-                                      Modal, ErrorMessage, LoadError, buttonClass
+                          drawings:   SlotNode, Logo
+                          fields:     AuthForm, FormField, PasswordField, CodeField, ResendCode,
+                                      SubmitButton, TextLink, Modal, ErrorMessage, LoadError,
+                                      buttonClass
+    src/components/sky/   Sky, Land, Props, stars, SlotPicture, SlotOutlines and sky.css
   e2e/
     playwright.config.js  starts the API on the test database and a build of the client
     tests/                browser tests with emails off
@@ -342,7 +349,7 @@ Measured on 25 December 2026: the commit before this work (`7b62558`) against th
 | Script downloaded, per page | 131 to 254 KB | 131 to 255 KB |
 | Layout jumps on a phone (CLS) | 0.000 | 0.000 |
 
-The Dashboard did not get faster: its chart is near the top, so it is drawn at once as before. Opening it was blocked 420 ms before and 494 ms after in one test, but two tests with 15 turns each found no difference (371 and 360 ms, 363 and 385 ms).
+The Dashboard did not get faster: its chart is near the top, so it is drawn at once as before. Opening it was blocked 420 ms before and 494 ms after in one test, but two tests with 15 turns each found no difference (371 and 360 ms, 363 and 385 ms). The new design came after these numbers. Since then, the Dashboard asks for its chart one frame later, so that a phone does not load it ahead of the greeting.
 
 \* A **simulation**, not Neon: 2.9 million readings, 30 ms added to every round trip, with TLS and a password. If Render and Neon are in the same region, the real delay should be much smaller, and so should the gain.
 

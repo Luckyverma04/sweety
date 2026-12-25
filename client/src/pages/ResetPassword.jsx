@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
-import AuthLayout from '../components/AuthLayout.jsx';
-import { buttonClass } from '../components/buttonClass.js';
+import AuthForm from '../components/AuthForm.jsx';
 import CodeField from '../components/CodeField.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import PasswordField from '../components/PasswordField.jsx';
 import ResendCode from '../components/ResendCode.jsx';
+import SubmitButton from '../components/SubmitButton.jsx';
 import TextLink from '../components/TextLink.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { getCodeState } from '../hooks/useCodePage.js';
@@ -48,7 +48,7 @@ export default function ResetPassword() {
   if (!email) return <Navigate to="/forgot-password" replace />;
 
   return (
-    <AuthLayout title="New password">
+    <AuthForm title="New password">
       {/* "If", because this page must not tell a stranger who has an account. */}
       <p className="-mt-3 mb-6">
         If <strong className="wrap-anywhere">{email}</strong> has an account, we have sent a code to
@@ -62,14 +62,14 @@ export default function ResetPassword() {
           autoComplete="new-password"
           error={error}
         />
-        <button className={buttonClass('primary')} type="submit" disabled={isSending}>
-          {isSending ? 'Saving…' : 'Change password'}
-        </button>
+        <SubmitButton isSending={isSending} sendingText="Saving…">
+          Change password
+        </SubmitButton>
       </form>
       <ResendCode resendAt={resendAt} onResend={resend} />
       <p className="mt-3">
         Wrong address? <TextLink to="/forgot-password">Start again</TextLink>
       </p>
-    </AuthLayout>
+    </AuthForm>
   );
 }
