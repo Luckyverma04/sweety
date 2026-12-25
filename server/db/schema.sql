@@ -48,3 +48,73 @@ CREATE TABLE IF NOT EXISTS registrations (
   password_hash TEXT NOT NULL,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- The Owner Control Center. There are two kinds of account. The website can set neither:
+-- only `npm run owner` makes the owner, and the index lets the database hold one at most.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'USER'
+  CHECK (role IN ('USER', 'OWNER_ADMIN'));
+CREATE UNIQUE INDEX IF NOT EXISTS users_one_owner ON users (role) WHERE role = 'OWNER_ADMIN';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS disabled_at TIMESTAMPTZ;
+
+-- The owner's second step: the key that the phone app shares, encrypted, and the recovery codes,
+-- hashed. last_step stops a code from working twice, tries and tried_at stop guessing.
+CREATE TABLE IF NOT EXISTS owner_login (
+  user_id         INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  totp_secret     TEXT NOT NULL,
+  last_step       BIGINT NOT NULL,
+  recovery_hashes TEXT[] NOT NULL,
+  tries           INTEGER NOT NULL DEFAULT 0,
+  tried_at        TIMESTAMPTZ
+);
+
+-- Who has passed the second step. Only the hash of the cookie is stored. login_id is the diary
+-- login that it belongs to, so the cookie is useless without that one.
+CREATE TABLE IF NOT EXISTS owner_sessions (
+  token_hash   TEXT PRIMARY KEY,
+  user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  login_id     UUID NOT NULL,
+  started_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  used_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  confirmed_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- A list of logins for the owner, filled only once there is an owner. It decides nothing:
+-- cancelled_logins and password_version do. The device words cannot hold a digit, so no version
+-- number or other detail of a browser fits in.
+CREATE TABLE IF NOT EXISTS logins (
+  login_id         UUID PRIMARY KEY,
+  user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  password_version INTEGER NOT NULL,
+  started_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  seen_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  expires_at       TIMESTAMPTZ NOT NULL,
+  browser          TEXT NOT NULL CHECK (browser ~ '^[a-z_]+$'),
+  system           TEXT NOT NULL CHECK (system ~ '^[a-z_]+$'),
+  device           TEXT NOT NULL CHECK (device ~ '^[a-z_]+$')
+);
+CREATE INDEX IF NOT EXISTS logins_user_id ON logins (user_id);
+
+-- What the owner did. user_id has no foreign key, so a line stays when the account is deleted.
+CREATE TABLE IF NOT EXISTS audit_log (
+  id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  action  TEXT NOT NULL,
+  user_id INTEGER,
+  detail  TEXT
+);
+
+-- A line can be neither changed nor removed for a year. This stops the app and mistakes, not
+-- someone with the database password, who could drop the trigger.
+CREATE OR REPLACE FUNCTION protect_audit_log() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    IF OLD.at < now() - interval '1 year' THEN
+      RETURN OLD;
+    END IF;
+  END IF;
+  RAISE EXCEPTION 'The audit log cannot be changed.';
+END $$;
+CREATE OR REPLACE TRIGGER audit_log_rows BEFORE UPDATE OR DELETE ON audit_log
+  FOR EACH ROW EXECUTE FUNCTION protect_audit_log();
+CREATE OR REPLACE TRIGGER audit_log_truncate BEFORE TRUNCATE ON audit_log
+  FOR EACH STATEMENT EXECUTE FUNCTION protect_audit_log();
