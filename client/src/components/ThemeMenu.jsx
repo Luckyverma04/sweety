@@ -1,6 +1,7 @@
 import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
+import { changeTheme } from '../theme.js';
 import Menu, { MENU_ITEM } from './Menu.jsx';
 
 const THEMES = [
@@ -9,29 +10,18 @@ const THEMES = [
   { value: 'system', label: 'Same as device', Icon: Monitor },
 ];
 
-// index.css reads data-theme. Without it, the colours follow the device.
-function applyTheme(theme) {
-  if (theme === 'system') {
-    delete document.documentElement.dataset.theme;
-    localStorage.removeItem('sweety-theme');
-  } else {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('sweety-theme', theme);
-  }
-}
-
 export default function ThemeMenu() {
   // public/theme.js has already read the saved choice.
   const [theme, setTheme] = useState(document.documentElement.dataset.theme ?? 'system');
   const { Icon: CurrentIcon } = THEMES.find((one) => one.value === theme);
 
   function handleChange(newTheme) {
-    applyTheme(newTheme);
+    changeTheme(newTheme);
     setTheme(newTheme);
   }
 
   return (
-    <Menu label="Theme" trigger={<CurrentIcon className="size-5" />}>
+    <Menu label="Theme" trigger={<CurrentIcon key={theme} className="size-5 animate-turn" />}>
       <DropdownMenu.RadioGroup value={theme} onValueChange={handleChange}>
         {THEMES.map(({ value, label, Icon }) => (
           <DropdownMenu.RadioItem key={value} value={value} className={MENU_ITEM}>

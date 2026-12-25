@@ -47,6 +47,7 @@
     inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.08));
 
   --animate-appear: appear 160ms ease-out;
+  --animate-turn: turn 200ms ease-out;
   --animate-open: open 1100ms ease-out both;
   --animate-pop: pop 320ms ease-out both;
 
@@ -54,6 +55,12 @@
     from {
       opacity: 0;
       transform: translateY(6px);
+    }
+  }
+  @keyframes turn {
+    from {
+      opacity: 0;
+      rotate: -90deg;
     }
   }
   @keyframes open {
