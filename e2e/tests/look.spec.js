@@ -260,6 +260,8 @@ test('the theme follows the device until one is chosen, and the choice stays', a
 
   await chooseTheme(page, 'Same as device');
   expect(await pageColour(page)).toBe(PAGE_COLOUR.dark);
+  // The sky is night too: 1 is night.
+  await expect(page.locator('.sky-frame')).toHaveCSS('--sky', '1');
 });
 
 for (const colorScheme of ['light', 'dark']) {
