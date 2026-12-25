@@ -311,3 +311,38 @@ for (const [path, request, ready] of [
     await expect(page.getByText('Loading…')).toHaveCount(0);
   });
 }
+
+// On the narrowest phone a line under a title or a slot's name can need two lines, so their room is
+// kept. The second address is a day without readings.
+for (const path of ['/readings', '/reports/daily', '/readings?date=2020-01-01']) {
+  test(`nothing on ${path} jumps on the narrowest phone when the answers arrive`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await logInByApi(page, DEMO);
+    await page.addInitScript(() => {
+      window.shift = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) window.shift += entry.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    let release;
+    const held = new Promise((resolve) => {
+      release = resolve;
+    });
+    await page.route(/\/api\/(readings|reports)/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(path);
+    await expect(page.getByText('Loading…')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    release();
+    await expect(page.getByText('Loading…')).toHaveCount(0);
+    await expect(page.getByText(/recorded$|^Selected date:/).first()).toBeVisible();
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    );
+
+    expect(await page.evaluate(() => window.shift)).toBeLessThan(0.01);
+  });
+}
