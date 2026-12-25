@@ -33,6 +33,10 @@ export default defineConfig(({ mode }) => {
   const policy = addApiToPolicy(readPolicy(), apiOrigin);
 
   return {
+    // The app gets the checked origin and not the text as typed. Unit tests set their own.
+    ...(mode !== 'test' && {
+      define: { 'import.meta.env.VITE_API_URL': JSON.stringify(apiOrigin) },
+    }),
     plugins: [react(), tailwindcss(), apiOrigin && addPolicyToPage(policy)],
     // For `npm test`. jsdom is a browser page without a screen. The tests choose the address of the
     // API themselves, whatever a .env file says.

@@ -132,6 +132,37 @@ describe('a browser that keeps the login cookie out', () => {
     await expect(confirmOwnerCookie()).rejects.toThrow(BLOCKED);
   });
 
+  test('is not blamed when the question after a login only takes too long', async () => {
+    const { confirmLogin } = await load('../src/api.js');
+    fakeFetch(() => Promise.reject(new DOMException('slow', 'TimeoutError')));
+
+    await expect(confirmLogin('/api/auth/me')).rejects.toThrow(
+      'The server took too long to answer.'
+    );
+  });
+
+  test('keeps the console closed, and says why', async () => {
+    const { default: OwnerLogin } = await load('../src/owner/OwnerLogin.jsx');
+    const { MemoryRouter } = await import('react-router-dom');
+    // The password and the code are right, and the next question arrives without the cookie.
+    fakeFetch((path) =>
+      path.endsWith('/api/admin/login')
+        ? reply(200, {})
+        : refusal(403, 'Please confirm that it is you.', 'login')
+    );
+    const onOpen = vi.fn();
+    render(
+      <MemoryRouter>
+        <OwnerLogin onOpen={onOpen} />
+      </MemoryRouter>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open the Control Center' }));
+
+    expect(await screen.findByText(BLOCKED)).toBeInTheDocument();
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
   test('asks nothing about the console behind the same address', async () => {
     const { confirmOwnerCookie } = await load('../src/api.js', '');
     const fetch = fakeFetch(() => reply(200, {}));
@@ -155,6 +186,8 @@ describe('the build', () => {
 
   test.each([
     'api.example.com',
+    'https:api.example.com',
+    'https:/api.example.com',
     'http://api.example.com',
     `${API}/api`,
     `${API}?x=1`,
@@ -173,13 +206,24 @@ describe('the build', () => {
     );
   });
 
-  async function buildPage(apiUrl) {
+  async function buildApp(apiUrl) {
     vi.stubEnv('VITE_API_URL', apiUrl);
     // Vitest says that this is a test. A build that is hosted is made for production.
     vi.stubEnv('NODE_ENV', 'production');
     const { output } = await build({ logLevel: 'silent', build: { write: false } });
-    return output.find((file) => file.fileName === 'index.html').source;
+    return output;
   }
+
+  const buildPage = async (apiUrl) =>
+    (await buildApp(apiUrl)).find((file) => file.fileName === 'index.html').source;
+
+  test('puts the checked origin into the app, not the text as it was typed', async () => {
+    const output = await buildApp(' HTTPS://API.Example.com:443/ ');
+
+    const code = output.map((file) => file.code ?? '').join('');
+    expect(code).toContain(API);
+    expect(code).not.toContain('API.Example.com');
+  }, 30_000);
 
   test('writes the policy into the page, for a host that sends no headers', async () => {
     const page = await buildPage(API);

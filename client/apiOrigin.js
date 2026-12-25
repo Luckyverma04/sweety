@@ -6,7 +6,9 @@ export function readApiOrigin(value = '') {
   const address = value.trim();
   if (!address) return '';
   const url = URL.parse(address);
+  // URL reads "https:host" as an address too, but fetch would take it for a path.
   const isSafe =
+    /^https?:\/\//i.test(address) &&
     url &&
     !url.hostname.includes('*') &&
     (url.protocol === 'https:' || (url.protocol === 'http:' && LOCAL_HOSTS.includes(url.hostname)));
