@@ -5,7 +5,9 @@ import { describeDevice } from '../utils/describeDevice.js';
 // password.
 export async function findLoggedInUser({ userId, passwordVersion, loginId }) {
   const { rows } = await pool.query(
-    `SELECT id, name, email, role FROM users
+    `SELECT id, name, email, role, shares_usage AS "sharesUsage",
+       EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner"
+     FROM users
      WHERE id = $1 AND password_version = $2 AND disabled_at IS NULL
        AND NOT EXISTS (SELECT 1 FROM cancelled_logins WHERE login_id = $3)`,
     [userId, passwordVersion, loginId]
@@ -24,16 +26,15 @@ export async function cancelLogin({ loginId, expiresAt }) {
   );
 }
 
-// Notes a new login for the owner's list, and only once there is an owner. The list decides nothing,
-// so a login that cannot be noted is still a login.
+// Notes a new login for the owner's list. Only called when there is an owner. The list decides
+// nothing, so a login that cannot be noted is still a login.
 export async function rememberLogin({ loginId, userId, passwordVersion, expiresAt }, userAgent) {
   const { browser, system, device } = describeDevice(userAgent);
   try {
     await pool.query(
       `WITH expired AS (DELETE FROM logins WHERE expires_at < now())
        INSERT INTO logins (login_id, user_id, password_version, expires_at, browser, system, device)
-       SELECT $1, $2, $3, to_timestamp($4), $5, $6, $7
-       WHERE EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN')`,
+       VALUES ($1, $2, $3, to_timestamp($4), $5, $6, $7)`,
       [loginId, userId, passwordVersion, expiresAt, browser, system, device]
     );
   } catch (error) {

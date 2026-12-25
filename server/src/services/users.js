@@ -16,6 +16,18 @@ export async function isRightPassword(password, hash = NOBODYS_HASH) {
   return !isTooLongForBcrypt(password) && bcrypt.compare(password, hash);
 }
 
+// What /me says about counting: 'ask', 'on' or 'off'. Nothing without an owner, and nothing for
+// the owner, whose own use is never counted.
+export function getUsageChoice({ role, sharesUsage, hasOwner }) {
+  if (!hasOwner || role !== 'USER') return undefined;
+  if (sharesUsage === null) return 'ask';
+  return sharesUsage ? 'on' : 'off';
+}
+
+export async function chooseUsage(userId, shares) {
+  await pool.query('UPDATE users SET shares_usage = $2 WHERE id = $1', [userId, shares]);
+}
+
 // What a page gets to know about its user. Only the owner's answer says that there is an owner.
 export function toPublicUser({ id, name, email, role }) {
   const user = { id, name, email };
@@ -25,10 +37,13 @@ export function toPublicUser({ id, name, email, role }) {
 export async function addUser({ name, email, passwordHash }) {
   try {
     const { rows } = await pool.query(
-      'INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email',
+      `INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)
+       RETURNING id, name, email,
+         EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner"`,
       [name, email, passwordHash]
     );
-    return rows[0];
+    const { hasOwner, ...user } = rows[0];
+    return { user, hasOwner };
   } catch (error) {
     // The database decides, so two requests at the same moment cannot both succeed.
     if (error.code === UNIQUE_VIOLATION) {
@@ -47,7 +62,8 @@ export async function createUser({ name, email, password }) {
 // compared, so a login cannot outlive a password that is changed at the same moment.
 export async function findUserByLogin({ email, password }) {
   const { rows } = await pool.query(
-    `SELECT id, name, email, role, disabled_at, password_hash, password_version
+    `SELECT id, name, email, role, disabled_at, password_hash, password_version,
+       EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner"
      FROM users WHERE email = $1`,
     [email]
   );
@@ -57,6 +73,7 @@ export async function findUserByLogin({ email, password }) {
     user: toPublicUser(found),
     passwordVersion: found.password_version,
     isDisabled: found.disabled_at !== null,
+    hasOwner: found.hasOwner,
   };
 }
 

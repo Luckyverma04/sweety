@@ -1,4 +1,4 @@
-import { ChevronDown, LogOut, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, LogOut, ShieldCheck, SlidersHorizontal } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth.js';
@@ -45,6 +45,12 @@ export default function UserMenu({ notify }) {
           </Link>
         </DropdownMenu.Item>
       )}
+      <DropdownMenu.Item className={MENU_ITEM} asChild>
+        <Link to="/privacy">
+          <ShieldCheck className="size-4 text-ink-soft" />
+          Privacy
+        </Link>
+      </DropdownMenu.Item>
       <DropdownMenu.Item className={MENU_ITEM} onSelect={handleLogOut}>
         <LogOut className="size-4 text-ink-soft" />
         Log out

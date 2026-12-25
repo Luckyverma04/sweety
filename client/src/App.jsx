@@ -3,12 +3,14 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import AuthLayout from './components/AuthLayout.jsx';
 import LoadError from './components/LoadError.jsx';
 import Logo from './components/Logo.jsx';
+import PrivacyFrame from './components/PrivacyFrame.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { useAuth } from './context/useAuth.js';
 import Dashboard from './pages/Dashboard.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import Login from './pages/Login.jsx';
 import NotFound from './pages/NotFound.jsx';
+import Privacy from './pages/Privacy.jsx';
 import Readings from './pages/Readings.jsx';
 import Register from './pages/Register.jsx';
 import Reports from './pages/Reports.jsx';
@@ -50,6 +52,9 @@ export default function App() {
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+      </Route>
+      <Route element={<PrivacyFrame />}>
+        <Route path="/privacy" element={<Privacy />} />
       </Route>
       <Route element={<ProtectedRoute />}>
         <Route path="/dashboard" element={<Dashboard />} />

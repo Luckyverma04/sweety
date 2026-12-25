@@ -13,7 +13,8 @@ function removeNewParts() {
   return pool.query(`DROP TABLE cancelled_logins, email_codes, registrations, owner_login,
       owner_sessions, logins, audit_log;
     DROP FUNCTION protect_audit_log;
-    ALTER TABLE users DROP COLUMN password_version, DROP COLUMN role, DROP COLUMN disabled_at`);
+    ALTER TABLE users DROP COLUMN password_version, DROP COLUMN role, DROP COLUMN disabled_at,
+      DROP COLUMN shares_usage`);
 }
 
 async function listColumns() {

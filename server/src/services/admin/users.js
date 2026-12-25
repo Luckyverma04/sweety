@@ -8,7 +8,9 @@ import { shortEmail } from '../../utils/shortEmail.js';
 
 const COLUMNS = `u.id, u.name, u.email, u.created_at AS "createdAt",
   (SELECT max(seen_at) FROM logins l WHERE l.user_id = u.id) AS "lastActiveAt",
-  CASE WHEN u.disabled_at IS NULL THEN 'active' ELSE 'disabled' END AS status`;
+  CASE WHEN u.disabled_at IS NULL THEN 'active' ELSE 'disabled' END AS status,
+  CASE WHEN u.shares_usage IS NULL THEN 'not asked' WHEN u.shares_usage THEN 'yes' ELSE 'no' END
+    AS "sharesUsage"`;
 
 const ORDERS = {
   newest: 'u.id DESC',

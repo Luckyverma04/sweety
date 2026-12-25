@@ -55,6 +55,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) NOT NULL DEFAULT 'US
   CHECK (role IN ('USER', 'OWNER_ADMIN'));
 CREATE UNIQUE INDEX IF NOT EXISTS users_one_owner ON users (role) WHERE role = 'OWNER_ADMIN';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS disabled_at TIMESTAMPTZ;
+-- Whether this person lets Sweety count what they use. Empty until they are asked and answer.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS shares_usage BOOLEAN;
 
 -- The owner's second step: the key that the phone app shares, encrypted, and the recovery codes,
 -- hashed. last_step stops a code from working twice, tries and tried_at stop guessing.

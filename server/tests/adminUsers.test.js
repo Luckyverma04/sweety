@@ -74,6 +74,7 @@ test('lists the users and not the owner, with a short address', async () => {
         createdAt: expect.any(String),
         lastActiveAt: expect.any(String),
         status: 'active',
+        sharesUsage: 'not asked',
       },
     ],
     hasMore: false,

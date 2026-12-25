@@ -101,6 +101,8 @@ export const config = {
   proxyCount: readWholeNumber('TRUST_PROXY', 0),
   appOrigin: readAppOrigin(),
   isDemoSeedAllowed: process.env.ALLOW_DEMO_SEED === 'true',
+  // An address that the privacy page gives for questions. Empty: it names none.
+  privacyContact: process.env.PRIVACY_CONTACT || undefined,
   isEmailOn,
   brevo: {
     apiKey: process.env.BREVO_API_KEY,

@@ -55,6 +55,9 @@ export default function Login() {
       <p>
         New here? <TextLink to="/register">Create an account</TextLink>
       </p>
+      <p>
+        <TextLink to="/privacy">Privacy</TextLink>
+      </p>
     </AuthForm>
   );
 }

@@ -124,6 +124,11 @@ export function AuthProvider({ children }) {
     return answer;
   }
 
+  async function chooseUsage(share) {
+    await api('/api/auth/usage', { method: 'PUT', body: { share } });
+    setProfile((old) => ({ ...old, usage: share ? 'on' : 'off' }));
+  }
+
   async function logOut() {
     await api('/api/auth/logout', { method: 'POST' });
     tellOtherTabs();
@@ -139,6 +144,7 @@ export function AuthProvider({ children }) {
     rememberPassword: setTyped,
     logIn,
     logOut,
+    chooseUsage,
   };
   return <AuthContext value={value}>{children}</AuthContext>;
 }

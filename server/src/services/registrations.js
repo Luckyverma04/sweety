@@ -52,7 +52,7 @@ export async function finishRegistration({ email, password, code }) {
   const registration = await findRegistration({ email, password });
   if (!registration) throw new HttpError(401, WRONG_LOGIN);
   await checkCode(email, 'register', code);
-  const user = await addUser(registration);
+  const added = await addUser(registration);
   await pool.query('DELETE FROM registrations WHERE email = $1', [email]);
-  return user;
+  return added;
 }

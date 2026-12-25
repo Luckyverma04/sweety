@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import Logo from './Logo.jsx';
 import ThemeMenu from './ThemeMenu.jsx';
 import Toast from './Toast.jsx';
+import UsageQuestion from './UsageQuestion.jsx';
 import UserMenu from './UserMenu.jsx';
 
 const PAGES = [
@@ -89,6 +90,7 @@ export default function Layout() {
         tabIndex={-1}
         className="mx-auto max-w-6xl px-4 pt-6 pb-28 outline-none sm:px-6 md:pt-10 md:pb-16 print:p-0"
       >
+        <UsageQuestion notify={notify} />
         <Outlet context={{ notify }} />
       </main>
       <Toast notice={notice} onClose={closeNotice} />
