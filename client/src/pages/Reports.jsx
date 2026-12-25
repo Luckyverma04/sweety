@@ -3,6 +3,7 @@ import DateNav from '../components/DateNav.jsx';
 import LoadError from '../components/LoadError.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import ReportDetails from '../components/ReportDetails.jsx';
+import Skeleton, { SkeletonCharts, SkeletonPanel, SkeletonTable } from '../components/Skeleton.jsx';
 import { formatFullDate } from '../dates.js';
 import { useApi } from '../hooks/useApi.js';
 import { useSelectedDate } from '../hooks/useSelectedDate.js';
@@ -31,6 +32,31 @@ function ReportTabs({ type }) {
   );
 }
 
+// A report before its numbers are here. A day has no chart.
+function ReportShape({ type }) {
+  return (
+    <div className="grid gap-6">
+      <p className="sr-only" role="status">
+        Loading…
+      </p>
+      <Skeleton className="h-15 w-64" />
+      <div className="grid grid-cols-2 gap-px lg:grid-cols-4">
+        {['highest', 'lowest', 'average', 'count'].map((number) => (
+          <Skeleton key={number} className="h-26 sm:h-33" />
+        ))}
+      </div>
+      {type !== 'daily' && (
+        <SkeletonPanel>
+          <SkeletonCharts />
+        </SkeletonPanel>
+      )}
+      <SkeletonPanel>
+        <SkeletonTable lines={type === 'daily' ? 1 : 8} />
+      </SkeletonPanel>
+    </div>
+  );
+}
+
 function Report({ type, covers }) {
   const { date } = useSelectedDate();
   const { data, error, reload } = useApi(`/api/reports/${type}?date=${encodeURIComponent(date)}`);
@@ -47,9 +73,7 @@ function Report({ type, covers }) {
       <ReportTabs type={type} />
       {error && <LoadError error={error} onRetry={reload} />}
       {data && <ReportDetails type={type} covers={covers} report={data.report} />}
-      {!data && !error && (
-        <p className="h-96 animate-pulse rounded-2xl bg-quiet p-6 text-ink-soft">Loading…</p>
-      )}
+      {!data && !error && <ReportShape type={type} />}
     </>
   );
 }

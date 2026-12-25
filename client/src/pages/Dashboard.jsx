@@ -9,6 +9,7 @@ import LoadError from '../components/LoadError.jsx';
 import Logbook from '../components/Logbook.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import Panel from '../components/Panel.jsx';
+import Skeleton, { SkeletonPanel, SkeletonTable } from '../components/Skeleton.jsx';
 import { useAuth } from '../context/useAuth.js';
 import { addDays, formatDay, formatFullDate } from '../dates.js';
 import { useApi } from '../hooks/useApi.js';
@@ -57,7 +58,7 @@ function LastReadings({ from, to, readings }) {
         title={`${DAYS_SHOWN} days to ${formatDay(to)}`}
         action={<span className="text-ink-soft">mg/dl</span>}
       >
-        <Suspense fallback={<div className="h-67.5 animate-pulse rounded-lg bg-quiet" />}>
+        <Suspense fallback={<Skeleton className="h-67.5" />}>
           <TrendChart from={from} to={to} readings={readings} />
         </Suspense>
       </Panel>
@@ -93,6 +94,33 @@ function ReportLinks({ search }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+// The chart, the recent readings and the report links, before the readings are here.
+function LowerShape() {
+  return (
+    <>
+      <p className="sr-only" role="status">
+        Loading…
+      </p>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <SkeletonPanel>
+          <Skeleton className="h-67.5" />
+        </SkeletonPanel>
+        <SkeletonPanel>
+          <SkeletonTable lines={LOGBOOK_DAYS} />
+        </SkeletonPanel>
+      </div>
+      <div>
+        <Skeleton className="mb-4 h-7 w-24" />
+        <div className="grid gap-px sm:grid-cols-3">
+          {REPORTS.map(({ type }) => (
+            <Skeleton key={type} className="h-22" />
+          ))}
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -137,11 +165,13 @@ export default function Dashboard() {
             />
           </section>
           {/* Together, so that the links are not drawn first and then pushed down the page. */}
-          {data && (
+          {data ? (
             <>
               <LastReadings from={from} to={date} readings={data.readings} />
               <ReportLinks search={search} />
             </>
+          ) : (
+            <LowerShape />
           )}
         </div>
       )}
