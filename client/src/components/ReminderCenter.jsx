@@ -60,7 +60,7 @@ function Reminder({ reminder, isBusy, onAction, onOpen }) {
         <span className="text-sm font-semibold">{describeState(reminder)}</span>
       </div>
       {isOpen && (
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-2 grid grid-cols-2 gap-2">
           <Link
             className={buttonClass('primary', 'px-3')}
             to={date === today ? '/readings' : `/readings?date=${date}`}

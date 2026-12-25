@@ -36,14 +36,14 @@ export default function NextReading({ readings, hour, isToday }) {
   }
 
   return (
-    <div className="mt-auto flex min-h-16 items-center justify-between gap-3 rounded-xl bg-gold px-3 py-2">
+    <div className="mt-auto flex min-h-16 flex-wrap items-center justify-between gap-x-3 rounded-xl bg-gold px-3 py-2">
       <p>
         <strong className="block">{next.title}</strong>
         <span>{next.note}</span>
       </p>
       {next.canRemind && !user.isOwner && (
         <Link
-          className="inline-flex min-h-11 max-w-28 shrink-0 items-center text-right leading-5 font-semibold underline underline-offset-4"
+          className="inline-flex min-h-11 items-center font-semibold whitespace-nowrap underline underline-offset-4"
           to="/settings#reminders"
         >
           Set a reminder

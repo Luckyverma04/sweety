@@ -172,7 +172,7 @@ export default function RemindersSettings({ className }) {
   }, [isReady, hash]);
 
   return (
-    <div id="reminders" ref={section} tabIndex={-1} className={`scroll-mt-4 ${className}`}>
+    <div id="reminders" ref={section} tabIndex={-1} className={`scroll-mt-4 outline-none ${className}`}>
       <Panel title="Reminders">
         {error && <LoadError error={error} onRetry={reload} />}
         {!data && !error && (
