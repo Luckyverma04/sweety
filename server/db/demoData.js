@@ -31,7 +31,7 @@ const LEFT_FORM = [
   ['usage', 'reading_form_closed'],
 ];
 // What was not counted yet for a yes from before the list grew.
-const NEW_SINCE_THEN = ['reading_form_opened', 'reading_form_closed', 'theme_changed'];
+const NEW_SINCE_THEN = ['reading_form_opened', 'reading_form_closed', 'theme_changed', 'settings'];
 const ROUTES = [
   ['GET /api/auth/me', 0.99],
   ['POST /api/auth/login', 0.7],
@@ -98,7 +98,10 @@ function visitsOf(person, index) {
     if (!person.shares_usage) continue;
     const steps = VISIT.slice(0, 2 + Math.floor(chance() * 10));
     if (chance() < 0.25) steps.push(...LEFT_FORM);
-    const counted = steps.filter(([, name]) => person.usage_version || !NEW_SINCE_THEN.includes(name));
+    const counted = steps.filter(
+      ([, name, detail]) =>
+        person.usage_version || !(NEW_SINCE_THEN.includes(name) || NEW_SINCE_THEN.includes(detail))
+    );
     for (const step of counted) {
       time += 20_000 + chance() * 150_000;
       events.push(event(new Date(time), step));
