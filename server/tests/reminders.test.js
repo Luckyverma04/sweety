@@ -106,6 +106,19 @@ test('saving the same settings again keeps what is due', async () => {
   expect((await list()).reminders).toHaveLength(3);
 });
 
+test.each([
+  ['the time of a slot', { slots: { ...DEFAULT_SLOTS, after_lunch: { isOn: true, time: '13:00' } } }],
+  ['the emails', { byEmail: true }],
+  ['the time zone', { timeZone: 'Asia/Calcutta' }],
+])('after a change of %s, a time that has passed gives none', async (name, changes) => {
+  setClock('2026-10-14T00:00:00Z');
+  await save();
+  setClock(AFTERNOON);
+  await save(changes);
+
+  expect((await list()).reminders).toEqual([]);
+});
+
 test('opening the app makes the missed reminders of today once, without the recorded slots', async () => {
   await turnOn(1);
   await ann.post('/api/readings').send({ date: '2026-10-15', slot: 'after_breakfast', value: 120 });
