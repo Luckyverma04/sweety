@@ -7,6 +7,9 @@ import { describeSeconds } from './visits.js';
 const estimate = (seconds) =>
   seconds === null ? NOT_OBSERVED : `${describeSeconds(seconds)} (estimated)`;
 
+// A count of what only a page can tell says so.
+const reported = (count) => observed(count, `${count} · ${SOURCES.browser}`);
+
 function Engagement({ summary }) {
   return (
     <Box title="Summary">
@@ -16,8 +19,8 @@ function Engagement({ summary }) {
           ['Days with a visit', observed(summary.activeDays)],
           ['Returning visits', observed(summary.returnVisits)],
           ['Time in visits', estimate(summary.estimatedSeconds)],
-          ['Pages opened', observed(summary.pageViews)],
-          ['Visits that left the reading form unsaved', observed(summary.visitsWithFormLeft)],
+          ['Pages opened', reported(summary.pageViews)],
+          ['Visits that left the reading form unsaved', reported(summary.visitsWithFormLeft)],
           ['Failed logins with this address', observed(summary.failedLogins)],
         ]}
       />

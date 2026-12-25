@@ -423,6 +423,10 @@ test('the journey tab of a person says where each thing comes from and what was 
   expect(await screen.findByRole('heading', { name: 'Summary' })).toBeVisible();
   const fact = (name) => screen.getByText(name).closest('div');
   expect(fact('Returning visits')).toHaveTextContent('Not observed');
+  expect(fact('Pages opened')).toHaveTextContent('2 · Reported by the browser');
+  expect(fact('Visits that left the reading form unsaved')).toHaveTextContent(
+    '1 · Reported by the browser'
+  );
   expect(fact('Time in visits')).toHaveTextContent('About 3 min (estimated)');
   expect(screen.getByText(/^Finished:/)).toHaveTextContent('Finished: Not observed');
   expect(screen.getByText(/^Opened: 1 time/)).toHaveTextContent('Reported by the browser');
