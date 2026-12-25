@@ -358,6 +358,7 @@
 @media (width < 40rem) {
   .sky-hero {
     --at: 10deg;
+    --cy: calc(100% + 140px);
   }
 }
 
