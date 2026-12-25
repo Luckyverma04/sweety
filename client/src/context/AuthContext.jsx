@@ -8,6 +8,7 @@ import {
   setSharingUsage,
 } from '../api.js';
 import { noteAppOpened } from '../usageEvents.js';
+import { USAGE_VERSION } from '../usageVersion.js';
 import { AuthContext } from './useAuth.js';
 
 const NOBODY = { user: null, today: null, hour: null, hasLoggedOut: false };
@@ -131,7 +132,8 @@ export function AuthProvider({ children }) {
   }
 
   async function chooseUsage(share) {
-    await api('/api/auth/usage', { method: 'PUT', body: { share } });
+    const body = share ? { share, version: USAGE_VERSION } : { share };
+    await api('/api/auth/usage', { method: 'PUT', body });
     setProfile((old) => ({ ...old, usage: share ? 'on' : 'off' }));
   }
 

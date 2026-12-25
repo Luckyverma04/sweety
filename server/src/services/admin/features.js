@@ -1,6 +1,7 @@
 import { config } from '../../config.js';
 import { pool } from '../../db.js';
 import { PERIOD_START } from '../../utils/adminQuery.js';
+import { agreedSql } from '../../utils/usageConsent.js';
 
 const WEEKS = 8;
 
@@ -36,7 +37,7 @@ async function countRetention() {
   const { rows } = await pool.query(
     `WITH people AS (
        SELECT id, (created_at AT TIME ZONE $1)::date AS joined FROM users
-       WHERE role = 'USER' AND shares_usage
+       WHERE role = 'USER' AND ${agreedSql()}
          AND created_at >= (SELECT min(at) FROM events WHERE kind = 'usage')
      ), used AS (
        SELECT DISTINCT user_id, (at AT TIME ZONE $1)::date AS day FROM events WHERE kind = 'usage'

@@ -5,6 +5,7 @@ import { seedDemoUser } from '../db/seedDemoUser.js';
 import { app } from '../src/app.js';
 import { config } from '../src/config.js';
 import { pool } from '../src/db.js';
+import { getUsageChoice } from '../src/services/users.js';
 
 const DEMO = { email: 'demo@example.com', password: 'demo-password' };
 
@@ -15,7 +16,7 @@ function removeNewParts() {
       request_stats, server_errors, app_settings, feedback;
     DROP FUNCTION protect_audit_log;
     ALTER TABLE users DROP COLUMN password_version, DROP COLUMN role, DROP COLUMN disabled_at,
-      DROP COLUMN shares_usage`);
+      DROP COLUMN shares_usage, DROP COLUMN usage_version`);
 }
 
 async function listColumns() {
@@ -80,4 +81,24 @@ test('every account from before is a USER and is not disabled', async () => {
 
   const { rows } = await pool.query('SELECT role, disabled_at FROM users');
   expect(rows).toEqual([{ role: 'USER', disabled_at: null }]);
+});
+
+test('a database from main keeps every answer and event, and a yes is asked again', async () => {
+  await pool.query('ALTER TABLE users DROP COLUMN usage_version');
+  await pool.query(`INSERT INTO users (name, email, password_hash, shares_usage) VALUES
+    ('yes', 'yes@example.com', 'x', true), ('no', 'no@example.com', 'x', false)`);
+  await pool.query(`INSERT INTO events (at, kind, name, user_id, browser, system, device)
+    SELECT now(), 'usage', 'reading_added', id, 'other', 'other', 'computer'
+    FROM users WHERE name = 'yes'`);
+
+  await createTables();
+  await createTables();
+
+  const { rows } = await pool.query(
+    `SELECT shares_usage AS "sharesUsage", usage_version AS "usageVersion", role
+     FROM users ORDER BY id`
+  );
+  const choices = rows.map((user) => getUsageChoice({ ...user, hasOwner: true }));
+  expect(choices).toEqual(['again', 'off']);
+  expect((await pool.query('SELECT count(*)::int AS rows FROM events')).rows).toEqual([{ rows: 1 }]);
 });

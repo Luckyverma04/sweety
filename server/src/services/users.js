@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { inTransaction, pool, UNIQUE_VIOLATION } from '../db.js';
 import { HttpError } from '../utils/httpError.js';
+import { hasAgreed, USAGE_VERSION } from '../utils/usageConsent.js';
 import { withStandards } from '../utils/settingList.js';
 import { isTooLongForBcrypt } from '../utils/validateUser.js';
 import { forgetUsage } from './record.js';
@@ -18,20 +19,33 @@ export async function isRightPassword(password, hash = NOBODYS_HASH) {
   return !isTooLongForBcrypt(password) && bcrypt.compare(password, hash);
 }
 
-// What /me says about counting: 'ask', 'on' or 'off'. Nothing without an owner, and nothing for
-// the owner, whose own use is never counted.
-export function getUsageChoice({ role, sharesUsage, hasOwner, settings }) {
+// What /me says about counting: 'ask', 'on' or 'off', and for a yes to less than is counted now
+// 'again'. Nothing without an owner, and nothing for the owner, whose own use is never counted.
+export function getUsageChoice(user) {
+  const { role, sharesUsage, hasOwner, settings } = user;
   if (!hasOwner || role !== 'USER') return undefined;
-  // While counting is switched off nobody is asked. Who has answered can still change the answer.
-  if (sharesUsage === null) return withStandards(settings).countUsage ? 'ask' : undefined;
-  return sharesUsage ? 'on' : 'off';
+  // While counting is switched off nobody is asked. Who has answered can still change the answer,
+  // and 'old' is the yes to less, which is then not asked about.
+  const { countUsage } = withStandards(settings);
+  if (sharesUsage === null) return countUsage ? 'ask' : undefined;
+  if (!sharesUsage) return 'off';
+  if (hasAgreed(user)) return 'on';
+  return countUsage ? 'again' : 'old';
 }
 
-// A No deletes what was counted, in the same transaction.
-export async function chooseUsage(userId, shares) {
+// version is the one that the page showed with its question. A yes from a page that was loaded
+// before the list grew counts only as a yes to the old list. A No deletes what was counted, in the
+// same transaction.
+export async function chooseUsage(userId, shares, version) {
   if (!shares) forgetUsage(userId);
+  let agreedTo = null;
+  if (shares) agreedTo = version === USAGE_VERSION ? USAGE_VERSION : 1;
   await inTransaction(async (client) => {
-    await client.query('UPDATE users SET shares_usage = $2 WHERE id = $1', [userId, shares]);
+    await client.query('UPDATE users SET shares_usage = $2, usage_version = $3 WHERE id = $1', [
+      userId,
+      shares,
+      agreedTo,
+    ]);
     if (!shares) {
       await client.query("DELETE FROM events WHERE user_id = $1 AND kind = 'usage'", [userId]);
     }

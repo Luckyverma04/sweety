@@ -79,9 +79,11 @@ function Statistics({ usageDays, accountDays, sendsEmails, isCountingOn = true }
           <p className="mb-3 font-semibold">Counting is switched off at the moment.</p>
         )}
         <p className="mb-3">
-          For {usageDays} days: which pages you open, which reports you view and save as a file, that
-          you added, changed or deleted a reading or sent a message, that a page had an error and of what kind, and how
-          long the app took to open. Each has the time and the kind of browser, system and device.
+          For {usageDays} days: which pages you open and in what order, which reports you view and
+          save as a file, that you added, changed or deleted a reading or sent a message, that you
+          opened the reading form or closed it without saving, that you changed the theme and to
+          which one, that a page had an error and of what kind, and how long the app took to open.
+          Each has the time and the kind of browser, system and device.
         </p>
         <Lines>
           <li>
@@ -89,7 +91,10 @@ function Statistics({ usageDays, accountDays, sendsEmails, isCountingOn = true }
             an internet address, a recording of your screen, or anything made to recognise your
             device.
           </li>
-          <li>Until you answer, and after a No, nothing of this is kept.</li>
+          <li>
+            Nothing of this is added until you say yes. A No deletes what was kept. If you said yes
+            before this list grew, nothing is added until you say yes again.
+          </li>
         </Lines>
       </Panel>
       <Panel title="Messages and numbers about the server">
@@ -117,6 +122,10 @@ function Statistics({ usageDays, accountDays, sendsEmails, isCountingOn = true }
             Your name, your address shortened, when you joined and were last active, whether you
             said yes to counting, your logins, and the entries and messages above. The whole address
             is shown only on request, which is recorded.
+          </li>
+          <li>
+            From the times of these entries the owner sees your visits, the pages in their order,
+            about how long a page was open (an estimate) and what you started and did not finish.
           </li>
           <li>
             If you enter a reading right after you measure, the time of the entry “a reading was

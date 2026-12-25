@@ -1,5 +1,6 @@
 import { config } from '../../config.js';
 import { pool } from '../../db.js';
+import { agreedSql } from '../../utils/usageConsent.js';
 import { PERIOD_START } from '../../utils/adminQuery.js';
 import { getRecordingState } from '../record.js';
 import { countLastDay, DAILY_LIMIT } from './emails.js';
@@ -13,7 +14,7 @@ async function countPeople() {
   const { rows } = await pool.query(
     `SELECT count(*)::int AS users,
        (count(*) FILTER (WHERE created_at > now() - interval '7 days'))::int AS "newThisWeek",
-       (count(*) FILTER (WHERE shares_usage))::int AS sharing
+       (count(*) FILTER (WHERE ${agreedSql()}))::int AS sharing
      FROM users WHERE role = 'USER'`
   );
   return rows[0];

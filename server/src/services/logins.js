@@ -6,7 +6,7 @@ import { STORED_SETTINGS } from './settings.js';
 // password.
 export async function findLoggedInUser({ userId, passwordVersion, loginId }) {
   const { rows } = await pool.query(
-    `SELECT id, name, email, role, shares_usage AS "sharesUsage",
+    `SELECT id, name, email, role, shares_usage AS "sharesUsage", usage_version AS "usageVersion",
        EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner",
        ${STORED_SETTINGS} AS settings
      FROM users

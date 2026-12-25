@@ -40,7 +40,7 @@ const addReading = (agent, slot = 'after_lunch') =>
 const send = (agent, body) => agent.post('/api/events').send(body);
 const logIn = (email, password = 'long-enough') =>
   request(app).post('/api/auth/login').set('User-Agent', PHONE).send({ email, password });
-const choose = (agent, share) => agent.put('/api/auth/usage').send({ share });
+const choose = (agent, share) => agent.put('/api/auth/usage').send({ share, version: 2 });
 
 async function setUp({ shares = true } = {}) {
   await makeOwner();
@@ -126,7 +126,7 @@ test('a no stops counting at once, and deletes what was counted and nothing else
 test('the database refuses usage of someone who does not share, whatever the request says', async () => {
   await setUp({ shares: false });
   const { rows } = await pool.query("SELECT id FROM users WHERE name = 'ann'");
-  const claims = { id: rows[0].id, role: 'USER', sharesUsage: true, hasOwner: true };
+  const claims = { id: rows[0].id, role: 'USER', sharesUsage: true, usageVersion: 2, hasOwner: true };
 
   record({ get: () => PHONE }, 'reading_added', { who: claims });
 
@@ -136,7 +136,7 @@ test('the database refuses usage of someone who does not share, whatever the req
 test('the owner’s own use is never stored', async () => {
   await makeOwner();
   const owner = await logInOwner();
-  await pool.query('UPDATE users SET shares_usage = true');
+  await pool.query('UPDATE users SET shares_usage = true, usage_version = 2');
 
   await addReading(owner);
 
