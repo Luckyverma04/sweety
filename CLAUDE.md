@@ -92,6 +92,7 @@ In the slot message, use the real slot name and the right article: "an After din
 - The JWT and its cookie both last 7 days. Log out cancels the JWT on the server too, in `cancelled_logins`.
 - Return 401 when the logged-in user no longer exists.
 - Take the user from `req.userId` only, never from the request body or URL.
+- A request that changes data is never sent again by itself. Only the first `GET /api/auth/me` of a visit is repeated, while a hosted server wakes up.
 - The client sends every request through `api.js`, which names the account on the page in `X-Account-Id`. The server uses it only to refuse a request, never to choose the user.
 - Refuse a request that changes something when another website sends it. Never let an answer be cached.
 - Limit failed logins, and registration tries (also refused ones), for each internet address. Wrong codes count with the logins, and requests for a password reset with the registrations. The tests set high limits in `vitest.config.js`.
@@ -148,6 +149,7 @@ In the slot message, use the real slot name and the right article: "an After din
 | Any other error | 500 | `null` | Something went wrong. Please try again. |
 | Server cannot be reached (shown by the client) | none | `null` | Cannot reach the server. Please try again in a moment. |
 | No answer within 10 seconds (shown by the client) | none | `null` | The server took too long to answer. Please try again. |
+| First answer of a visit takes over 4 seconds (shown by the client, while it waits) | none | none | The server is waking up. This can take a minute. |
 
 The client loads the page again on a 409 without a field, so no other error may use that.
 

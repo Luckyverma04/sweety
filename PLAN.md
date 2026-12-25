@@ -103,7 +103,8 @@ The README has the main ones under Notes.
 | Brevo key | Refused at start if it has a space, a line break or another such character | `fetch` quotes such a value in its error message, which goes to the log |
 | Month chart | In the Month-to-date and Monthly reports, one small line chart for each slot, all on the same scale | After breakfast, lunch and dinner lie close together, so 4 lines in one chart would cover each other |
 | A day without a reading | A gap in the line, never 0 | Nobody measured 0 |
-| No answer from the server | After 10 seconds there is a message. Nothing is sent again by itself | The save may have arrived. Trying again by hand is safe, because the same slot cannot be filled twice |
+| No answer from the server | After 10 seconds there is a message. A request that changes data is never sent again by itself | The save may have arrived. Trying again by hand is safe, because the same slot cannot be filled twice |
+| A server that is waking up | Only the first `GET /api/auth/me` of a visit waits: 35 seconds a try, 2 between tries, no new try after 90. After 4 seconds it says "The server is waking up. This can take a minute." A timeout or a page in place of an answer counts as waking, but not a 502 or a refused connection | A free hosted server needs about a minute, and reading changes nothing. A server that is really away must still show its error at once |
 | Demo user | `db:seed` refuses `NODE_ENV=production` and a database on another computer, unless `ALLOW_DEMO_SEED=true` | Its password is public |
 | The chart's file does not load | The numbers stay, with a message in place of the chart | A report with health data must not turn into an empty page |
 

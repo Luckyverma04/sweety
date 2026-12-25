@@ -1,5 +1,11 @@
-import { describe, expect, test, vi } from 'vitest';
-import { ACCOUNT_CHANGED, api, LOGIN_NEEDED, setAccountId } from '../src/api.js';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import {
+  ACCOUNT_CHANGED,
+  api,
+  getFirstProfile,
+  LOGIN_NEEDED,
+  setAccountId,
+} from '../src/api.js';
 import { fakeFetch, refusal, reply } from './fakeFetch.js';
 
 function listen(name) {
@@ -99,6 +105,75 @@ describe('no usable answer', () => {
       status: 0,
     });
     expect(timeout).toHaveBeenCalledWith(10_000);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the first question of a visit, while the server wakes up', () => {
+  const PROFILE = { user: null, today: '2026-10-15' };
+  const gatewayTimeout = () => new Response('<html>Gateway timeout</html>', { status: 504 });
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  test('asks again after an answer that is a page, with 35 seconds for each try', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    const fetch = fakeFetch(() =>
+      fetch.mock.calls.length === 1 ? gatewayTimeout() : reply(200, PROFILE)
+    );
+
+    const profile = getFirstProfile();
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    await expect(profile).resolves.toEqual(PROFILE);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(timeout).toHaveBeenCalledWith(35_000);
+  });
+
+  test('asks again after a try that took too long', async () => {
+    const fetch = fakeFetch(() =>
+      fetch.mock.calls.length === 1
+        ? Promise.reject(new DOMException('The operation timed out.', 'TimeoutError'))
+        : reply(200, PROFILE)
+    );
+
+    const profile = getFirstProfile();
+    await vi.advanceTimersByTimeAsync(2_000);
+
+    await expect(profile).resolves.toEqual(PROFILE);
+  });
+
+  test.each([
+    ['502, as Vite sends when the API is not running', () => new Response('', { status: 502 })],
+    ['no connection', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['a refusal of the server', () => refusal(401, 'Please log in to continue.')],
+  ])('fails at once on %s', async (name, answer) => {
+    const fetch = fakeFetch(answer);
+
+    await expect(getFirstProfile()).rejects.toBeInstanceOf(Error);
+    expect(fetch).toHaveBeenCalledOnce();
+  });
+
+  test('gives up after 90 seconds', async () => {
+    const fetch = fakeFetch(gatewayTimeout);
+
+    const failed = expect(getFirstProfile()).rejects.toMatchObject({ status: 0 });
+    await vi.advanceTimersByTimeAsync(90_000);
+    await failed;
+    const tries = fetch.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(tries).toBe(45);
+    expect(fetch).toHaveBeenCalledTimes(tries);
+  });
+
+  test.each(['POST', 'PUT', 'DELETE'])('a %s that gets such a page is sent once', async (method) => {
+    const fetch = fakeFetch(gatewayTimeout);
+
+    const failed = expect(api('/api/readings/1', { method })).rejects.toMatchObject({ status: 0 });
+    await vi.advanceTimersByTimeAsync(90_000);
+    await failed;
+
     expect(fetch).toHaveBeenCalledOnce();
   });
 });

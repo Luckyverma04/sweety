@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import App from '../src/App.jsx';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
 import { fakeFetch, holdAnswer, refusal, reply, sentBody } from './fakeFetch.js';
@@ -30,6 +30,29 @@ async function fillIn(user, fields) {
     await user.type(screen.getByLabelText(label, { exact: true }), text);
   }
 }
+
+test('says that the server is waking up when the first answer takes over 4 seconds', async () => {
+  vi.useFakeTimers();
+  const answer = holdAnswer();
+  fakeFetch(() => answer.answer);
+  render(
+    <MemoryRouter initialEntries={['/login']}>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </MemoryRouter>
+  );
+  expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+
+  await act(() => vi.advanceTimersByTimeAsync(4_000));
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'The server is waking up. This can take a minute.'
+  );
+
+  await act(async () => answer.send(refusal(401, 'Please log in to continue.')));
+  vi.useRealTimers();
+  expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+});
 
 describe.each([
   ['/login', 'Log in', 'Logging in…'],

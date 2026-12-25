@@ -14,7 +14,7 @@ import ResetPassword from './pages/ResetPassword.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 
 export default function App() {
-  const { isLoading, loadError } = useAuth();
+  const { isLoading, isSlow, loadError } = useAuth();
 
   // Until /me answers, nobody knows if the user is logged in, so no page may show yet.
   if (isLoading || loadError) {
@@ -27,7 +27,9 @@ export default function App() {
         {loadError ? (
           <LoadError error={{ message: loadError }} onRetry={() => window.location.reload()} />
         ) : (
-          <p className="text-ink-soft">Loading…</p>
+          <p className="text-ink-soft" role="status">
+            {isSlow ? 'The server is waking up. This can take a minute.' : 'Loading…'}
+          </p>
         )}
       </main>
     );

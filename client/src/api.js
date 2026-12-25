@@ -4,13 +4,18 @@ export const ACCOUNT_CHANGED = 'account-changed';
 const UNREACHABLE = 'Cannot reach the server. Please try again in a moment.';
 const TOO_SLOW = 'The server took too long to answer. Please try again.';
 const TIME_LIMIT = 10_000;
+// A free hosted server sleeps when nobody uses it, and needs about a minute to wake up.
+const WAKE_TRY_LIMIT = 35_000;
+const WAKE_PAUSE = 2_000;
+const WAKE_GIVE_UP = 90_000;
 
 class ApiError extends Error {
   // field is the form field to blame, or null. status is 0 when the server did not answer.
-  constructor(message, field, status) {
+  constructor(message, field, status, isMaybeWaking = false) {
     super(message);
     this.field = field;
     this.status = status;
+    this.isMaybeWaking = isMaybeWaking;
   }
 }
 
@@ -22,7 +27,7 @@ export function setAccountId(id) {
   accountId = id;
 }
 
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, { method = 'GET', body, timeLimit = TIME_LIMIT } = {}) {
   let response;
   let data;
   try {
@@ -33,14 +38,18 @@ export async function api(path, { method = 'GET', body } = {}) {
         ...(accountId && { 'X-Account-Id': accountId }),
       },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(TIME_LIMIT),
+      signal: AbortSignal.timeout(timeLimit),
     });
     // 204 means success with no body to read.
     data = response.status === 204 ? null : await response.json();
   } catch (error) {
     // No answer, or one that is not JSON: when the server is down, the proxy answers instead.
-    // Nothing is sent again by itself, because a save can have arrived although its answer did not.
-    throw new ApiError(error.name === 'TimeoutError' ? TOO_SLOW : UNREACHABLE, null, 0);
+    // Nothing is sent again here, because a save can have arrived although its answer did not.
+    const isTooSlow = error.name === 'TimeoutError';
+    // A server that wakes up is slow, or something in front of it answers with a page. 502 is not
+    // one of these: Vite sends it at once when the local API is not running.
+    const isMaybeWaking = isTooSlow || (response !== undefined && response.status !== 502);
+    throw new ApiError(isTooSlow ? TOO_SLOW : UNREACHABLE, null, 0, isMaybeWaking);
   }
 
   if (response.ok) return data;
@@ -51,4 +60,19 @@ export async function api(path, { method = 'GET', body } = {}) {
   // Every other 409 names the field that is already in use.
   if (response.status === 409 && !field) window.dispatchEvent(new Event(ACCOUNT_CHANGED));
   throw new ApiError(message, field, response.status);
+}
+
+// Only for the first question of a visit, who is logged in. It waits for a server that is waking up.
+// It changes nothing, so it can be asked again. A request that changes data is never repeated.
+export async function getFirstProfile() {
+  const start = Date.now();
+  for (;;) {
+    try {
+      return await api('/api/auth/me', { timeLimit: WAKE_TRY_LIMIT });
+    } catch (error) {
+      const isTooLate = Date.now() + WAKE_PAUSE - start >= WAKE_GIVE_UP;
+      if (!error.isMaybeWaking || isTooLate) throw error;
+      await new Promise((resolve) => setTimeout(resolve, WAKE_PAUSE));
+    }
+  }
 }
