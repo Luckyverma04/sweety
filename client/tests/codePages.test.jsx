@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { expect, test } from 'vitest';
 import App from '../src/App.jsx';
@@ -18,7 +18,9 @@ const browserHistory = {};
 
 function HistoryProbe() {
   const { state } = useLocation();
-  useEffect(() => {
+  // A layout effect runs in the same commit as the page. A later one could still be waiting when
+  // the heading is already found.
+  useLayoutEffect(() => {
     browserHistory.state = state;
   }, [state]);
   return null;
@@ -29,6 +31,8 @@ function HistoryProbe() {
 async function visit(pathname, { state, answers = [] } = {}) {
   const queue = [refusal(401, 'Please log in to continue.'), ...answers];
   const fetch = fakeFetch(() => queue.shift());
+  // What an earlier test has left there must not count for this one.
+  delete browserHistory.state;
   render(
     <MemoryRouter initialEntries={[{ pathname, state }]}>
       <AuthProvider>
@@ -64,7 +68,8 @@ test('a new account needs the code from the email, but not the password again', 
   await user.click(button('Verify email'));
 
   expect(await screen.findByText(WRONG_CODE)).toBeVisible();
-  expect(field('6-digit code')).toHaveFocus();
+  // The focus moves in an effect, which may run after the message is there.
+  await waitFor(() => expect(field('6-digit code')).toHaveFocus());
   expect(fetch.mock.calls[2][0]).toBe('/api/auth/verify-email');
   expect(sentBody(fetch, 2)).toEqual({ email: EMAIL, password: PASSWORD, code: '123456' });
 });
