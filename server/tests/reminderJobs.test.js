@@ -5,7 +5,7 @@ import { config } from '../src/config.js';
 import { pool } from '../src/db.js';
 import { writeEmails } from '../src/services/emailLog.js';
 import { DAILY_REMINDER_EMAILS, EMAILS_PER_RUN, sendReminderEmails } from '../src/services/reminderEmails.js';
-import { addAppReminders } from '../src/services/reminders.js';
+import { addAppReminders, listDueTimes } from '../src/services/reminders.js';
 import { DEFAULT_SLOTS } from '../src/utils/reminderTimes.js';
 import { makeUnsubscribeToken } from '../src/utils/unsubscribeToken.js';
 import { fakeBrevo, sentEmails } from './fakeBrevo.js';
@@ -224,6 +224,17 @@ test('a reading of another day or another person does not count', async () => {
   await run();
 
   expect(sentEmails.map((email) => email.address)).toEqual(['p1@example.com']);
+});
+
+test('due times are worked out only for the zones of people who can be reminded', async () => {
+  const [, ben] = await addPeople(2, { zone: 'Europe/London' });
+  await pool.query("UPDATE users SET time_zone = 'Asia/Tokyo', disabled_at = now() WHERE id = $1", [
+    ben,
+  ]);
+
+  const due = JSON.parse(await listDueTimes(new Date()));
+
+  expect([...new Set(due.map((one) => one.zone))]).toEqual(['Europe/London']);
 });
 
 test('nothing for a disabled account or the owner', async () => {

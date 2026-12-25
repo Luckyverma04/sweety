@@ -28,12 +28,12 @@ export const DUE = `
     AND ($3::int IS NULL OR u.id = $3)
     AND NOT ${hasReading('u.id', 'd.date', 't.slot')}`;
 
-// The due times of every time zone that someone with reminders is in, as JSON for DUE.
+// The due times of every time zone that someone who can be reminded is in, as JSON for DUE.
 export async function listDueTimes(now, { userId = null, isCatchUp = false } = {}) {
   const { rows } = await pool.query(
     `SELECT DISTINCT COALESCE(u.time_zone, $1) AS zone
      FROM users u JOIN reminder_settings s ON s.user_id = u.id AND s.is_on
-     WHERE $2::int IS NULL OR u.id = $2`,
+     WHERE u.role = 'USER' AND u.disabled_at IS NULL AND ($2::int IS NULL OR u.id = $2)`,
     [config.timeZone, userId]
   );
   return JSON.stringify(rows.flatMap(({ zone }) => findDueTimes(zone, now, { isCatchUp })));
