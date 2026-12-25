@@ -15,7 +15,7 @@ export default function EmptyReport({ to }) {
 
   return (
     <section className="tile grid items-center overflow-hidden md:grid-cols-[1fr_1.2fr]">
-      <Scene name="empty-report" className="h-52 w-full md:h-full md:min-h-72 print:hidden" />
+      <Scene name="empty-report" className="scene-fade-down h-40 w-full md:h-full md:min-h-72 print:hidden" />
       <div className="p-5 sm:p-8">
         <p className="text-2xl font-bold">No readings for this period yet.</p>
         <p className="mt-2 max-w-prose text-ink-soft">

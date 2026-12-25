@@ -1,46 +1,89 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useState } from 'react';
 import { addDays, formatDate, formatMonth, listDays } from '../dates.js';
 import { buttonClass } from './buttonClass.js';
-import DateNav from './DateNav.jsx';
+import DatePicker from './DatePicker.jsx';
 
 const LETTERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const ARROW = 'w-11 aria-disabled:cursor-default aria-disabled:opacity-40';
+
+// The one date control of the Dashboard: the days of the week, arrows for another week, and a
+// button that opens a field for any date.
+function WeekHead({ monday, date, today, onPick, isPicking, onTogglePicker }) {
+  const previous = addDays(date, -7);
+  const next = addDays(date, 7) < today ? addDays(date, 7) : today;
+  const isLastWeek = addDays(monday, 6) >= today;
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-2">
+      <h2 className="font-semibold max-sm:text-sm">
+        {date === today ? 'This week' : 'Week'}
+        <span className="font-normal text-ink-soft"> · {formatMonth(monday)}</span>
+      </h2>
+      <div className="ml-auto flex print:hidden">
+        {date !== today && (
+          <button className={buttonClass('ghost', 'px-2')} type="button" onClick={() => onPick(today)}>
+            Today
+          </button>
+        )}
+        <button
+          className={buttonClass('ghost', ARROW)}
+          type="button"
+          aria-label="Previous week"
+          onClick={() => onPick(previous)}
+        >
+          <ChevronLeft className="size-5" />
+        </button>
+        <button
+          className={buttonClass('ghost', ARROW)}
+          type="button"
+          aria-label="Next week"
+          aria-disabled={isLastWeek}
+          onClick={() => !isLastWeek && onPick(next)}
+        >
+          <ChevronRight className="size-5" />
+        </button>
+        <button
+          className={buttonClass('ghost', 'w-11 aria-expanded:bg-accent-soft')}
+          type="button"
+          aria-label="Choose a date"
+          aria-expanded={isPicking}
+          onClick={onTogglePicker}
+        >
+          <CalendarDays className="size-5" />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // The week of the selected date: how many readings each day has, and a way to open it. readings is
 // undefined until they have loaded.
 export default function WeekTile({ monday, date, today, readings, onPick, children }) {
-  const previous = addDays(date, -7);
-  const next = addDays(date, 7) < today ? addDays(date, 7) : today;
-  const isLastWeek = addDays(monday, 6) >= today;
-  const arrow = 'w-11 aria-disabled:cursor-default aria-disabled:opacity-40';
+  const [isPicking, setIsPicking] = useState(false);
 
   return (
-    <section className="glass flex flex-col gap-2 rounded-card p-3 sm:p-4" aria-label="Week">
-      <div className="flex items-center justify-between">
-        <h2 className="font-semibold">
-          {date === today ? 'This week' : 'Week'}
-          <span className="font-normal text-ink-soft"> · {formatMonth(monday)}</span>
-        </h2>
-        <div className="-my-2 flex print:hidden">
-          <button
-            className={buttonClass('ghost', arrow)}
-            type="button"
-            aria-label="Previous week"
-            onClick={() => onPick(previous)}
-          >
-            <ChevronLeft className="size-5" />
-          </button>
-          <button
-            className={buttonClass('ghost', arrow)}
-            type="button"
-            aria-label="Next week"
-            aria-disabled={isLastWeek}
-            onClick={() => !isLastWeek && onPick(next)}
-          >
-            <ChevronRight className="size-5" />
-          </button>
+    <section className="glass flex flex-col gap-1.5 rounded-card p-2 sm:gap-2 sm:p-4" aria-label="Week">
+      <WeekHead
+        monday={monday}
+        date={date}
+        today={today}
+        onPick={onPick}
+        isPicking={isPicking}
+        onTogglePicker={() => setIsPicking(!isPicking)}
+      />
+      {isPicking && (
+        <div className="flex">
+          <DatePicker
+            label="Show readings for"
+            date={date}
+            autoFocus
+            // While a date is typed, the page follows every step. None of them is worth a Back.
+            onPick={(picked) => onPick(picked, { replace: true })}
+          />
         </div>
-      </div>
-      <div className="grid grid-cols-7 gap-1 text-center">
+      )}
+      <div className="grid grid-cols-7 gap-1 text-center lg:flex-1">
         {listDays(monday, addDays(monday, 6)).map((day, index) => {
           const count = readings?.filter((reading) => reading.date === day).length;
           const isFuture = day > today;
@@ -49,7 +92,7 @@ export default function WeekTile({ monday, date, today, readings, onPick, childr
               key={day}
               type="button"
               className={
-                'grid min-h-15 content-center rounded-xl bg-quiet text-sm leading-5 ' +
+                'grid min-h-14 content-center rounded-xl bg-quiet text-sm leading-4 sm:leading-5 ' +
                 'hover:bg-accent-soft disabled:cursor-default disabled:bg-transparent ' +
                 'disabled:text-ink-soft aria-[current=date]:bg-accent ' +
                 'aria-[current=date]:text-on-accent'
@@ -68,7 +111,6 @@ export default function WeekTile({ monday, date, today, readings, onPick, childr
           );
         })}
       </div>
-      <DateNav label="Show readings for" />
       {children}
     </section>
   );

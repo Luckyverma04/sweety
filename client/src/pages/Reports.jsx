@@ -6,7 +6,7 @@ import PageHeader from '../components/PageHeader.jsx';
 import ReportDetails from '../components/ReportDetails.jsx';
 import Skeleton, { SkeletonPanel, SkeletonTable } from '../components/Skeleton.jsx';
 import { useAuth } from '../context/useAuth.js';
-import { formatDay, formatFullDate } from '../dates.js';
+import { formatDay } from '../dates.js';
 import { useApi } from '../hooks/useApi.js';
 import { useSelectedDate } from '../hooks/useSelectedDate.js';
 import { getCoveredDays, REPORTS } from '../reports.js';
@@ -25,13 +25,13 @@ function ReportChoices({ type, date }) {
   const id = useId();
 
   return (
-    <nav className="grid gap-2 min-[30rem]:grid-cols-3 print:hidden" aria-label="Report">
+    <nav className="grid grid-cols-[1fr_1.35fr_1.1fr] gap-1.5 sm:grid-cols-3 sm:gap-2 print:hidden" aria-label="Report">
       {REPORTS.map((one) => (
         <Link
           key={one.type}
           className={
-            'flex min-h-11 items-center justify-between gap-x-3 rounded-xl border ' +
-            'border-line-strong bg-surface px-3 py-1.5 hover:bg-quiet min-[30rem]:block ' +
+            'min-h-11 rounded-xl border border-line-strong bg-surface px-2 py-1 ' +
+            'leading-5 hover:bg-quiet max-sm:text-sm sm:px-3 sm:py-1.5 ' +
             'aria-[current=page]:border-accent aria-[current=page]:bg-accent-soft ' +
             'aria-[current=page]:ring-1 aria-[current=page]:ring-accent'
           }
@@ -41,7 +41,7 @@ function ReportChoices({ type, date }) {
           aria-describedby={`${id}-${one.type}`}
         >
           <span className="block font-bold">{one.label}</span>
-          <span className="block min-h-5 text-sm text-ink-soft" id={`${id}-${one.type}`}>
+          <span className="block min-h-5 text-xs text-ink-soft sm:text-sm" id={`${id}-${one.type}`}>
             {describeDays(getCoveredDays(one.type, date))}
           </span>
         </Link>
@@ -57,8 +57,8 @@ function ReportShape({ type }) {
       <p className="sr-only" role="status">
         Loading…
       </p>
-      <Skeleton className="h-23 w-64 sm:h-13" />
-      <div className="grid grid-cols-3 gap-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-4">
+      {/* On a phone the buttons of the report come first, in a line of their own. */}
+      <div className="grid grid-cols-3 gap-3 max-md:mt-15 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-4">
         {['average', 'highest', 'lowest', 'count'].map((number) => (
           <div key={number} className="tile p-4 first:col-span-3 lg:first:col-span-1">
             <Skeleton className="h-6 w-16" />
@@ -88,20 +88,17 @@ function Report({ type, covers }) {
       <PageHeader
         title="Reports"
         art="reports"
-        // The server has accepted the date once there is data.
-        subtitle={`Selected date: ${formatFullDate(date)}`}
-        isPending={!data}
+        subtitle={covers}
       >
         <ReportChoices type={type} date={date} />
       </PageHeader>
-      <div className="tile mb-4 p-2 sm:inline-block print:hidden">
+      <div className="tile mb-4 p-2 sm:w-fit print:hidden">
         <DateNav label="Selected date" step={type === 'monthly' ? 'month' : 'day'} />
       </div>
       {error && <LoadError error={error} onRetry={reload} />}
       {data && (
         <ReportDetails
           type={type}
-          covers={covers}
           report={data.report}
           canSave={!settings?.isCsvOff}
         />

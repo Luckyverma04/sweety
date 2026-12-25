@@ -1,4 +1,4 @@
-import Land from './Land.jsx';
+import { findArt } from '../../art.js';
 import { STAR_GROUPS } from './stars.js';
 
 const TIMES = ['dusk', 'day', 'night'];
@@ -6,7 +6,7 @@ const TIMES = ['dusk', 'day', 'night'];
 // 3 long, flat clouds.
 function Clouds() {
   return (
-    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" fill="var(--cloud)">
+    <svg className="sky-clouds" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
       <path
         className="sky-cloud-left"
         d="M180 330c60-26 130-22 176-14 40-22 104-24 150 0 60-4 120 6 160 18-140 14-360 14-486-4Z" />
@@ -36,16 +36,27 @@ function Moon() {
   );
 }
 
-// The sky and the valley behind the words of a .sky-frame. It is only a picture, so screen readers
-// skip all of it. sky.css places and animates the layers. rises: the sun comes up once.
-export default function Sky({ prop = 'none', rises = false }) {
+// The mountains of one time of day. They are transparent above the horizon, so the sun and moon
+// set behind them.
+function Mountains({ time }) {
+  const phone = findArt(`hero-${time}-phone`);
+  return (
+    <picture className={`sky-mountains-${time}`}>
+      {phone && <source media="(max-width: 47.99rem)" srcSet={phone} />}
+      <img src={findArt(`hero-${time}`)} alt="" decoding="async" />
+    </picture>
+  );
+}
+
+// The sky and the land behind the words of a .sky-frame. It is only a picture, so screen readers
+// skip all of it. sky.css places and animates the layers, from back to front: the sky and stars,
+// the sun and moon, the clouds and the mountains. rises: the sun comes up once.
+export default function Sky({ rises = false }) {
   return (
     <div className="sky" aria-hidden="true">
       {/* Dusk lies under day and night, and shows by itself when the day fades. */}
       {TIMES.map((time) => (
-        <div key={time} className={`sky-air sky-${time}`}>
-          <Clouds />
-        </div>
+        <div key={time} className={`sky-air sky-${time}`} />
       ))}
       <div className="sky-stars">
         {STAR_GROUPS.map((stars, group) => (
@@ -70,11 +81,11 @@ export default function Sky({ prop = 'none', rises = false }) {
           <Moon />
         </div>
       </div>
-      {TIMES.map((time) => (
-        <div key={time} className={`sky-landscape sky-${time}`}>
-          <Land prop={prop} />
-        </div>
-      ))}
+      <Clouds />
+      <div className="sky-mountains">
+        <Mountains time="day" />
+        <Mountains time="night" />
+      </div>
     </div>
   );
 }

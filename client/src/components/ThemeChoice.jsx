@@ -9,7 +9,7 @@ export default function ThemeChoice() {
 
   return (
     <RadioGroup.Root
-      className="grid gap-2 sm:grid-cols-3"
+      className="grid grid-cols-3 gap-2"
       aria-label="Theme"
       value={theme}
       onValueChange={changeTheme}
@@ -19,8 +19,9 @@ export default function ThemeChoice() {
           key={value}
           value={value}
           className={
-            'flex min-h-20 flex-col items-center justify-center gap-2 rounded-2xl border ' +
-            'border-line-strong px-2 py-3 text-center font-semibold hover:bg-quiet ' +
+            'flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border ' +
+            'border-line-strong px-1 py-2 text-center leading-5 font-semibold max-sm:text-sm ' +
+            'hover:bg-quiet sm:min-h-20 ' +
             'data-[state=checked]:border-accent data-[state=checked]:bg-accent-soft ' +
             'data-[state=checked]:ring-1 data-[state=checked]:ring-accent'
           }
