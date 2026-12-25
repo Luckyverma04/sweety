@@ -112,6 +112,17 @@ CREATE TABLE IF NOT EXISTS events (
 CREATE INDEX IF NOT EXISTS events_at ON events (at);
 CREATE INDEX IF NOT EXISTS events_user_id ON events (user_id, id);
 
+-- What came of each email: no address and no code. reason is Brevo's short code.
+CREATE TABLE IF NOT EXISTS email_log (
+  id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  at      TIMESTAMPTZ NOT NULL,
+  purpose TEXT NOT NULL CHECK (purpose IN ('verify', 'account_exists', 'reset', 'password_changed')),
+  result  TEXT NOT NULL CHECK (result IN ('sent', 'refused', 'no_answer')),
+  reason  TEXT CHECK (reason ~ '^[a-z_]+$'),
+  took_ms INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS email_log_at ON email_log (at);
+
 -- What the owner did. user_id has no foreign key, so a line stays when the account is deleted.
 CREATE TABLE IF NOT EXISTS audit_log (
   id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

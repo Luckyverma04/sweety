@@ -4,7 +4,8 @@ import { pool } from '../src/db.js';
 import { resetRecording } from '../src/services/record.js';
 
 const TABLES = `readings, users, cancelled_logins, email_codes, registrations, owner_login,
-  owner_sessions, logins, audit_log, events`;
+  owner_sessions, logins, audit_log, events,
+  email_log`;
 
 // CREATE TABLE IF NOT EXISTS keeps old tables, so drop them to test the current schema.sql.
 beforeAll(async () => {

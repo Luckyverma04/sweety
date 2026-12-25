@@ -10,9 +10,15 @@ import Strip from '../Strip.jsx';
 import { useOwner, useOwnerData } from '../useOwner.js';
 
 // What is out of the ordinary, each with the page that says more.
-function toNeeds({ failedLogins, isFull }) {
+function toNeeds({ failedLogins, failedEmails, isFull }) {
   const { accounts, most } = failedLogins;
   return [
+    failedEmails > 0 && {
+      text: `${failedEmails} ${failedEmails === 1 ? 'email' : 'emails'} failed in 24 hours`,
+      to: '/owner/emails',
+      page: 'Emails',
+      isDanger: true,
+    },
     accounts > 0 && {
       text:
         accounts === 1
@@ -52,6 +58,8 @@ function Numbers({ data }) {
     ['Database answers', `${data.running.databaseMs} ms`],
     ['Server is up since', formatWhen(data.running.upSince, timeZone)],
   ];
+  const { emails } = data.running;
+  if (emails) running.push(['Emails, last 24 hours', `${emails.sent} of ${emails.limit}`]);
 
   return (
     <>

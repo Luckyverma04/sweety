@@ -1,6 +1,7 @@
 import { pool } from '../db.js';
 import { describeDevice } from '../utils/describeDevice.js';
 import { EVENTS } from '../utils/eventList.js';
+import { resetEmailLog, writeEmails } from './emailLog.js';
 import { writeSeen } from './seenLogins.js';
 
 // Events are noted in memory and written together now and then, so that no request waits for them
@@ -36,6 +37,7 @@ export function resetRecording() {
   windowStartedAt = 0;
   notRecorded = 0;
   checkSizeAgain();
+  resetEmailLog();
 }
 
 // After old rows were deleted.
@@ -138,6 +140,7 @@ export function flush() {
   writing = writing.then(async () => {
     await writeEvents();
     await writeSeen();
+    await writeEmails();
   });
   return writing;
 }

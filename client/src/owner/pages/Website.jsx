@@ -1,5 +1,4 @@
 import Box, { Facts } from '../Box.jsx';
-import DataTable from '../DataTable.jsx';
 import { BROWSERS, DEVICES, SYSTEMS } from '../deviceWords.js';
 import { describeDetail } from '../eventWords.js';
 import { PeriodFilter } from '../Filter.jsx';

@@ -8,6 +8,7 @@ import { OWNER_LOCKED, ownerApi } from './ownerApi.js';
 import OwnerLayout from './OwnerLayout.jsx';
 import OwnerLogin from './OwnerLogin.jsx';
 import Activity from './pages/Activity.jsx';
+import Emails from './pages/Emails.jsx';
 import Features from './pages/Features.jsx';
 import Overview from './pages/Overview.jsx';
 import Person from './pages/Person.jsx';
@@ -76,6 +77,7 @@ export default function OwnerApp() {
           <Route path="activity" element={<Activity />} />
           <Route path="website" element={<Website />} />
           <Route path="features" element={<Features />} />
+          <Route path="emails" element={<Emails />} />
           <Route path="users" element={<Users />} />
           <Route path="users/:id" element={<Person />} />
           <Route path="sessions" element={<Sessions />} />

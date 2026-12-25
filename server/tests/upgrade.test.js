@@ -11,7 +11,7 @@ const DEMO = { email: 'demo@example.com', password: 'demo-password' };
 // Turns the tables back into those of the first version of Sweety: users and readings only.
 function removeNewParts() {
   return pool.query(`DROP TABLE cancelled_logins, email_codes, registrations, owner_login,
-      owner_sessions, logins, audit_log, events;
+      owner_sessions, logins, audit_log, events, email_log;
     DROP FUNCTION protect_audit_log;
     ALTER TABLE users DROP COLUMN password_version, DROP COLUMN role, DROP COLUMN disabled_at,
       DROP COLUMN shares_usage`);

@@ -69,6 +69,7 @@ function withoutNoise(text) {
 async function everyRow() {
   const tables = [
     'events',
+    'email_log',
     'logins',
     'audit_log',
     'owner_login',

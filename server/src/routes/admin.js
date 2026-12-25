@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { requireFreshCode, requireOwner, requireOwnerSession } from '../middleware/requireOwner.js';
 import { listEvents, openActivity } from '../services/admin/activity.js';
 import { listAudit, writeAudit } from '../services/admin/audit.js';
+import { readEmails } from '../services/admin/emails.js';
 import { readFeatures } from '../services/admin/features.js';
 import { readOverview } from '../services/admin/overview.js';
 import {
@@ -78,6 +79,10 @@ adminRouter.get('/website', async (req, res) => {
 
 adminRouter.get('/features', async (req, res) => {
   res.json(await readFeatures(readDays(req.query.days)));
+});
+
+adminRouter.get('/emails', async (req, res) => {
+  res.json(await readEmails(readDays(req.query.days)));
 });
 
 adminRouter.get('/events', async (req, res) => {

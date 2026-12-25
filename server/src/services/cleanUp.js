@@ -14,6 +14,9 @@ export async function cleanUp() {
        WHERE at < now() - make_interval(days => CASE kind WHEN 'usage' THEN $1::int ELSE $2::int END)`,
       [USAGE_DAYS, ACCOUNT_DAYS]
     );
+    await pool.query('DELETE FROM email_log WHERE at < now() - make_interval(days => $1)', [
+      USAGE_DAYS,
+    ]);
     await pool.query('DELETE FROM logins WHERE expires_at < now()');
     lastCleanUpAt = new Date();
     checkSizeAgain();
