@@ -32,4 +32,5 @@ export async function openActivity(userId) {
          AND at > now() - interval '1 hour')`,
     [user.id]
   );
+  return user;
 }
