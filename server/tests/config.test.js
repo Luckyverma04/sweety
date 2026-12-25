@@ -183,3 +183,15 @@ test.each([
 ])('does not start with %s as APP_URL', async (address) => {
   await expect(loadWithAppUrl(address)).rejects.toThrow('APP_URL must be an address');
 });
+
+// With 0, no code would ever work, or two clicks would send two emails of which one code works.
+test.each(['OTP_EXPIRY_MINUTES', 'OTP_MAX_ATTEMPTS', 'OTP_RESEND_COOLDOWN_SECONDS'])(
+  'does not start with 0 as %s',
+  async (name) => {
+    await expect(loadWithEmail({ [name]: '0' })).rejects.toThrow(
+      `${name} must be a whole number from 1`
+    );
+    vi.resetModules();
+    await expect(loadWithEmail({ [name]: '1' })).resolves.toBeDefined();
+  }
+);

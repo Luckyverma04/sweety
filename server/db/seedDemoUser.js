@@ -64,11 +64,12 @@ export async function seedDemoUser(today) {
     await client.query('BEGIN');
     await replaceDemoUser(client, passwordHash, readings);
     await client.query('COMMIT');
-  } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
-  } finally {
     client.release();
+  } catch (error) {
+    // Closing the connection undoes the transaction, also when the database no longer answers. With
+    // the error, the pool closes it and does not use it again.
+    client.release(error);
+    throw error;
   }
   return readings.length;
 }

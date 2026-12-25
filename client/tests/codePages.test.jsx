@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { useEffect } from 'react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { expect, test } from 'vitest';
 import App from '../src/App.jsx';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
@@ -12,6 +13,17 @@ const ACCOUNT = { id: 1, name: 'Test User', email: EMAIL };
 const WRONG_CODE = 'This code is wrong or has expired. Check it, or send a new one.';
 const waiting = () => ({ email: EMAIL, resendAt: Date.now() + 60_000 });
 
+// What the page has put into the browser's history, which outlives a refresh and a log out.
+const browserHistory = {};
+
+function HistoryProbe() {
+  const { state } = useLocation();
+  useEffect(() => {
+    browserHistory.state = state;
+  }, [state]);
+  return null;
+}
+
 // Opens the app at an address, for a person who is not logged in. answers has what the server says,
 // in order, after the first request, which asks who is logged in.
 async function visit(pathname, { state, answers = [] } = {}) {
@@ -21,6 +33,7 @@ async function visit(pathname, { state, answers = [] } = {}) {
     <MemoryRouter initialEntries={[{ pathname, state }]}>
       <AuthProvider>
         <App />
+        <HistoryProbe />
       </AuthProvider>
     </MemoryRouter>
   );
@@ -100,6 +113,27 @@ test('after the wait, a new code is asked for and the wait starts again', async 
   expect(await screen.findByRole('button', { name: 'Send a new code in 60 min' })).toBeVisible();
   expect(fetch.mock.calls[1][0]).toBe('/api/auth/login');
   expect(sentBody(fetch, 1)).toMatchObject({ email: EMAIL, password: PASSWORD });
+});
+
+test.each([
+  ['/register', 'Create account', { Name: 'Test User', Email: EMAIL }],
+  ['/login', 'Log in', { Email: EMAIL }],
+])('%s keeps no password in the history of the browser', async (path, send, fields) => {
+  const answers = [reply(202, { resendInSeconds: 0 }), reply(202, { resendInSeconds: 60 })];
+  const { user } = await visit(path, { answers });
+  for (const [label, text] of Object.entries(fields)) await user.type(field(label), text);
+  await user.type(field(/^Password/), PASSWORD);
+  await user.click(button(send));
+  await findHeading('Check your email');
+
+  expect(Object.keys(browserHistory.state).sort()).toEqual(['email', 'resendAt']);
+
+  // A new code writes the history again.
+  await user.click(button('Send a new code'));
+  await screen.findByRole('button', { name: /^Send a new code in/ });
+
+  expect(Object.keys(browserHistory.state).sort()).toEqual(['email', 'resendAt']);
+  expect(JSON.stringify(browserHistory.state)).not.toContain(PASSWORD);
 });
 
 test('the code page without an email leads to Login', async () => {

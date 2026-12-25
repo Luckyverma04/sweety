@@ -167,6 +167,29 @@ describe('the first question of a visit, while the server wakes up', () => {
     expect(fetch).toHaveBeenCalledTimes(tries);
   });
 
+  test('gives up after 90 seconds in all, also when no try is ever answered', async () => {
+    // The time limit of the browser, on the clock of this test.
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((limit) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException('Too long.', 'TimeoutError')), limit);
+      return controller.signal;
+    });
+    fakeFetch(
+      (path, { signal }) =>
+        new Promise((resolve, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason));
+        })
+    );
+    let failure;
+    getFirstProfile().catch((error) => (failure = error));
+
+    await vi.advanceTimersByTimeAsync(89_999);
+    expect(failure).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(failure).toMatchObject({ message: 'The server took too long to answer. Please try again.' });
+  });
+
   test.each(['POST', 'PUT', 'DELETE'])('a %s that gets such a page is sent once', async (method) => {
     const fetch = fakeFetch(gatewayTimeout);
 

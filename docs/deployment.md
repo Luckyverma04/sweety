@@ -63,12 +63,20 @@ Environment variables:
 | `JWT_SECRET` | A new long random text, not the one of your computer. The README shows how to make one |
 | `APP_TIMEZONE` | `Asia/Kolkata` |
 | `TRUST_PROXY` | `4`, then do checks 7 and 8 |
-| `EMAIL_VERIFICATION` | `false`, or `true` with the 3 Brevo values below |
+| `EMAIL_VERIFICATION` | `false` at first. `true` needs the 3 Brevo values below: read [the gap that stays](#6-checks-after-deploying) before you turn it on |
 | `APP_URL` | Empty for now, see step 4 |
 
 Do not set `PORT`: Render sets it.
 
-Open `https://YOUR-SERVICE.onrender.com/api/health` and expect `{"ok":true}`. If the build cannot reach the variables, run `npm run db:setup` once from your own computer with the Neon address, and use `npm ci` as the Build Command.
+Open `https://YOUR-SERVICE.onrender.com/api/health` and expect `{"ok":true}`.
+
+**If the build cannot reach the variables**, make the tables from your own computer and use `npm ci` as the Build Command:
+
+1. In `server/.env`, note your own `DATABASE_URL`, and put the pooled Neon address in its place.
+2. In `server`, run `npm run db:setup`. It prints `Tables are ready.`
+3. Put your own `DATABASE_URL` back at once. With the Neon address left there, `npm run dev` and `npm run db:seed` work on the real database.
+
+Do this again after an update that changes `server/db/schema.sql`.
 
 ## 3. AWS Amplify: the client
 
@@ -92,6 +100,8 @@ The first passes `/api` on. The second sends every address without a dot to the 
 Put the Amplify address, such as `https://main.abc123.amplifyapp.com`, into `APP_URL` on Render, with nothing after it, and deploy again. With another address or your own domain, change it too.
 
 ## 5. Brevo: the emails (only with email codes)
+
+On a public site, do this only after checks 7 and 8, and read "A gap that stays" below them.
 
 1. Create a free account.
 2. Under **Senders, Domains & Dedicated IPs**, add the address that sends the emails, and verify it. An own domain is safer than a free mail address.
@@ -118,7 +128,12 @@ Then register with an inbox of your own, enter the code, log out and use "Forgot
 | 9 | Close everything for 20 minutes, then open `A` | "The server is waking up", then Login, within about a minute | Note the status of the `me` request |
 | 10 | Open `A/reports/monthly` directly, and look at the headers of `A` | The page, with its Content-Security-Policy | Check the second rule, or `customHttp.yml` |
 
-**A gap that stays:** the Render address is public. Someone who calls it directly has one proxy fewer, so with `TRUST_PROXY=4` a forged header escapes the limit on failed logins. Codes stay safe, because their attempts are counted in the database. Guessing a password is then slowed only by bcrypt.
+**A gap that stays:** the Render address is public. Someone who calls it directly has one proxy fewer, so with `TRUST_PROXY=4` a forged header escapes the limits for each internet address, both `LOGIN_LIMIT` and `REGISTER_LIMIT`:
+
+- Guessing a password is then slowed only by bcrypt.
+- With email codes on, anyone could use up the emails of the day (Brevo's free plan sends 300), and send one email each to many strangers.
+
+Codes stay safe, because their attempts are counted in the database, and so does the number of emails to one address. So on a public site, keep `EMAIL_VERIFICATION=false` until `TRUST_PROXY` has been checked (checks 7 and 8). The checks do not close this gap for direct calls: turn email codes on only if you accept it, and watch the number of emails in Brevo.
 
 ## The sleeping server
 
@@ -157,5 +172,6 @@ As read on 25 December 2026. Check the price pages before you rely on them, and 
 - **A bad version of the client:** in Amplify, open an earlier build and choose "Redeploy this version".
 - **A bad version of the server:** in Render, deploy an earlier commit by hand.
 - **The database:** `db:setup` only adds tables and columns, so nothing has to be undone for an earlier version.
+- **After going back to an older server version**, also set a new `JWT_SECRET`: a version from before the password reset does not know that a reset ended a login, so such a login works again.
 - **Everyone must log in again:** set a new `JWT_SECRET` on Render.
 - **Take the site down:** delete the Amplify app and suspend the Render service. The data stays in Neon.

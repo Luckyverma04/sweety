@@ -25,7 +25,8 @@ export default function Readings() {
     <>
       <PageHeader
         title="Readings"
-        subtitle={day.data && `${formatFullDate(date)}: ${day.data.readings.length} of 4 recorded`}
+        subtitle={`${formatFullDate(date)}: ${day.data?.readings.length ?? 0} of 4 recorded`}
+        isPending={!day.data}
       >
         <DateNav label="Show readings for" />
       </PageHeader>
