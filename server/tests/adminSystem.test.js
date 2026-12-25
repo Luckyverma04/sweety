@@ -21,7 +21,7 @@ afterEach(() => vi.restoreAllMocks());
 async function readStats() {
   await flush();
   const { rows } = await pool.query(
-    'SELECT route, requests, refused, failures, under_1000 FROM request_stats ORDER BY route'
+    'SELECT route, requests, refused, failures, under_1000 FROM request_stats ORDER BY route COLLATE "C"'
   );
   return rows;
 }
