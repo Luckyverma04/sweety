@@ -24,6 +24,9 @@ export async function cleanUp() {
     await pool.query('DELETE FROM server_errors WHERE last_at < now() - make_interval(days => $1)', [
       usageDays,
     ]);
+    await pool.query('DELETE FROM feedback WHERE at < now() - make_interval(days => $1)', [
+      accountDays,
+    ]);
     await pool.query('DELETE FROM logins WHERE expires_at < now()');
     lastCleanUpAt = new Date();
     checkSizeAgain();

@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { limitLogins, limitRegistrations } from '../middleware/rateLimit.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { deleteAccount } from '../services/account.js';
+import { canSendFeedback } from '../services/feedback.js';
 import { cancelLogin, rememberLogin } from '../services/logins.js';
 import { requestPasswordReset, resetPassword } from '../services/passwordReset.js';
 import { record } from '../services/record.js';
@@ -141,6 +142,7 @@ authRouter.get('/me', requireAuth, (req, res) => {
     today: getToday(),
     hour: getHour(),
     ...(usage && { usage }),
+    ...(canSendFeedback(req.user) && { canSendFeedback: true }),
     ...(Object.keys(settings).length > 0 && { settings }),
   });
 });

@@ -122,6 +122,7 @@ export function removeOwner(ownerId) {
     await client.query('DELETE FROM server_errors');
     // Otherwise a closed registration could never be opened again.
     await client.query('DELETE FROM app_settings');
+    await client.query('DELETE FROM feedback');
     await writeAudit(client, 'owner_removed', ownerId);
   });
 }

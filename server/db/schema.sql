@@ -154,6 +154,18 @@ CREATE TABLE IF NOT EXISTS app_settings (
   changed_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- What people wrote to the owner. Every number is replaced before it is stored, and the database
+-- takes none, so that no glucose value or date is kept here.
+CREATE TABLE IF NOT EXISTS feedback (
+  id      INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  topic   TEXT NOT NULL CHECK (topic IN ('problem', 'idea', 'other')),
+  message TEXT NOT NULL CHECK (message !~ '[0-9]'),
+  is_done BOOLEAN NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS feedback_user_id ON feedback (user_id);
+
 -- What the owner did. user_id has no foreign key, so a line stays when the account is deleted.
 CREATE TABLE IF NOT EXISTS audit_log (
   id      BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

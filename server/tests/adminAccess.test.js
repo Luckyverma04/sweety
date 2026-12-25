@@ -18,7 +18,7 @@ const ROUTES = adminRouter.stack
     Object.keys(layer.route.methods).map((method) => [method, layer.route.path])
   );
 // How many at least. Raise it with every new route.
-const AT_LEAST = 22;
+const AT_LEAST = 24;
 const OPEN_WITHOUT_FRESH_CODE = ['/login', '/logout', '/confirm'];
 
 const LOGIN_AGAIN = { error: { field: 'login', message: 'Please confirm that it is you.' } };
@@ -34,7 +34,12 @@ beforeEach(async () => {
   const { rows } = await pool.query("SELECT id, password_version FROM users WHERE name = 'ann'");
   user = rows[0];
   const logins = await pool.query('SELECT login_id FROM logins WHERE user_id = $1', [user.id]);
-  ids = { users: user.id, sessions: logins.rows[0].login_id };
+  const feedback = await pool.query(
+    `INSERT INTO feedback (user_id, topic, message) VALUES ($1, 'idea', 'More colours')
+     RETURNING id`,
+    [user.id]
+  );
+  ids = { users: user.id, sessions: logins.rows[0].login_id, feedback: feedback.rows[0].id };
 });
 
 // "/users/:id/disable" with a real id.
@@ -188,7 +193,7 @@ describe.each(Object.keys(WITHOUT_SECOND_STEP))('for the owner with %s', (what) 
 });
 
 async function readEverything() {
-  const tables = ['users', 'logins', 'cancelled_logins', 'audit_log'];
+  const tables = ['users', 'logins', 'cancelled_logins', 'audit_log', 'feedback', 'app_settings'];
   const rows = [];
   for (const table of tables) rows.push((await pool.query(`SELECT * FROM ${table}`)).rows);
   return rows;

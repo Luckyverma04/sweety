@@ -57,7 +57,7 @@ function Running({ sendsEmails }) {
   );
 }
 
-function Statistics({ usageDays, accountDays, isCountingOn = true }) {
+function Statistics({ usageDays, accountDays, sendsEmails, isCountingOn = true }) {
   return (
     <>
       <Panel title="Security entries, kept without asking">
@@ -80,7 +80,7 @@ function Statistics({ usageDays, accountDays, isCountingOn = true }) {
         )}
         <p className="mb-3">
           For {usageDays} days: which pages you open, which reports you view and save as a file, that
-          you added, changed or deleted a reading, that a page had an error and of what kind, and how
+          you added, changed or deleted a reading or sent a message, that a page had an error and of what kind, and how
           long the app took to open. Each has the time and the kind of browser, system and device.
         </p>
         <Lines>
@@ -90,6 +90,25 @@ function Statistics({ usageDays, accountDays, isCountingOn = true }) {
             device.
           </li>
           <li>Until you answer, and after a No, nothing of this is kept.</li>
+        </Lines>
+      </Panel>
+      <Panel title="Messages and numbers about the server">
+        <Lines>
+          <li>
+            A message that you send with “Send feedback” is kept with your name for {accountDays}{' '}
+            days. Numbers written in digits are replaced by “#” before it is stored. Numbers written
+            as words stay.
+          </li>
+          <li>
+            For {usageDays} days, without saying who: how many requests each part of the server had
+            in an hour and how long they took, and where the server failed.
+          </li>
+          {sendsEmails && (
+            <li>
+              For {usageDays} days: what kind of email was sent or failed and when, without the
+              address.
+            </li>
+          )}
         </Lines>
       </Panel>
       <Panel title="What the owner of this site sees">
@@ -131,6 +150,7 @@ export default function PrivacyFacts({ facts }) {
           usageDays={facts.usageDays}
           accountDays={facts.accountDays}
           isCountingOn={facts.isCountingOn}
+          sendsEmails={facts.sendsEmails}
         />
       ) : (
         <Panel title="Statistics">

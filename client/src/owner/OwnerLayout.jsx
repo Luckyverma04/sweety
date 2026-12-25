@@ -10,6 +10,8 @@ import { NAV } from './nav.js';
 import { useOwner } from './useOwner.js';
 
 function Links({ onChoose }) {
+  const { openFeedback } = useOwner();
+
   return (
     <nav aria-label="Control Center">
       {NAV.map(({ group, pages }) => (
@@ -25,6 +27,12 @@ function Links({ onChoose }) {
                   onClick={onChoose}
                 >
                   {label}
+                  {to === '/owner/feedback' && openFeedback > 0 && (
+                    <span className="ml-auto font-semibold">
+                      <span className="sr-only">, not done: </span>
+                      {openFeedback}
+                    </span>
+                  )}
                 </NavLink>
               </li>
             ))}

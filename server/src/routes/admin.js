@@ -4,6 +4,7 @@ import { requireFreshCode, requireOwner, requireOwnerSession } from '../middlewa
 import { listEvents, openActivity } from '../services/admin/activity.js';
 import { listAudit, writeAudit } from '../services/admin/audit.js';
 import { readEmails } from '../services/admin/emails.js';
+import { countOpenFeedback, listFeedback, markFeedback } from '../services/admin/feedback.js';
 import { readFeatures } from '../services/admin/features.js';
 import { readOverview } from '../services/admin/overview.js';
 import {
@@ -29,11 +30,13 @@ import { readWebsite } from '../services/admin/website.js';
 import {
   readCount,
   readDays,
+  readFeedbackId,
   readSessionId,
   readText,
   readUserId,
   readWord,
 } from '../utils/adminQuery.js';
+import { check } from '../utils/httpError.js';
 import { clearOwnerCookie, setOwnerCookie } from '../utils/ownerCookie.js';
 
 // Every admin address is here, in one flat router, so that the order below protects them all and
@@ -48,13 +51,16 @@ adminRouter.post('/login', async (req, res) => {
   await writeAudit(null, 'console_opened', req.userId, kind);
   setOwnerCookie(res, token, SESSION_HOURS);
   // The console writes times and days in the time zone of the app, not of the computer.
-  res.json({ confirmedUntil, timeZone: config.timeZone });
+  const openFeedback = await countOpenFeedback();
+  res.json({ confirmedUntil, timeZone: config.timeZone, openFeedback });
 });
 
 adminRouter.use(requireOwnerSession);
 
-adminRouter.get('/session', (req, res) => {
-  res.json({ confirmedUntil: req.ownerSession.confirmedUntil, timeZone: config.timeZone });
+adminRouter.get('/session', async (req, res) => {
+  const openFeedback = await countOpenFeedback();
+  const { confirmedUntil } = req.ownerSession;
+  res.json({ confirmedUntil, timeZone: config.timeZone, openFeedback });
 });
 
 adminRouter.post('/logout', async (req, res) => {
@@ -102,6 +108,24 @@ adminRouter.get('/settings', async (req, res) => {
 adminRouter.put('/settings', async (req, res) => {
   const { name, value } = req.body ?? {};
   await changeSetting(name, typeof value === 'string' ? value.trim() : value);
+  res.status(204).end();
+});
+
+adminRouter.get('/feedback', async (req, res) => {
+  const { status, before } = req.query;
+  res.json(
+    await listFeedback({
+      status: readWord(status, ['open']),
+      before: readCount(before, Number.MAX_SAFE_INTEGER),
+    })
+  );
+});
+
+adminRouter.put('/feedback/:id', async (req, res) => {
+  const id = readFeedbackId(req.params.id);
+  const { done } = req.body ?? {};
+  check(typeof done === 'boolean', 'done', 'Please say if it is done.');
+  await markFeedback(id, done);
   res.status(204).end();
 });
 

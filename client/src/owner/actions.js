@@ -13,4 +13,5 @@ export const AUDIT_ACTIONS = {
   user_enabled: 'Enabled an account',
   activity_opened: 'Opened the activity of a person',
   setting_changed: 'Changed a setting',
+  feedback_marked: 'Marked a message',
 };

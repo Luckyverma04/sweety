@@ -10,7 +10,7 @@ import Strip from '../Strip.jsx';
 import { useOwner, useOwnerData } from '../useOwner.js';
 
 // What is out of the ordinary, each with the page that says more.
-function toNeeds({ failedLogins, failedEmails, serverErrors, isFull }) {
+function toNeeds({ failedLogins, failedEmails, serverErrors, openFeedback, isFull }) {
   const { accounts, most } = failedLogins;
   return [
     failedEmails > 0 && {
@@ -24,6 +24,11 @@ function toNeeds({ failedLogins, failedEmails, serverErrors, isFull }) {
       to: '/owner/performance',
       page: 'Performance',
       isDanger: true,
+    },
+    openFeedback > 0 && {
+      text: `${openFeedback} ${openFeedback === 1 ? 'message' : 'messages'} not done`,
+      to: '/owner/feedback',
+      page: 'Feedback',
     },
     accounts > 0 && {
       text:

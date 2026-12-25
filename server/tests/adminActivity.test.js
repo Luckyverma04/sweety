@@ -109,7 +109,7 @@ test('the overview counts users, and as active only usage', async () => {
     activeToday: 1,
     activeWeek: 2,
     activeMonth: 2,
-    needs: { failedLogins: { accounts: 0, most: null }, failedEmails: 0, serverErrors: 0, isFull: false },
+    needs: { failedLogins: { accounts: 0, most: null }, failedEmails: 0, serverErrors: 0, openFeedback: 0, isFull: false },
   });
   expect(overview.perDay.map((row) => row.people)).toEqual([0, 0, 0, 1, 0, 0, 1]);
   expect(overview.perDay.at(-1).day).toBe(getToday());

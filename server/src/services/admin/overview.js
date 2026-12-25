@@ -3,6 +3,7 @@ import { pool } from '../../db.js';
 import { PERIOD_START } from '../../utils/adminQuery.js';
 import { getRecordingState } from '../record.js';
 import { countLastDay, DAILY_LIMIT } from './emails.js';
+import { countOpenFeedback } from './feedback.js';
 
 // This many failed logins of one account in 24 hours are worth a look.
 const MANY_FAILED = 5;
@@ -72,20 +73,21 @@ async function timeDatabase() {
 }
 
 export async function readOverview(days) {
-  const [people, active, perDay, failedLogins, emails, serverErrors, databaseMs] = await Promise.all([
+  const [people, active, perDay, failedLogins, emails, serverErrors, openFeedback, databaseMs] = await Promise.all([
     countPeople(),
     countActive(),
     countPerDay(days),
     findFailedLogins(),
     countLastDay(),
     countServerErrors(),
+    countOpenFeedback(),
     timeDatabase(),
   ]);
   return {
     ...people,
     ...active,
     perDay,
-    needs: { failedLogins, failedEmails: emails.failed, serverErrors, isFull: getRecordingState().isFull },
+    needs: { failedLogins, failedEmails: emails.failed, serverErrors, openFeedback, isFull: getRecordingState().isFull },
     running: {
       databaseMs,
       upSince: new Date(Date.now() - process.uptime() * 1000),

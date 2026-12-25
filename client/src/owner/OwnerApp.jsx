@@ -10,6 +10,7 @@ import OwnerLogin from './OwnerLogin.jsx';
 import Activity from './pages/Activity.jsx';
 import Emails from './pages/Emails.jsx';
 import Features from './pages/Features.jsx';
+import Feedback from './pages/Feedback.jsx';
 import Health from './pages/Health.jsx';
 import Overview from './pages/Overview.jsx';
 import Performance from './pages/Performance.jsx';
@@ -29,6 +30,11 @@ export default function OwnerApp() {
   const [wasOpen, setWasOpen] = useState(false);
   const [unlocks, setUnlocks] = useState(0);
   const [loadError, setLoadError] = useState(null);
+
+  // The number beside "Feedback" in the list of pages.
+  const setOpenFeedback = useCallback((openFeedback) => {
+    setSession((old) => old && { ...old, openFeedback });
+  }, []);
 
   const open = useCallback((opened) => {
     setSession(opened);
@@ -68,6 +74,8 @@ export default function OwnerApp() {
     confirmedUntil: session?.confirmedUntil,
     timeZone: session?.timeZone,
     unlocks,
+    openFeedback: session?.openFeedback,
+    setOpenFeedback,
     confirmed: (confirmedUntil) => setSession((old) => ({ ...old, confirmedUntil })),
     lock,
   };
@@ -84,6 +92,7 @@ export default function OwnerApp() {
           <Route path="health" element={<Health />} />
           <Route path="performance" element={<Performance />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="feedback" element={<Feedback />} />
           <Route path="users" element={<Users />} />
           <Route path="users/:id" element={<Person />} />
           <Route path="sessions" element={<Sessions />} />

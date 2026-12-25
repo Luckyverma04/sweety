@@ -7,6 +7,7 @@ export const NAV = [
       { to: '/owner/users', label: 'Users' },
       { to: '/owner/activity', label: 'Activity' },
       { to: '/owner/sessions', label: 'Sessions' },
+      { to: '/owner/feedback', label: 'Feedback' },
     ],
   },
   {

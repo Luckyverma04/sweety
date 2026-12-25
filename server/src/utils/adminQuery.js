@@ -20,6 +20,11 @@ export function readSessionId(value) {
   return value;
 }
 
+export function readFeedbackId(value) {
+  if (!/^[1-9]\d{0,8}$/.test(value)) throw new HttpError(404, 'This message does not exist.');
+  return Number(value);
+}
+
 // A whole number from the query, such as ?skip=50. A wrong one counts as missing.
 export function readCount(value, otherwise = 0) {
   return /^\d{1,9}$/.test(value) ? Number(value) : otherwise;

@@ -24,6 +24,9 @@ beforeEach(async () => {
   await ann.get('/api/reports/daily?date=1999-03-04');
   await ann.post('/api/events').send({ name: 'page_viewed', detail: 'readings' });
   await request(app).post('/api/auth/login').send({ email: 'ann@example.com', password: 'wrong-one' });
+  await ann
+    .post('/api/feedback')
+    .send({ topic: 'problem', message: `My value was ${VALUES[0]} on 1999-03-04` });
   await flush();
   room = await openConsole(owner);
   const { rows } = await pool.query("SELECT id FROM users WHERE name = 'ann'");
@@ -32,7 +35,8 @@ beforeEach(async () => {
 
 async function everyAnswer() {
   const { rows } = await pool.query('SELECT login_id FROM logins WHERE user_id = $1', [annId]);
-  const ids = { users: annId, sessions: rows[0].login_id };
+  const feedback = await pool.query('SELECT id FROM feedback');
+  const ids = { users: annId, sessions: rows[0].login_id, feedback: feedback.rows[0].id };
   const answers = [];
   for (const layer of adminRouter.stack.filter((entry) => entry.route)) {
     const { path, methods } = layer.route;
@@ -40,7 +44,8 @@ async function everyAnswer() {
     for (const method of Object.keys(methods)) {
       // Opening and locking are covered elsewhere. show-email gives the address on purpose.
       if (['/login', '/logout'].includes(path) || path.endsWith('show-email')) continue;
-      const response = await room[method](address).send({ code: codeNow(owner, 1) });
+      const body = { code: codeNow(owner, 1), done: true };
+      const response = await room[method](address).send(body);
       answers.push({ address, status: response.status, text: response.text });
     }
   }
@@ -73,6 +78,7 @@ async function everyRow() {
     'request_stats',
     'server_errors',
     'app_settings',
+    'feedback',
     'logins',
     'audit_log',
     'owner_login',
