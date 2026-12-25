@@ -17,7 +17,7 @@ const BOX = { viewBox: '0 0 300 100', preserveAspectRatio: 'xMidYMax slice' };
 
 // The valley at the hour of one slot. Without a reading it is only an outline, and the colours
 // fade in once there is one. It never depends on the value, so it cannot judge a reading.
-export default function SlotPicture({ slot, isRecorded, className = '' }) {
+export default function SlotPicture({ slot, isRecorded = false, className = '' }) {
   const skyId = useId();
   const { cx, cy } = DISCS[slot];
 

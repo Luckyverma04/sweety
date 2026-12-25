@@ -8,13 +8,13 @@ const DAYS_DRAWN = { daily: 1, 'month-to-date': 14, monthly: 30 };
 // 3 rows of 10 days.
 function DayDots({ count }) {
   return (
-    <svg className="h-4 w-15 text-line-strong" viewBox="0 0 60 16" aria-hidden="true">
+    <svg className="h-5 w-17 text-line-strong" viewBox="0 0 68 20" aria-hidden="true">
       {Array.from({ length: count }, (_, day) => (
         <circle
           key={day}
-          cx={2 + (day % 10) * 6}
-          cy={2 + Math.floor(day / 10) * 6}
-          r="2"
+          cx={2.5 + (day % 10) * 7}
+          cy={2.5 + Math.floor(day / 10) * 7}
+          r="2.5"
           fill="currentColor"
         />
       ))}

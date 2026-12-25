@@ -266,7 +266,14 @@
   --r: 250px;
   --d: 52px;
   --per-px: 3.75;
-  --star-mask: radial-gradient(ellipse 220px 110px at 0 0, #0000 99%, #000);
+  /* Two masks add up: stars below the words, or right of them. */
+  --star-mask:
+    linear-gradient(#0000 90px, #000 110px), linear-gradient(90deg, #0000 170px, #000 190px);
+}
+
+/* On a phone the cabin would stand in the reflection of the sun. */
+.sky-auth [data-prop='cabin'] {
+  --prop-x: 150px;
 }
 
 @media (width >= 48rem) {
@@ -277,17 +284,30 @@
     --per-px: 1;
     --prop-x: -200px;
   }
+
+  .sky-auth [data-prop='cabin'] {
+    --prop-x: -200px;
+  }
 }
 
 @media (width >= 64rem) {
   .sky-auth {
     --prop-x: -60px;
-    --star-mask: radial-gradient(ellipse 620px 330px at 0 0, #0000 99%, #000);
+    --star-mask:
+      linear-gradient(#0000 260px, #000 290px), linear-gradient(90deg, #0000 540px, #000 570px);
+  }
+
+  .sky-auth [data-prop='cabin'] {
+    --prop-x: -60px;
   }
 }
 
 @media (width >= 80rem) {
   .sky-auth {
+    --prop-x: 0px;
+  }
+
+  .sky-auth [data-prop='cabin'] {
     --prop-x: 0px;
   }
 }
