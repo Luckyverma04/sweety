@@ -5,7 +5,7 @@ import { expect, test } from 'vitest';
 import { setSharingUsage } from '../src/api.js';
 import App from '../src/App.jsx';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
-import { watchErrors } from '../src/usageEvents.js';
+import { notePage, watchErrors } from '../src/usageEvents.js';
 import { fakeFetch, reply } from './fakeFetch.js';
 
 const ANN = { id: 1, name: 'Ann', email: 'ann@example.com' };
@@ -116,5 +116,15 @@ test('an error is told by its kind only, and each kind once', () => {
     { name: 'page_error', detail: 'type_error' },
     { name: 'page_error', detail: 'other' },
   ]);
+  setSharingUsage(false);
+});
+
+test('a page that is not in the list is not told', () => {
+  const fetch = fakeServer('on');
+  setSharingUsage(true);
+
+  notePage('/owner/users/7');
+
+  expect(events(fetch)).toEqual([]);
   setSharingUsage(false);
 });

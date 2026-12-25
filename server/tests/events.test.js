@@ -329,3 +329,12 @@ test('deleting the account removes that person’s events, also the ones that st
   );
   expect(rows[0].rows).toBe(0);
 });
+
+test('what was noted is not written once the owner is gone', async () => {
+  await setUp();
+  await logIn('ann@example.com');
+
+  await pool.query("UPDATE users SET role = 'USER' WHERE role = 'OWNER_ADMIN'");
+
+  expect(await stored()).toEqual([]);
+});

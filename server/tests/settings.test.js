@@ -106,3 +106,13 @@ test('removing the owner removes the settings, so new accounts are open again', 
   expect(await count('app_settings')).toBe(0);
   expect((await register()).status).toBe(201);
 });
+
+test('what was noted before counting was switched off is not written', async () => {
+  await ann.put('/api/auth/usage').send({ share: true });
+  await ann.post('/api/events').send({ name: 'page_viewed', detail: 'dashboard' });
+
+  await set('countUsage', false);
+  await flush();
+
+  expect(await count("events WHERE kind = 'usage'")).toBe(0);
+});
