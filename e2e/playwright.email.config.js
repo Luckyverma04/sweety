@@ -15,7 +15,8 @@ export default defineConfig({
   webServer: [
     {
       ...apiServer,
-      command: 'node db/setup.js && node db/seed.js && node tests/startWithFakeBrevo.js',
+      command:
+        'node db/setup.js && node tests/removeOwnerForTests.js && node db/seed.js && node tests/startWithFakeBrevo.js',
       env: {
         ...apiServer.env,
         FAKE_INBOX_PORT: process.env.E2E_INBOX_PORT || '4025',
