@@ -91,8 +91,9 @@ test('the owner sees what was done, and no value from the diary', async ({ page 
   await expect(async () => {
     await page.goto(`/owner/users/${user.id}`);
     await expect(page.getByText('Added a reading').first()).toBeVisible({ timeout: 2000 });
+    // The message can be written down 10 seconds after the reading.
+    await expect(page.getByText('Sent a message')).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30_000 });
-  await expect(page.getByText('Sent a message')).toBeVisible();
   await expect(page.locator('main')).not.toContainText('120');
 
   await page.getByRole('link', { name: 'Journey' }).click();

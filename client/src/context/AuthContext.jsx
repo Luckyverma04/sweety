@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import {
   ACCOUNT_CHANGED,
   api,
+  confirmLogin,
   getFirstProfile,
   LOGIN_NEEDED,
   setAccountId,
@@ -126,7 +127,7 @@ export function AuthProvider({ children }) {
     const answer = await api(path, { method: 'POST', body: details });
     if (!answer.user) return answer;
     tellOtherTabs();
-    setProfile(await api('/api/auth/me'));
+    setProfile(await confirmLogin('/api/auth/me'));
     setTyped(null);
     return answer;
   }

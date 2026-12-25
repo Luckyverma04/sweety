@@ -443,3 +443,18 @@ test('a no that comes while a batch is being written leaves no usage behind', as
 
   expect(await stored()).toEqual(['login_failed ann']);
 });
+
+// An array of one name reads as that name, and the database then refuses its whole batch.
+test.each([
+  ['a name in a list', { name: ['page_viewed'], detail: 'dashboard' }],
+  ['a detail in a list', { name: 'page_viewed', detail: ['dashboard'] }],
+])('%s is refused, and what waits beside it is still stored', async (title, body) => {
+  const ann = await setUp();
+  await logIn('ann@example.com', 'wrong-password');
+
+  const response = await send(ann, body);
+
+  expect(response.status).toBe(400);
+  expect(response.body.error.message).toBe('This is not an event.');
+  expect(await stored()).toEqual(['login_failed ann']);
+});

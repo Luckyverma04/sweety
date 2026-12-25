@@ -77,7 +77,7 @@ The README has the main ones under Notes.
 | Password | At least 8 characters and at most 72 bytes. At login, a longer one is a wrong password | bcrypt ignores anything after 72 bytes, so it would accept a longer password that starts with the right one |
 | Logout | Clears the cookie and cancels its token, in a small table that forgets a token when it would expire anyway | A copied token must stop working. Other devices stay logged in |
 | Login limit | 10 failed logins and 20 tries to register (also refused ones) for each internet address in 15 minutes, counted in memory. A wrong code, and a login that sends a code, count as failed logins. Both can be changed in `.env` | Stops guessing without an extra service such as Redis |
-| Requests from other websites | Refused when they would change something: first by `Sec-Fetch-Site`, and in old browsers by `Origin`, which must have the server's own host or be exactly `APP_URL` | The cookie is `SameSite=Lax`, but any website could still log a person out |
+| Requests from other websites | Refused when they would change something: first by `Sec-Fetch-Site`, and in old browsers by `Origin`, which must have the server's own host or be exactly `APP_URL`. An `Origin` that is exactly in `FRONTEND_URL` is accepted | The cookie is `SameSite=Lax` behind one address, but any website could still log a person out. With `FRONTEND_URL` it is `SameSite=None; Secure; Partitioned`, and this check and the partition stop forged requests |
 | Open tabs and windows | A log in or log out reloads the others, and returning to a tab asks `/me` again. Every request also names the account on the page, and the server refuses it when the cookie belongs to another | No tab keeps showing another account, or yesterday's date after midnight. The message to other tabs can be late or lost, and then the server still saves nothing for the wrong account |
 | Start page | The Dashboard: the 4 slots of one day, the 14 days up to it, and links to the reports. One request brings all 14 days | The day's readings can be added at once, and the parts of the page cannot disagree |
 | Date on the Dashboard, Readings and Reports pages | Kept in the address as `?date=`; today is left out | A refresh keeps the day, and other pages can link to a date |
@@ -113,7 +113,7 @@ The README has the main ones under Notes.
 | Who is logged in | One query checks the login and reads the person | One round trip less for `/me` |
 | Charts of a report | Drawn when they come near the screen | There are 4, and a slow phone freezes while it draws them |
 | While data loads | Grey shapes of the page, after 200 ms, with one "Loading…" for screen readers | The page does not look empty or jump |
-| Hosting | Amplify Hosting passes `/api` on to Render, so the browser sees one address | The cookie stays `SameSite=Lax`, and no CORS is needed. Steps in `docs/deployment.md` |
+| Hosting | Amplify Gen 3 and Render are two addresses: the client is built with `VITE_API_URL`, and the server allows `FRONTEND_URL` by CORS. One address, with a rewrite, still works | Gen 3 cannot pass `/api` on. Safari before 26.2 needs the one address. Steps in `docs/deployment.md` |
 | Demo user | `db:seed` refuses `NODE_ENV=production` and a database on another computer, unless `ALLOW_DEMO_SEED=true` | Its password is public |
 | The chart's file does not load | The numbers stay, with a message in place of the chart | A report with health data must not turn into an empty page |
 
