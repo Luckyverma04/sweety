@@ -1,0 +1,99 @@
+import Box, { Facts } from '../Box.jsx';
+import DataTable from '../DataTable.jsx';
+import { BROWSERS, DEVICES, SYSTEMS } from '../deviceWords.js';
+import { describeDetail } from '../eventWords.js';
+import { PeriodFilter } from '../Filter.jsx';
+import OwnerPage, { Empty, Waiting } from '../OwnerPage.jsx';
+import Shares from '../Shares.jsx';
+import Strip from '../Strip.jsx';
+import { useFilters } from '../useFilters.js';
+import { useOwnerData } from '../useOwner.js';
+
+const KINDS = [
+  { kind: 'device', title: 'Kind of device', words: DEVICES },
+  { kind: 'system', title: 'System', words: SYSTEMS },
+  { kind: 'browser', title: 'Browser', words: BROWSERS },
+];
+
+function describeLength(seconds) {
+  if (seconds === null) return '–';
+  return seconds < 60 ? 'under 1 min' : `about ${Math.round(seconds / 60)} min`;
+}
+
+// Each bar is the part of the people who use any of them.
+function Devices({ devices, kind, title, words }) {
+  const rows = devices.filter((row) => row.kind === kind);
+  const total = rows.reduce((sum, row) => sum + row.people, 0);
+  return (
+    <Box title={title}>
+      <Shares
+        rows={rows.map(({ word, people }) => ({ name: words[word], count: people, of: total }))}
+      />
+    </Box>
+  );
+}
+
+function Numbers({ data }) {
+  const { views, steps, visits, devices } = data;
+  const allViews = views.reduce((sum, row) => sum + row.views, 0);
+
+  return (
+    <>
+      <Strip
+        items={[
+          [allViews, 'page views'],
+          [visits.visits, 'visits'],
+          [describeLength(visits.usualSeconds), 'usual length of a visit'],
+          [visits.ofOneAction, 'visits of one action'],
+        ]}
+      />
+      <div className="grid items-start gap-5 xl:grid-cols-2">
+        <Box title="Pages">
+          <Shares
+            rows={views.map((row) => ({
+              name: describeDetail(row.page),
+              count: row.views,
+              of: allViews,
+              about: `${row.views} views, ${row.people} ${row.people === 1 ? 'person' : 'people'}`,
+            }))}
+          />
+        </Box>
+        <Box title="Most common ways from page to page">
+          {steps.length === 0 ? (
+            <p className="text-ink-soft">No visit had two pages yet.</p>
+          ) : (
+            <Facts
+              items={steps.map((step) => [
+                `${describeDetail(step.from)} → ${describeDetail(step.to)}`,
+                `${step.times} ${step.times === 1 ? 'time' : 'times'}`,
+              ])}
+            />
+          )}
+        </Box>
+      </div>
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-3">
+        {KINDS.map((kind) => (
+          <Devices key={kind.kind} devices={devices} {...kind} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+export default function Website() {
+  const { query } = useFilters();
+  const { data, error, reload } = useOwnerData(`/website${query}`);
+
+  return (
+    <OwnerPage
+      title="Website"
+      about="Pages and devices of people who share how they use Sweety. Visitors who are not logged in are not counted."
+      actions={<PeriodFilter />}
+      onRefresh={reload}
+    >
+      {!data && <Waiting error={error} onRetry={reload} />}
+      {data?.views.length === 0 && <Empty>No page views in this period.</Empty>}
+      {data?.views.length > 0 && <Numbers data={data} />}
+    </OwnerPage>
+  );
+}

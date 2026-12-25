@@ -255,3 +255,18 @@ test('the overview shows small numbers as they are and says whom it counts', asy
   );
   expect(screen.getByRole('table', { hidden: true })).toHaveTextContent('25 Dec');
 });
+
+test('a share of few people is given as two numbers, and of many also in percent', async () => {
+  const features = {
+    adoption: { active: 40, readings: 14, reports: 2, exports: 0, feedback: 0 },
+    actions: [{ name: 'report_viewed', detail: 'monthly', times: 3 }],
+    retention: [{ week: '2026-12-07', people: 3, weeks: [3, null] }],
+  };
+  visit('/owner/features', (path) =>
+    path === '/api/admin/session' ? session() : reply(200, features)
+  );
+
+  expect(await screen.findByText('14 of 40, 35 %')).toBeVisible();
+  expect(screen.getByRole('cell', { name: '–' })).toBeVisible();
+  expect(screen.getByText('Opened a report, Monthly')).toBeVisible();
+});

@@ -9,5 +9,12 @@ export const NAV = [
       { to: '/owner/sessions', label: 'Sessions' },
     ],
   },
+  {
+    group: 'Usage',
+    pages: [
+      { to: '/owner/website', label: 'Website' },
+      { to: '/owner/features', label: 'Features' },
+    ],
+  },
   { group: 'Control', pages: [{ to: '/owner/security', label: 'Security' }] },
 ];
