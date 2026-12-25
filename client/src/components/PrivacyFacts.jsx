@@ -24,13 +24,13 @@ function Diary({ isCollecting }) {
   );
 }
 
-function Running({ sendsEmails }) {
+function Running({ sendsEmails, isCollecting }) {
   return (
     <Panel title="To keep you logged in and safe">
       <Lines>
         <li>
           One cookie keeps you logged in, for at most 7 days. There are no cookies for advertising
-          or tracking. Your choice of theme stays in your browser.
+          or tracking. Your choice of theme is kept in your browser{isCollecting && ', and if you say yes to counting, a change of it is also counted'}.
         </li>
         <li>
           After you log out, the id of that login is kept until it would have expired, so that
@@ -154,7 +154,7 @@ export default function PrivacyFacts({ facts }) {
   return (
     <>
       <Diary isCollecting={isCollecting} />
-      <Running sendsEmails={facts.sendsEmails} />
+      <Running sendsEmails={facts.sendsEmails} isCollecting={isCollecting} />
       {isCollecting ? (
         <Statistics
           usageDays={facts.usageDays}

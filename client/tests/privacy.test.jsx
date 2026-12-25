@@ -159,3 +159,12 @@ test('the settings page asks by itself, once, and sends the version', async () =
 
   expect(JSON.parse(sent(fetch)[0][1].body)).toEqual({ share: true, version: 2 });
 });
+
+test.each([
+  [true, /kept in your browser, and if you say yes to counting, a change of it is also counted\./],
+  [false, /kept in your browser\./],
+])('says what happens to the theme, when the server counts: %s', async (isCollecting, words) => {
+  visit('/privacy', { me: null, facts: { ...FACTS, isCollecting } });
+
+  expect(await screen.findByText(words)).toBeVisible();
+});
