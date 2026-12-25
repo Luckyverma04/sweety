@@ -1,11 +1,19 @@
+import { readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
+
+// The policy of the hosted page. `vite preview` sends it too, so the browser tests run with it.
+function readPolicy() {
+  const headers = readFileSync(new URL('../customHttp.yml', import.meta.url), 'utf8');
+  return headers.match(/key: Content-Security-Policy\s+value: "(.+)"/)[1];
+}
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   // For `npm test`. jsdom is a browser page without a screen.
   test: { environment: 'jsdom', setupFiles: ['./tests/setup.js'] },
+  preview: { headers: { 'Content-Security-Policy': readPolicy() } },
   server: {
     // The browser sees one address for the client and the API, so CORS is not needed.
     proxy: {
