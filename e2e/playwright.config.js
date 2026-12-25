@@ -36,6 +36,7 @@ export default defineConfig({
         REGISTER_LIMIT: '1000',
         EMAIL_VERIFICATION: 'false',
         APP_URL: '',
+        FRONTEND_URL: '',
       },
       url: `${API_URL}/api/health`,
       // A server that is already running may hold real data.
@@ -44,7 +45,7 @@ export default defineConfig({
     {
       command: `npm run build && npx vite preview --port ${WEB_PORT} --strictPort`,
       cwd: '../client',
-      env: { API_URL },
+      env: { API_URL, VITE_API_URL: '' },
       url: WEB_URL,
       reuseExistingServer: false,
     },
