@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import {
   DEMO,
   addReading,
+  createUser,
   expect,
   greeting,
   heading,
@@ -155,6 +156,69 @@ test.describe('on the narrowest phone', () => {
       const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       expect(extra, path).toBeLessThanOrEqual(0);
     }
+  });
+});
+
+test.describe('at 320 pixels, and with the longest name', () => {
+  const LONGEST_NAME = 'Maximiliana '.repeat(9).trim().slice(0, 100);
+
+  for (const width of [320, 1440]) {
+    test(`a name of 100 characters stays clear of the moments at ${width} pixels`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await createUser(page, LONGEST_NAME);
+      await page.goto('/dashboard');
+      const title = greeting(page, LONGEST_NAME);
+      await expect(title).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+
+      // The lines of text: the box of the heading has free space below them for the arc.
+      const textBottom = await title.evaluate((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        return Math.max(...Array.from(range.getClientRects(), (line) => line.bottom));
+      });
+      for (const moment of await page.locator('.sky-moment').all()) {
+        const box = await moment.boundingBox();
+        expect(box.y).toBeGreaterThan(textBottom);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+      }
+    });
+  }
+
+  test('no page scrolls sideways, and none asks another address for anything', async ({
+    page,
+    user,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const elsewhere = [];
+    page.on('request', (request) => {
+      const { protocol, hostname } = new URL(request.url());
+      if (protocol.startsWith('http') && hostname !== 'localhost') elsewhere.push(request.url());
+    });
+    await addReading(page, user.today, 'after_lunch', 600);
+
+    for (const path of [
+      '/dashboard',
+      '/readings',
+      '/reports/daily',
+      '/reports/month-to-date',
+      '/reports/monthly',
+      '/nothing',
+      '/login',
+      '/register',
+      '/forgot-password',
+    ]) {
+      // A logged-in user is sent on from the last 3 pages.
+      if (path === '/login') await page.context().clearCookies();
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(extra, path).toBeLessThanOrEqual(0);
+    }
+    expect(elsewhere).toEqual([]);
   });
 });
 
