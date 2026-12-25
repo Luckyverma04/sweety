@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 const FIELD =
-  'w-full rounded-lg border border-line-strong bg-surface px-3 text-ink ' +
+  'w-full rounded-xl border-[1.5px] border-line-strong bg-surface px-3 text-ink ' +
   'aria-invalid:border-danger aria-invalid:ring-1 aria-invalid:ring-danger';
 
 // error is the last error of the whole form. It shows here only when this field is to blame.
@@ -13,7 +13,7 @@ export default function FormField({
   error,
   as: Field = 'input',
   end,
-  className = 'h-11',
+  className = 'h-12',
   ...fieldProps
 }) {
   const fieldRef = useRef(null);

@@ -158,7 +158,7 @@ test.describe('on the narrowest phone', () => {
 });
 
 // The page colour of each theme, from index.css.
-const PAGE_COLOUR = { light: 'rgb(243, 247, 247)', dark: 'rgb(12, 21, 23)' };
+const PAGE_COLOUR = { light: 'rgb(243, 247, 243)', dark: 'rgb(12, 19, 38)' };
 
 function pageColour(page) {
   return page.evaluate(() => getComputedStyle(document.body).backgroundColor);

@@ -5,23 +5,23 @@
    each, such as bg-page and text-ink-soft. Its own colours are switched off, so only these exist. */
 @theme {
   --color-*: initial;
-  --color-page: light-dark(#f3f7f7, #0c1517);
-  --color-surface: light-dark(#ffffff, #131f22);
-  --color-raised: light-dark(#ffffff, #1a292d);
-  --color-quiet: light-dark(#e9f0f0, #1f3034);
-  --color-line: light-dark(#dbe4e4, #26383c);
-  --color-line-strong: light-dark(#74878c, #71888d);
-  --color-ink: light-dark(#13252b, #e8f0ef);
-  --color-ink-soft: light-dark(#4d6067, #a3b5b8);
-  --color-accent: light-dark(#0b6b62, #5ccbba);
-  --color-accent-strong: light-dark(#08544d, #86dccf);
-  --color-accent-soft: light-dark(#dff0ed, #17383a);
-  --color-on-accent: light-dark(#ffffff, #06231f);
-  --color-chart: light-dark(#008c7e, #2fae9e);
+  --color-page: light-dark(#f3f7f3, #0c1326);
+  --color-surface: light-dark(#fffefb, #141d35);
+  --color-raised: light-dark(#fffefb, #1b2642);
+  --color-quiet: light-dark(#e8f0ea, #202b48);
+  --color-line: light-dark(#d9e4dc, #2a3757);
+  --color-line-strong: light-dark(#6f8a86, #7585a8);
+  --color-ink: light-dark(#14302f, #e9eef8);
+  --color-ink-soft: light-dark(#4b6361, #aab6d0);
+  --color-accent: light-dark(#0b6b62, #74cfc4);
+  --color-accent-strong: light-dark(#08544d, #9be0d7);
+  --color-accent-soft: light-dark(#dcefe8, #1b3a4e);
+  --color-on-accent: light-dark(#ffffff, #08211f);
+  --color-chart: light-dark(#008c7e, #3fb3a5);
   --color-danger: light-dark(#a8323a, #f3a5a5);
-  --color-danger-soft: light-dark(#fbecec, #3b2226);
+  --color-danger-soft: light-dark(#fbecec, #3b2234);
   --color-on-danger: light-dark(#ffffff, #33090c);
-  --color-shade: rgb(6 22 25 / 0.6);
+  --color-shade: rgb(12 19 38 / 0.6);
 
   /* The picture on Login and Register. It is dark in both themes. */
   --color-art: light-dark(#0a4b46, #0b2f2e);
@@ -32,7 +32,18 @@
   /* Made for people with low vision, so 1, 7 and 0 cannot be mixed up. */
   --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
 
-  --shadow-float: 0 12px 32px -8px rgb(8 30 32 / 0.28);
+  /* What a thing is shows in its corners: a picture of the sky, a card, or a control (xl). */
+  --radius-card: 1.25rem;
+  --radius-scene: 1.75rem;
+
+  /* Light falls from above: by day it leaves a shadow under a card, by night a thin lit edge. */
+  --shadow-card:
+    0 1px 2px light-dark(rgb(20 48 47 / 0.06), transparent),
+    0 14px 30px -18px light-dark(rgb(20 48 47 / 0.22), transparent),
+    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.08));
+  --shadow-float:
+    0 12px 32px -8px light-dark(rgb(12 19 38 / 0.26), rgb(0 0 0 / 0.5)),
+    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.08));
 
   --animate-appear: appear 160ms ease-out;
   --animate-open: open 1100ms ease-out both;
@@ -60,6 +71,19 @@
   }
 }
 
+/* The large title of a page: light letters, against heavy numbers. */
+@utility title {
+  font-size: 2.125rem;
+  line-height: 2.375rem;
+  font-weight: 300;
+  letter-spacing: -0.025em;
+
+  @variant md {
+    font-size: 3rem;
+    line-height: 3.25rem;
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light dark;
@@ -81,6 +105,8 @@
   }
 
   body {
+    font-size: 1.0625rem;
+    line-height: 1.47;
     color: var(--color-ink);
     background: var(--color-page);
   }
