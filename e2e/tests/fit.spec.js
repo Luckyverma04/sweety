@@ -43,7 +43,10 @@ test('a very small window scrolls, down to the last link', async ({ page }) => {
   await page.setViewportSize({ width: 683, height: 320 });
   await page.goto('/register');
   const last = page.getByRole('link', { name: 'What Sweety stores about you' });
-  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeVisible();
+  // The wheel, as a person scrolls: a script can also scroll a box that hides what does not fit.
+  await page.mouse.move(500, 200);
+  await page.mouse.wheel(0, 3000);
   await expect(last).toBeInViewport({ ratio: 1 });
 });
 
@@ -52,6 +55,7 @@ test.describe('on a small phone', () => {
 
   test('the closer form keeps fields and buttons large enough for a finger', async ({ page }) => {
     await page.goto('/register');
+    await expect(heading(page, 'Create your account')).toBeVisible();
     for (const field of await page.locator('form input').all()) {
       expect((await field.boundingBox()).height).toBeGreaterThanOrEqual(44);
       const size = await field.evaluate((input) => parseFloat(getComputedStyle(input).fontSize));
