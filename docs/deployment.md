@@ -103,12 +103,12 @@ Deploy the earlier builds in Amplify and Render. The old code does not work with
 ### What is known, and what is not
 
 - Tested in Chromium on two different sites, with a production build and `NODE_ENV=production`, with and without third-party cookies blocked (`e2e/playwright.sites.config.js`).
-- **Not tested:** Firefox, Safari, real private windows, and the live Amplify and Render services.
+- **Not covered by the tests:** Firefox, Safari, real private windows, and the live Amplify and Render services.
 - Safari has Partitioned cookies from 26.2 (also 18.4, taken out again in 18.5). This comes from WebKit's reports, not from a test here.
 
 ## Setting up the services
 
-Before you start: merge what you want to host into the branch that the hosts build. The demo password is in the README, so it is safest to give a public site a new, empty database and not to run `db:seed` (to offer a shared demo on purpose, use `ALLOW_DEMO_SEED=true`). Secrets are typed into the hosts only, never into a file of the repository.
+Before you start: merge what you want to host into the branch that the hosts build. `db:seed` adds a user whose password is in the public code, so give a public site a new, empty database and do not run `db:seed` there. It refuses a database on another computer unless `ALLOW_DEMO_SEED=true`. Secrets are typed into the hosts only, never into a file of the repository.
 
 ## 1. Neon: the database
 
