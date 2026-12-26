@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { expect, test } from 'vitest';
 import { setSharingUsage } from '../src/api.js';
 import App from '../src/App.jsx';
+import { changeTheme } from '../src/theme.js';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
 import { notePage, watchErrors } from '../src/usageEvents.js';
 import { fakeFetch, reply } from './fakeFetch.js';
@@ -20,7 +21,9 @@ function fakeServer(usage, events = () => reply(204)) {
       const day = '2026-12-25';
       return reply(200, { report: { from: day, to: day, count: 0, readings: [] } });
     }
-    return options.method === 'GET' ? reply(200, { readings: [] }) : reply(204);
+    if (options.method === 'GET') return reply(200, { readings: [] });
+    const saved = { id: 1, date: '2026-12-25', slot: 'morning_fasting', value: 123 };
+    return reply(201, { reading: saved });
   });
 }
 
@@ -127,4 +130,47 @@ test('a page that is not in the list is not told', () => {
 
   expect(events(fetch)).toEqual([]);
   setSharingUsage(false);
+});
+
+test('the reading form is told when it opens and when it closes unsaved, with nothing else', async () => {
+  const { user, fetch } = visit('/dashboard', 'on');
+  const forms = () => events(fetch).filter((event) => event.name.startsWith('reading_form'));
+
+  await user.click((await screen.findAllByRole('button', { name: /^Add / }))[0]);
+  await user.type(screen.getByLabelText('Glucose value (40 to 600)'), '123');
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+  expect(forms()).toEqual([{ name: 'reading_form_opened' }, { name: 'reading_form_closed' }]);
+});
+
+test('a saved form is not told as closed', async () => {
+  const { user, fetch } = visit('/dashboard', 'on');
+
+  await user.click((await screen.findAllByRole('button', { name: /^Add / }))[0]);
+  await user.type(screen.getByLabelText('Glucose value (40 to 600)'), '123');
+  await user.click(screen.getByRole('button', { name: 'Save reading' }));
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  expect(events(fetch).map((event) => event.name)).not.toContain('reading_form_closed');
+});
+
+test('a change of theme is told once, and choosing the same one again is not', () => {
+  const fetch = fakeServer('on');
+  setSharingUsage(true);
+
+  changeTheme('dark');
+  changeTheme('dark');
+  changeTheme('system');
+
+  expect(events(fetch)).toEqual([
+    { name: 'theme_changed', detail: 'dark' },
+    { name: 'theme_changed', detail: 'system' },
+  ]);
+  setSharingUsage(false);
+});
+
+test('the settings page is told by its name', async () => {
+  const { fetch } = visit('/settings', 'on');
+
+  await waitFor(() => expect(views(fetch)).toEqual(['settings']));
 });

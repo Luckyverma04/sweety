@@ -7,6 +7,7 @@ import { listAudit, writeAudit } from '../services/admin/audit.js';
 import { readEmails } from '../services/admin/emails.js';
 import { countOpenFeedback, listFeedback, markFeedback } from '../services/admin/feedback.js';
 import { readFeatures } from '../services/admin/features.js';
+import { readJourney } from '../services/admin/journey.js';
 import { readOverview } from '../services/admin/overview.js';
 import {
   confirmOwnerSession,
@@ -39,6 +40,7 @@ import {
   readUserId,
   readWord,
 } from '../utils/adminQuery.js';
+import { readRange } from '../utils/dates.js';
 import { check, HttpError } from '../utils/httpError.js';
 import { clearOwnerCookie, setOwnerCookie } from '../utils/ownerCookie.js';
 
@@ -187,6 +189,12 @@ adminRouter.get('/users', async (req, res) => {
 
 adminRouter.get('/users/:id', async (req, res) => {
   res.json({ user: await findUser(readUserId(req.params.id)) });
+});
+
+adminRouter.get('/users/:id/journey', async (req, res) => {
+  const userId = readUserId(req.params.id);
+  const before = readCount(req.query.before);
+  res.json(await readJourney(userId, { ...readRange(req.query), before }));
 });
 
 adminRouter.post('/users/:id/show-email', async (req, res) => {

@@ -95,6 +95,22 @@ test('the owner sees what was done, and no value from the diary', async ({ page 
     await expect(page.getByText('Sent a message')).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: 30_000 });
   await expect(page.locator('main')).not.toContainText('120');
+
+  await page.getByRole('link', { name: 'Journey' }).click();
+  await expect(page.getByRole('heading', { name: 'Summary' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Ways between pages' })).toBeVisible();
+  // A visit opens with the keyboard.
+  const visit = page.locator('main summary').first();
+  await visit.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Confirmed', { exact: true }).first()).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('120 mg');
+  for (const width of [1440, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expectAccessible(page, `the journey at ${width} px`);
+    expect(await sideways(page), `the journey at ${width} px`).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/owner/feedback');
   await expect(page.getByText('Hard to read at # in the evening').first()).toBeVisible();
 });

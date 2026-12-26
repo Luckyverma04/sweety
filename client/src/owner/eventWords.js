@@ -18,6 +18,9 @@ const NAMES = {
   page_error: 'A page had an error',
   app_opened: 'Opened the app',
   feedback_sent: 'Sent a message',
+  theme_changed: 'Changed the theme',
+  reading_form_opened: 'Opened the reading form',
+  reading_form_closed: 'Closed the form without saving',
 };
 
 const DETAILS = {
@@ -35,6 +38,10 @@ const DETAILS = {
   report_month_to_date: 'Month to date report',
   report_monthly: 'Monthly report',
   privacy: 'Privacy',
+  settings: 'Settings',
+  light: 'Light',
+  dark: 'Dark',
+  system: 'Same as device',
   type_error: 'TypeError',
   reference_error: 'ReferenceError',
   range_error: 'RangeError',

@@ -1,3 +1,5 @@
+import { noteTheme } from './usageEvents.js';
+
 // Both the menu in the header and the Settings page show the choice.
 const listeners = new Set();
 
@@ -23,6 +25,7 @@ function applyTheme(theme) {
 // A View Transition cross-fades the page while the sky moves (see sky.css). Where it is missing,
 // or motion is not wanted, the theme changes at once. CSS alone cannot switch this fade off.
 export function changeTheme(theme) {
+  if (theme !== (document.documentElement.dataset.theme ?? 'system')) noteTheme(theme);
   const reducesMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (!document.startViewTransition || reducesMotion) {
     applyTheme(theme);

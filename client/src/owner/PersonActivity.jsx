@@ -21,7 +21,9 @@ export default function PersonActivity({ user }) {
       </h2>
       {user.sharesUsage !== 'yes' && (
         <p className="mb-3 text-ink-soft">
-          This person does not share usage. You see only logins and other security entries.
+          {user.sharesUsage === 'asked again'
+            ? 'This person has not said yes to what is counted now, so no usage is added.'
+            : 'This person does not share usage. You see only logins and other security entries.'}
         </p>
       )}
       <ActivityFilters />

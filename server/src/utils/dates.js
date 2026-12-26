@@ -47,3 +47,21 @@ export function checkDate(date, today) {
   // YYYY-MM-DD text sorts in date order.
   check(date <= today, 'date', 'Date cannot be in the future.');
 }
+
+// The most days that one question about a journey may cover.
+export const MOST_DAYS = 92;
+const DAY = 24 * 60 * 60 * 1000;
+
+const addDays = (date, days) =>
+  new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
+
+// The range of days in the query of a page. Without one, the last 30 days up to today.
+export function readRange({ from, to }, today = getToday()) {
+  const last = to ?? today;
+  checkDate(last, today);
+  const first = from ?? addDays(last, -29);
+  checkDate(first, today);
+  check(first <= last, 'from', 'The first day must not be after the last day.');
+  check(first > addDays(last, -MOST_DAYS), 'from', `Please choose ${MOST_DAYS} days or fewer.`);
+  return { from: first, to: last };
+}

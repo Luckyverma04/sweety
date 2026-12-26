@@ -25,9 +25,14 @@ export default function UsageChoice({ className, stays = 'The security entries a
         {usage === 'on' && 'You said yes. '}
         {usage === 'off' && 'You said no. '}
         {usage === 'ask' && 'You have not answered, so nothing is counted. '}
+        {(usage === 'again' || usage === 'old') &&
+          'You said yes before Sweety began to count more, so nothing is counted until you say yes again. '}
         No deletes at once what was counted about your use. {stays}
       </p>
-      <ChoiceButtons chosen={usage === 'ask' ? null : usage === 'on'} onChoose={choose} />
+      <ChoiceButtons
+        chosen={usage === 'on' || usage === 'off' ? usage === 'on' : null}
+        onChoose={choose}
+      />
     </Panel>
   );
 }

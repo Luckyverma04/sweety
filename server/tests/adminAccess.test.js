@@ -18,7 +18,7 @@ const ROUTES = adminRouter.stack
     Object.keys(layer.route.methods).map((method) => [method, layer.route.path])
   );
 // How many at least. Raise it with every new route.
-const AT_LEAST = 27;
+const AT_LEAST = 28;
 const OPEN_WITHOUT_FRESH_CODE = ['/login', '/logout', '/confirm'];
 
 const LOGIN_AGAIN = { error: { field: 'login', message: 'Please confirm that it is you.' } };

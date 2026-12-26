@@ -48,7 +48,7 @@ test.each([
   expect(await screen.findByText(/You can change this on the Privacy page/)).toBeVisible();
   expect(question()).not.toBeInTheDocument();
   expect(sent(fetch)).toHaveLength(1);
-  expect(JSON.parse(sent(fetch)[0][1].body)).toEqual({ share });
+  expect(JSON.parse(sent(fetch)[0][1].body)).toEqual(share ? { share, version: 2 } : { share });
 });
 
 test.each([['off'], ['on'], [undefined]])('with usage %s nobody is asked', async (usage) => {
@@ -128,4 +128,43 @@ test('the account is deleted only with the password, and the page then says so',
   expect(await screen.findByText('Your account and your diary have been deleted.')).toBeVisible();
   const requests = fetch.mock.calls.filter(([path]) => path === '/api/auth/account');
   expect(JSON.parse(requests[1][1].body)).toEqual({ password: 'long-enough' });
+});
+
+test('after an old yes, the question says what is new and nothing is pressed', async () => {
+  const { user, fetch } = visit('/dashboard', { me: { usage: 'again' } });
+
+  const card = await screen.findByRole('region', { name: 'May Sweety count more of what you use?' });
+  expect(card).toHaveTextContent(/New: your path through the pages/);
+  expect(card).toHaveTextContent(/Nothing is counted until you say yes/);
+  await user.click(within(card).getByRole('button', { name: 'Yes' }));
+
+  expect(JSON.parse(sent(fetch)[0][1].body)).toEqual({ share: true, version: 2 });
+});
+
+test.each([['again'], ['old']])('the privacy page shows no choice as taken for "%s"', async (usage) => {
+  visit('/privacy', { me: { usage } });
+
+  expect(await screen.findByText(/before Sweety began to count more/)).toBeVisible();
+  for (const name of ['Yes', 'No']) {
+    expect(screen.getByRole('button', { name })).not.toHaveAttribute('aria-pressed', 'true');
+  }
+});
+
+test('the settings page asks by itself, once, and sends the version', async () => {
+  const { user, fetch } = visit('/settings', { me: { usage: 'again' } });
+
+  expect(await screen.findByText(/before Sweety began to count more/)).toBeVisible();
+  expect(screen.getAllByRole('button', { name: 'Yes' })).toHaveLength(1);
+  await user.click(screen.getByRole('button', { name: 'Yes' }));
+
+  expect(JSON.parse(sent(fetch)[0][1].body)).toEqual({ share: true, version: 2 });
+});
+
+test.each([
+  [true, /kept in your browser, and if you say yes to counting, a change of it is also counted\./],
+  [false, /kept in your browser\./],
+])('says what happens to the theme, when the server counts: %s', async (isCollecting, words) => {
+  visit('/privacy', { me: null, facts: { ...FACTS, isCollecting } });
+
+  expect(await screen.findByText(words)).toBeVisible();
 });

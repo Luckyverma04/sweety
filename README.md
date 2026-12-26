@@ -349,12 +349,12 @@ More addresses, for the Privacy page, the usage choice, account deletion, events
 | Method and path | Purpose |
 | --- | --- |
 | `GET /api/privacy` | What the Privacy page needs, for everyone |
-| `PUT /api/auth/usage` | Say yes or no with `share` |
+| `PUT /api/auth/usage` | Say yes or no with `share`. A yes also names the `version` of the list of counted things, and counts only for the current one |
 | `DELETE /api/auth/account` | Delete your account and diary, with `password` |
 | `POST /api/events` | A page tells one thing from a fixed list, only after a yes |
 | `POST /api/feedback` | Send `topic` and `message` to the owner |
 
-The owner's addresses are under `/api/admin`, listed in [server/src/routes/admin.js](server/src/routes/admin.js). Anyone else gets 404 there.
+The owner's addresses are under `/api/admin`, listed in [server/src/routes/admin.js](server/src/routes/admin.js). Anyone else gets 404 there. One of them, `GET /api/admin/users/:id/journey?from=2026-09-01&to=2026-09-30`, gives the visits of one person: the pages in order, an estimated time on each, and what was opened and finished. It covers at most 92 days, 30 without dates, and gives 20 visits at a time (`before` is the id of the oldest one shown). `source` says whether the server saw something itself (`confirmed`) or a page reported it (`browser`). `null` means not observed.
 
 With email codes, `register` answers 202 with `resendInSeconds` in place of the user, and so does `login` for an account that still waits for its code.
 
@@ -390,6 +390,7 @@ Its limits:
 - The audit log stops the app and mistakes from changing it, not someone with the database password. Whoever runs the database can read everything in it, also the diaries.
 - The owner sees the time of the entry "a reading was added", which tells roughly when a person measured, if they share usage and enter readings at once.
 - A feedback message keeps numbers that are written as words.
+- The time on a page is estimated from when the next page was opened, so it also counts time away from the screen. A page can fail to report something, so "not observed" does not mean "did not happen".
 - The owner sees when a person was last active only while a login of theirs is open, so at most for 7 days.
 - Old data is deleted when the server starts and then twice a day, so a server that sleeps keeps it until it wakes.
 - Numbers for the console wait up to 10 seconds in memory, and are lost if the server is killed. A server that sleeps records no uptime and deletes nothing until it wakes.
