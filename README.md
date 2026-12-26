@@ -5,7 +5,7 @@ Sweety is a blood glucose diary for people with diabetes. You record up to 4 rea
 **Live: <https://sweety.amplify.app>**
 
 - **Create your own account to try it.** The live server emails you a 6-digit code to confirm the address.
-- **What the owner of the site sees:** your name, a shortened email address (the whole one only on request, which is logged), your logins with the kind of device, and any message you send. Which pages and features you use is counted only after you say yes. Your readings are never shown to the owner. The [Privacy page](https://sweety.amplify.app/privacy) says it all.
+- **What the owner of the site sees:** your name, a shortened email address (the whole one only on request, which is logged), when you joined and were last active, your logins with the browser, system and kind of device, other security entries such as a failed login or a new password, and any message you send. Which pages and features you use is counted only after you say yes. The Control Center never shows your readings; only someone with access to the database itself could read them. The [Privacy page](https://sweety.amplify.app/privacy) has the details.
 
 ![The Dashboard: the week, the four readings of today, and the start of a chart of 14 days](docs/screenshots/dashboard.webp)
 
@@ -61,7 +61,7 @@ It gives no medical advice and never calls a reading high or low. All pictures b
 
 ### Log in and sign up
 
-The pages before the login fit into one screen.
+The pages before the login fit into one screen at usual window sizes.
 
 | Log in | Create your account |
 | --- | --- |
@@ -119,14 +119,14 @@ It never shows a glucose value, a reading's date or slot, or anything else about
 
 | Page | What it shows | What the owner can do |
 | --- | --- | --- |
-| Overview | Number of users, new this week, active today, in 7 and 30 days, active people per day, what needs a look, how the server runs | Choose the period |
+| Overview | Number of users, new this week, active today, in 7 and 30 days, active people per day (active: only people who said yes), what needs a look, how the server runs | Choose the period |
 | Users | Name, shortened email, when they joined, when last active, whether they share usage, active or disabled | Search, filter, sort, open a person |
 | A person | The same facts, open sessions, their activity and their journey | Show the whole email address, end all sessions, disable or enable the account |
 | Activity | The newest entries of everyone | Filter by kind, period and device |
 | Sessions | Who is logged in: device, start, last seen | End one session |
 | Feedback | What people wrote, with digits replaced by `#` | Mark as done, open again |
-| Website | Page views, visits, usual length of a visit, pages, common ways between pages, devices, systems, browsers | Choose the period |
-| Features | Who used readings, reports, CSV and feedback, how often, and who comes back week by week | Choose the period |
+| Website | Only of people who said yes: page views, visits, usual length of a visit, pages, common ways between pages, devices, systems, browsers | Choose the period |
+| Features | How many people used readings, reports, CSV and feedback, how often, and how many come back week by week. Only people who said yes | Choose the period |
 | Emails | Emails sent and failed, the daily limit of Brevo, refused codes. No address | Choose the period |
 | Health | Server up since, memory, database answer time and size, last clean-up | Look |
 | Performance | For each API route: requests, speed, refused and failed. Server errors and how long the app took to open | Choose the period |
@@ -177,18 +177,18 @@ Each step says where it comes from. **Confirmed** is what the server did itself.
 - The time of the entry "a reading was added" tells roughly when a person measured, if they enter readings at once. The Privacy page says so to users.
 - If Sweety starts to count more, people who said yes before are asked again, and nothing is counted until they say yes.
 - The owner's own use is never counted. While the owner has switched counting off, no usage is stored.
-- Usage entries are deleted after 90 days (the owner can choose 30, 90 or 180), security entries and feedback after 365 (or 180).
-- Opening one person's activity or journey is written into the audit log, once an hour for each person. So are showing an email address, ending sessions, disabling and enabling, marking feedback, changing a setting and deleting old data. Looking at lists and statistics is not logged. A line of the log cannot be changed or removed through the app for a year.
+- Usage entries are deleted after 90 days (the owner can choose 30, 90 or 180), security entries and feedback after 365 (or 180), at the next clean-up.
+- Opening one person's activity or journey is written into the audit log, once an hour for each person. So are opening the Control Center, showing an email address, ending sessions, disabling and enabling, marking feedback, changing a setting, deleting old data, and making or changing the owner. Looking at the other pages is not logged, also not the Activity page, which shows the newest entries of everyone with their names. A line of the log cannot be changed or removed through the app for a year.
 - The owner can end logins and disable an account, but cannot open a diary, log in as a user or set a user's password.
 - A user can delete their account on the Settings or Privacy page.
 
 ### How the owner is made and protected
 
-- **Exactly one owner at most.** The database enforces it. No page of the website can make one.
+- **One owner at most.** The database enforces it. No page of the website can make one.
 - **Make the owner.** In `server`, with the database set up, run `npm run owner` yourself in a terminal. It asks for the database, `JWT_SECRET`, an email address, a password of at least 15 characters and an authenticator app (such as Google Authenticator), and shows 8 recovery codes once. The same command changes the phone or password, moves the owner or removes it.
 - **Open the Control Center.** Log in on the website as usual, open the account menu, choose Control Center, and give the password again and a code from the phone. A recovery code works once in place of the phone.
 - **It closes by itself** after 15 minutes without use, and after 4 hours at the latest. A change needs a code from the last 10 minutes. After 5 wrong tries it locks for 15 minutes.
-- **Others get 404** at every owner address, and do not download the console's code.
+- **Others get 404** from every owner address of the API, see the Not found page at `/owner`, and do not download the console's code.
 - **After a new `JWT_SECRET`** the phone's key can no longer be read: run `npm run owner` and choose a new phone.
 
 **Look at it with invented data.** The demo needs a database of its own, by default the one in `DATABASE_URL` with `_demo` added. Create it once, with `psql` as in the quick start:
@@ -330,7 +330,7 @@ You can keep `your_password` as it is, because `server/.env.example` has the sam
 
 #### With a hosted database such as Neon
 
-Do this in place of the two ways above. This was not tested with Neon.
+Do this in place of the two ways above. The live site uses Neon, but these steps for your own computer were not tried with it.
 
 1. Create two databases there, for example `sweety` and `sweety_test`.
 2. In step 3, put the connection string of the first one after `DATABASE_URL=`, and of the second one after `TEST_DATABASE_URL=`. The names must differ, because the tests empty the second one.
@@ -468,7 +468,7 @@ The server reads them from `server/.env`. The client has only `VITE_API_URL`, wh
 | `client` | Parts of the client, with a faked network | 243 in 30 files |
 | `e2e` | The whole app in Chromium, with accessibility checks by axe | 128 in four runs: 90, 12, 10 and 16 |
 
-All passed on 26 December 2026, on the machine that wrote this page.
+All passed on 26 December 2026, on the development machine.
 
 PostgreSQL must be running and `server/.env` filled in.
 
