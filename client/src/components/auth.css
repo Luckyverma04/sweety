@@ -82,7 +82,7 @@
 }
 
 /* Beside a narrower form the theme button would cover it, so it stays above it there. */
-@media (width >= 70rem) and (height < 52rem) {
+@media (width >= 77rem) and (height < 52rem) {
   .auth-theme {
     position: absolute;
     top: 0.75rem;
