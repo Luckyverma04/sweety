@@ -78,3 +78,25 @@ export const test = base.extend({
     await use(await createUser(page));
   },
 });
+
+// Windows of common laptops and phones. The pages before the login fit each of them.
+export const SCREEN_SIZES = [
+  [1920, 950],
+  [1536, 730],
+  [1440, 780],
+  [1366, 640],
+  [1280, 600],
+  [390, 844],
+  [390, 664],
+  [360, 640],
+];
+
+// Looks at the open page in a window of each size: nothing is below its bottom edge.
+export async function expectNoScrollingDown(page) {
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of SCREEN_SIZES) {
+    await page.setViewportSize({ width, height });
+    const extra = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    await expect.poll(extra, `${page.url()} at ${width}x${height}`).toBeLessThanOrEqual(0);
+  }
+}

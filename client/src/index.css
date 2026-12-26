@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/atkinson-hyperlegible-next';
 @import './components/sky/sky.css';
+@import './components/auth.css';
 
 /* The colours of Sweety: first the light value, then the dark one. Tailwind makes a class for
    each, such as bg-page and text-ink-soft. Its own colours are switched off, so only these exist. */
