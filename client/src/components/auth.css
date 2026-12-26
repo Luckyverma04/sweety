@@ -1,0 +1,166 @@
+/* The pages before the login fit the height of the window. A tall window keeps the roomy look. A
+   shorter one first makes the picture above the form smaller, then draws the form closer together
+   and at last leaves the picture out. Nothing has a fixed height, so a page that still does not fit,
+   with a large zoom or a long message, scrolls. */
+
+.auth {
+  --band: 15rem;
+}
+
+.auth-art {
+  height: clamp(4rem, 100dvh - 48rem, 9rem);
+  margin-top: 0.75rem;
+}
+
+@media (width >= 40rem) {
+  .auth-art {
+    height: clamp(4rem, 100dvh - 44rem, 12rem);
+  }
+}
+
+/* The status that waits for a new code is empty at first, and takes no room until it speaks. A
+   screen reader still knows it. */
+.auth-tile [role='status']:empty {
+  position: absolute;
+}
+
+/* A phone: a shorter window first draws the form closer together. */
+@media (width < 48rem) and (height < 60rem) {
+  .auth-main {
+    padding: 0.75rem;
+  }
+
+  .auth-tile {
+    margin-block: 0;
+  }
+}
+
+@media (width < 48rem) and (height < 52rem) {
+  .auth-art {
+    display: none;
+  }
+}
+
+/* Then the sky above the form becomes lower. The arc and the sun shrink with it, and the whole
+   mountains are pressed into the lower sky, so no summit is cut off. */
+@media (width < 48rem) and (height < 47rem) {
+  .auth {
+    --band: clamp(8rem, 100dvh - 32rem, 15rem);
+  }
+
+  /* These two forms are the longest, so on a small phone only a strip of sky is left. */
+  .auth-long {
+    --band: clamp(4.5rem, 100dvh - 37rem, 15rem);
+  }
+
+  .sky-auth {
+    --cy: calc(var(--band) * 1.36);
+    --r: calc(var(--band) * 1.04);
+    --d: min(52px, var(--band) * 0.28);
+  }
+
+  .sky-auth .sky-mountains img {
+    object-fit: fill;
+  }
+}
+
+/* A wide screen: the picture follows the height, and leaves when there is no room for it. */
+@media (width >= 48rem) and (height < 52rem) {
+  .auth-art {
+    height: clamp(4rem, 100dvh - 41rem, 12rem);
+  }
+
+  .auth-main {
+    padding-block: 0.75rem;
+  }
+}
+
+@media (width >= 48rem) and (height < 45rem) {
+  .auth-art {
+    display: none;
+  }
+}
+
+/* Beside a narrower form the theme button would cover it, so it stays above it there. */
+@media (width >= 70rem) and (height < 52rem) {
+  .auth-theme {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+  }
+}
+
+/* The form itself. These rules reach only the pages before the login. Fields and buttons stay at
+   least 44px high. */
+@media (width < 48rem) and (height < 60rem), (height < 52rem) {
+  .auth-tile .auth-body {
+    padding: 1rem 1.25rem;
+  }
+
+  .auth-tile .title {
+    margin-bottom: 1rem;
+  }
+
+  .auth-tile .title + p {
+    margin-block: -0.5rem 0.75rem;
+  }
+
+  .auth-tile form {
+    gap: 0.75rem;
+  }
+
+  .auth-tile label {
+    margin-bottom: 0.25rem;
+  }
+
+  .auth-tile input {
+    height: 2.75rem;
+  }
+
+  .auth-tile form button[type='submit'] {
+    height: 2.75rem !important;
+  }
+
+  .auth-tile form + p,
+  .auth-tile form + div + p {
+    margin-top: 0.25rem;
+  }
+
+  .auth-tile form + div {
+    margin-top: 0.75rem;
+    gap: 0.25rem;
+  }
+}
+
+/* The longest two forms need a little more: their picture gives way sooner. */
+@media (width < 48rem) and (height < 60rem) {
+  .auth-long .auth-art {
+    display: none;
+  }
+}
+
+@media (width >= 48rem) {
+  .auth-long .auth-art {
+    height: clamp(4rem, 100dvh - 49rem, 12rem);
+  }
+}
+
+@media (width >= 48rem) and (height < 53rem) {
+  .auth-long .auth-art {
+    display: none;
+  }
+}
+
+@media (width < 30rem) and (height < 45rem) {
+  .auth-long .auth-main {
+    padding: 0.5rem;
+  }
+
+  .auth-long .auth-tile .auth-body {
+    padding-block: 0.75rem;
+  }
+
+  .auth-long .auth-tile .title {
+    margin-bottom: 0.75rem;
+  }
+}
