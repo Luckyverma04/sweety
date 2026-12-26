@@ -26,6 +26,10 @@ async function logInWithReading() {
   return user;
 }
 
+const TOO_LARGE = {
+  error: { field: null, message: 'This request is too large. Please send less and try again.' },
+};
+
 test.each([
   ['broken JSON', { 'Content-Type': 'application/json' }, '{"value":', 400],
   ['a body over 100 KB', { 'Content-Type': 'application/json' }, `"${'a'.repeat(101 * 1024)}"`, 413],
@@ -37,7 +41,7 @@ test.each([
     const response = await user[method](path).set(headers).send(body);
 
     expect(response.status, path).toBe(status);
-    expect(response.body).toEqual(UNREADABLE);
+    expect(response.body).toEqual(status === 413 ? TOO_LARGE : UNREADABLE);
   }
 });
 

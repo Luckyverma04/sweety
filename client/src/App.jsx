@@ -5,6 +5,7 @@ import LoadError from './components/LoadError.jsx';
 import Logo from './components/Logo.jsx';
 import PrivacyFrame from './components/PrivacyFrame.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import World from './components/World.jsx';
 import { useAuth } from './context/useAuth.js';
 import { usePageViews } from './hooks/usePageViews.js';
 import Dashboard from './pages/Dashboard.jsx';
@@ -16,30 +17,33 @@ import Readings from './pages/Readings.jsx';
 import Register from './pages/Register.jsx';
 import Reports from './pages/Reports.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
+import Settings from './pages/Settings.jsx';
 import VerifyEmail from './pages/VerifyEmail.jsx';
 
 // The Control Center is a file of its own, which only the owner's browser ever asks for.
 const OwnerApp = lazy(() => import('./owner/OwnerApp.jsx'));
 
-export default function App() {
+function Pages() {
   const { user, isLoading, isSlow, loadError } = useAuth();
   usePageViews();
 
   // Until /me answers, nobody knows if the user is logged in, so no page may show yet.
   if (isLoading || loadError) {
     return (
-      <main className="mx-auto grid max-w-md gap-6 px-4 py-24">
-        <title>Sweety</title>
-        <h1>
-          <Logo />
-        </h1>
-        {loadError ? (
-          <LoadError error={{ message: loadError }} onRetry={() => window.location.reload()} />
-        ) : (
-          <p className="text-ink-soft" role="status">
-            {isSlow ? 'The server is waking up. This can take a minute.' : 'Loading…'}
-          </p>
-        )}
+      <main className="mx-auto max-w-md px-4 py-24">
+        <div className="tile grid gap-6 p-6">
+          <title>Sweety</title>
+          <h1>
+            <Logo />
+          </h1>
+          {loadError ? (
+            <LoadError error={{ message: loadError }} onRetry={() => window.location.reload()} />
+          ) : (
+            <p className="text-ink-soft" role="status">
+              {isSlow ? 'The server is waking up. This can take a minute.' : 'Loading…'}
+            </p>
+          )}
+        </div>
       </main>
     );
   }
@@ -62,6 +66,7 @@ export default function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/readings" element={<Readings />} />
         <Route path="/reports/:type?" element={<Reports />} />
+        <Route path="/settings" element={<Settings />} />
       </Route>
       {/* For anyone else this is an address like any other that does not exist. */}
       {user?.isOwner && (
@@ -83,5 +88,15 @@ export default function App() {
         }
       />
     </Routes>
+  );
+}
+
+// The world lies behind every page, also before anyone is logged in.
+export default function App() {
+  return (
+    <>
+      <World />
+      <Pages />
+    </>
   );
 }

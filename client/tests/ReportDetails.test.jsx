@@ -11,7 +11,7 @@ const DAY = { from: '2026-10-15', to: '2026-10-15' };
 function show(report) {
   render(
     <MemoryRouter>
-      <ReportDetails type="daily" covers="Every reading of the selected date." report={report} />
+      <ReportDetails type="daily" report={report} />
     </MemoryRouter>
   );
 }

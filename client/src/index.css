@@ -6,38 +6,42 @@
    each, such as bg-page and text-ink-soft. Its own colours are switched off, so only these exist. */
 @theme {
   --color-*: initial;
-  --color-page: light-dark(#f3f7f3, #0c1326);
-  --color-surface: light-dark(#fffefb, #141d35);
-  --color-raised: light-dark(#fffefb, #1b2642);
-  --color-quiet: light-dark(#e8f0ea, #202b48);
-  --color-line: light-dark(#d9e4dc, #2a3757);
-  --color-line-strong: light-dark(#6f8a86, #7585a8);
-  --color-ink: light-dark(#14302f, #e9eef8);
-  --color-ink-soft: light-dark(#4b6361, #aab6d0);
-  --color-accent: light-dark(#0b6b62, #74cfc4);
-  --color-accent-strong: light-dark(#08544d, #9be0d7);
-  --color-accent-soft: light-dark(#dcefe8, #1b3a4e);
-  --color-on-accent: light-dark(#ffffff, #08211f);
-  --color-chart: light-dark(#008c7e, #3fb3a5);
+  /* By day cream, sage, soft teal and golden light. By night midnight navy, indigo and silver. */
+  --color-page: light-dark(#f7f4ea, #0b1130);
+  --color-surface: light-dark(#fffefa, #141c44);
+  --color-raised: light-dark(#fffefa, #1a2352);
+  --color-quiet: light-dark(#eaeee0, #202a58);
+  --color-line: light-dark(#e3e2d1, #2b366c);
+  --color-line-strong: light-dark(#6d8878, #7884bd);
+  --color-ink: light-dark(#17332d, #eef0fb);
+  --color-ink-soft: light-dark(#4a6059, #b2bade);
+  --color-accent: light-dark(#0b6a5f, #86d8c8);
+  --color-accent-strong: light-dark(#085248, #aee8dc);
+  --color-accent-soft: light-dark(#dfede2, #1f3560);
+  --color-on-accent: light-dark(#ffffff, #0b1130);
+  --color-gold: light-dark(#f6dfae, #2d3778);
+  --color-chart: light-dark(#0c8273, #7fd6c6);
+  --color-chart-soft: light-dark(#b9d6ca, #3b5a86);
   --color-danger: light-dark(#a8323a, #f3a5a5);
   --color-danger-soft: light-dark(#fbecec, #3b2234);
   --color-on-danger: light-dark(#ffffff, #33090c);
-  --color-shade: rgb(12 19 38 / 0.6);
+  --color-shade: rgb(11 17 48 / 0.6);
 
   /* Made for people with low vision, so 1, 7 and 0 cannot be mixed up. */
   --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
 
-  /* What a thing is shows in its corners: a picture of the sky, a card, or a control (xl). */
+  /* What a thing is shows in its corners: a control (xl), a tile, or a picture of the sky. */
   --radius-card: 1.25rem;
-  --radius-scene: 1.75rem;
+  --radius-scene: 1.5rem;
 
-  /* Light falls from above: by day it leaves a shadow under a card, by night a thin lit edge. */
+  /* Light falls from above: by day soft layers of shadow under a tile, by night a thin lit edge. */
   --shadow-card:
-    0 1px 2px light-dark(rgb(20 48 47 / 0.06), transparent),
-    0 14px 30px -18px light-dark(rgb(20 48 47 / 0.22), transparent),
-    inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.08));
+    0 1px 2px light-dark(rgb(52 66 44 / 0.07), rgb(0 0 0 / 0.25)),
+    0 6px 14px -8px light-dark(rgb(52 66 44 / 0.14), rgb(0 0 0 / 0.35)),
+    0 22px 40px -26px light-dark(rgb(52 66 44 / 0.34), rgb(0 0 0 / 0.7)),
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.9), rgb(190 200 255 / 0.12));
   --shadow-float:
-    0 12px 32px -8px light-dark(rgb(12 19 38 / 0.26), rgb(0 0 0 / 0.5)),
+    0 12px 32px -8px light-dark(rgb(11 17 48 / 0.26), rgb(0 0 0 / 0.55)),
     inset 0 1px 0 light-dark(transparent, rgb(255 255 255 / 0.08));
 
   --animate-appear: appear 160ms ease-out;
@@ -66,14 +70,47 @@
 
 /* The large title of a page: light letters, against heavy numbers. */
 @utility title {
-  font-size: 2.125rem;
-  line-height: 2.375rem;
-  font-weight: 300;
-  letter-spacing: -0.025em;
+  font-size: 1.875rem;
+  line-height: 2.125rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
 
   @variant md {
-    font-size: 3rem;
-    line-height: 3.25rem;
+    font-size: 2.25rem;
+    line-height: 2.5rem;
+  }
+}
+
+/* A tile of the grid: a card that lets a hint of the world through. */
+@utility tile {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: color-mix(in srgb, var(--color-surface) 93%, transparent);
+  box-shadow: var(--shadow-card);
+
+  @media print {
+    border: 0;
+    background: none;
+  }
+}
+
+/* Frosted glass, for the header and the two panels of the Dashboard and no more: a blur is work
+   for the screen. Without blur, or for someone who wants no transparency, it is solid. */
+@utility glass {
+  border: 1px solid light-dark(rgb(255 255 255 / 0.75), rgb(190 200 255 / 0.2));
+  background: color-mix(in srgb, var(--color-surface) 76%, transparent);
+  box-shadow: var(--shadow-card);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: var(--color-surface);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--color-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 
@@ -81,6 +118,23 @@
 @utility keep-fill {
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
+
+  /* Forced colours keep it too: the mark is what tells a chart's colours apart. */
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+  }
+}
+
+/* Forced colours drop every background, and with it the mark on the present page, report or day. */
+@media (forced-colors: active) {
+  [aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  [aria-current]:focus-visible {
+    outline-offset: 2px;
+  }
 }
 
 /* 6 thin lines under the 6 digits of a code. A digit is 1ch wide, and the space after it 0.3em. */
@@ -98,6 +152,13 @@
 @layer base {
   :root {
     color-scheme: light dark;
+    /* How much of the page colour lies over the world behind the app (sky.css). */
+    --veil: 30%;
+  }
+
+  /* The pages of the owner have words straight on the page, and stay calm. */
+  :root:has(.owner-night) {
+    --veil: 90%;
   }
 
   :root[data-theme='light'] {
@@ -115,11 +176,16 @@
     }
   }
 
+  /* The page colour is under the world, which lies behind the body. */
+  html {
+    background: var(--color-page);
+  }
+
+  /* No background on the body: it would cover the world. */
   body {
     font-size: 1.0625rem;
     line-height: 1.47;
     color: var(--color-ink);
-    background: var(--color-page);
   }
 
   button {
@@ -146,7 +212,7 @@
       color-scheme: light;
     }
 
-    body {
+    html {
       background: none;
     }
 

@@ -3,6 +3,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { addApiToPolicy, readApiOrigin, toMetaPolicy } from './apiOrigin.js';
+import preloadFirstPictures from './preloadPlugin.js';
 
 // The policy of the hosted page. `vite preview` sends it too, so the browser tests run with it.
 function readPolicy() {
@@ -37,7 +38,9 @@ export default defineConfig(({ mode }) => {
     ...(mode !== 'test' && {
       define: { 'import.meta.env.VITE_API_URL': JSON.stringify(apiOrigin) },
     }),
-    plugins: [react(), tailwindcss(), apiOrigin && addPolicyToPage(policy)],
+    plugins: [react(), tailwindcss(), preloadFirstPictures(), apiOrigin && addPolicyToPage(policy)],
+    // Every picture and font is a file of its own: the policy of the hosted page refuses data: ones.
+    build: { assetsInlineLimit: 0 },
     // For `npm test`. jsdom is a browser page without a screen. The tests choose the address of the
     // API themselves, whatever a .env file says.
     test: { environment: 'jsdom', setupFiles: ['./tests/setup.js'], env: { VITE_API_URL: '' } },

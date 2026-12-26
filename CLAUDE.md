@@ -157,7 +157,8 @@ In the slot message, use the real slot name and the right article: "an After din
 | Not logged in | 401 | `null` | Please log in to continue. |
 | The page shows another account than the one logged in | 409 | `null` | Another account is logged in now. Please reload the page. |
 | Another website sent the request | 403 | `null` | This request came from another website. |
-| Body cannot be read | 400 (413 over 100 KB, 415 for an unknown encoding) | `null` | The request could not be read. Please send valid JSON. |
+| Body cannot be read | 400 (415 for an unknown encoding) | `null` | The request could not be read. Please send valid JSON. |
+| Body over 100 KB | 413 | `null` | This request is too large. Please send less and try again. |
 | Unknown address | 404 | `null` | This address does not exist. |
 | Any other error | 500 | `null` | Something went wrong. Please try again. |
 | Registration, or finishing one, while the owner has closed new accounts | 403 | `null` | New accounts are closed at the moment. |
@@ -186,9 +187,13 @@ The client loads the page again on a 409 without a field, so no other error may 
 
 ## User interface
 
-- Use only the colours in `client/src/index.css`. Each has a light and a dark value. Only the pictures in `components/sky` have colours of their own, never used for text, buttons or values.
+- Use only the colours in `client/src/index.css`. Each has a light and a dark value. Only the pictures in `client/src/art` and `components/sky` have colours of their own, never used for text, buttons or values.
 - Never judge a reading by a colour or a word. Slots differ by icon, name, place and the picture of their hour, never by their value.
 - At most one `.sky-frame` on a page: its `view-transition-name` must be unique.
+- Pictures are decoration: show them with `Scene`, with no text of their own. A file in `client/src/art` is found by its name; `<name>-night` is its night. A slot picture stays under 25 kB, a page picture under 45 kB, the world under 90 kB (40 kB for phones).
+- One clock changes day and night: the `--sky` value. No second timer, and no theme by the hour.
+- Surfaces are `tile` (nearly opaque) or `glass` (translucent, only for the nav and boxes on the hero, at most 3 on a page).
+- The usual time of each slot is in `slotTimes.js`. It never blocks a slot.
 - Nothing moves in a loop, except while something loads or is sent.
 - The running app asks no other site for fonts, images or icons.
 - The space on the sides of a button goes into the second argument of `buttonClass`, not beside it.

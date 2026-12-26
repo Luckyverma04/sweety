@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../context/useAuth.js';
 
 // Calls onPick with every finished date, also with one after today: the server refuses that one.
-export default function DatePicker({ label, date, onPick }) {
+export default function DatePicker({ label, date, onPick, autoFocus }) {
   const { today } = useAuth();
   // What the picker holds while the person is using it. It can be unfinished.
   const [typedDate, setTypedDate] = useState(null);
@@ -25,6 +25,8 @@ export default function DatePicker({ label, date, onPick }) {
     <input
       className="h-11 min-w-fit flex-1 rounded-xl border-[1.5px] border-line-strong bg-surface px-3"
       aria-label={label}
+      // Only after a press on the button that opens it.
+      autoFocus={autoFocus}
       type="date"
       max={today}
       value={typedDate ?? date}
