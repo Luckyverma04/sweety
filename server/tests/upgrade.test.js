@@ -13,10 +13,11 @@ const DEMO = { email: 'demo@example.com', password: 'demo-password' };
 function removeNewParts() {
   return pool.query(`DROP TABLE cancelled_logins, email_codes, registrations, owner_login,
       owner_sessions, logins, audit_log, events, email_log,
-      request_stats, server_errors, app_settings, feedback;
+      request_stats, server_errors, app_settings, feedback, reminder_settings, reminders;
     DROP FUNCTION protect_audit_log;
     ALTER TABLE users DROP COLUMN password_version, DROP COLUMN role, DROP COLUMN disabled_at,
-      DROP COLUMN shares_usage, DROP COLUMN usage_version`);
+      DROP COLUMN shares_usage, DROP COLUMN usage_version, DROP COLUMN time_zone,
+      DROP COLUMN email_confirmed_at`);
 }
 
 async function listColumns() {
@@ -81,6 +82,25 @@ test('every account from before is a USER and is not disabled', async () => {
 
   const { rows } = await pool.query('SELECT role, disabled_at FROM users');
   expect(rows).toEqual([{ role: 'USER', disabled_at: null }]);
+});
+
+test('an email log from before takes reminders, and keeps its lines', async () => {
+  await pool.query(`ALTER TABLE email_log DROP CONSTRAINT email_log_purpose_check,
+    ADD CONSTRAINT email_log_purpose_check
+      CHECK (purpose IN ('verify', 'account_exists', 'reset', 'password_changed'))`);
+  const note = (purpose) =>
+    pool.query(
+      "INSERT INTO email_log (at, purpose, result, took_ms) VALUES (now(), $1, 'sent', 1)",
+      [purpose]
+    );
+  await note('verify');
+
+  await createTables();
+  await createTables();
+  await note('reminder');
+
+  const { rows } = await pool.query('SELECT purpose FROM email_log ORDER BY id');
+  expect(rows).toEqual([{ purpose: 'verify' }, { purpose: 'reminder' }]);
 });
 
 test('a database from main keeps every answer and event, and a yes is asked again', async () => {

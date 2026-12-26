@@ -4,9 +4,11 @@ import { limitLogins, limitRegistrations } from '../middleware/rateLimit.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { deleteAccount } from '../services/account.js';
 import { canSendFeedback } from '../services/feedback.js';
+import { readLastDay } from '../services/readings.js';
 import { cancelLogin, rememberLogin } from '../services/logins.js';
 import { requestPasswordReset, resetPassword } from '../services/passwordReset.js';
 import { record } from '../services/record.js';
+import { readRemindersForPage } from '../services/reminders.js';
 import { noteOwner } from '../services/requestLog.js';
 import { readSettings, toPageSettings } from '../services/settings.js';
 import {
@@ -23,7 +25,7 @@ import {
   toPublicUser,
   WRONG_LOGIN,
 } from '../services/users.js';
-import { getHour, getToday } from '../utils/dates.js';
+import { getHour, getUserToday, zoneOf } from '../utils/dates.js';
 import { addressNotFound, check, HttpError } from '../utils/httpError.js';
 import { clearLoginCookie, readLoginCookie, setLoginCookie } from '../utils/loginCookie.js';
 import {
@@ -140,17 +142,23 @@ authRouter.delete('/account', limitLogins, requireAuth, async (req, res) => {
   res.status(204).end();
 });
 
-authRouter.get('/me', requireAuth, (req, res) => {
+authRouter.get('/me', requireAuth, async (req, res) => {
   const usage = getUsageChoice(req.user);
   const user = toPublicUser(req.user);
   const settings = toPageSettings(req.user.settings);
+  const reminders = await readRemindersForPage(req.user);
+  const today = getUserToday(req.user);
+  const lastDay = await readLastDay(req.userId, today);
   res.json({
     user,
-    today: getToday(),
-    hour: getHour(),
+    today,
+    // Only after a move west: a day after today that has a reading, to look at.
+    ...(lastDay > today && { lastDay }),
+    hour: getHour(new Date(), zoneOf(req.user)),
     ...(usage && { usage }),
     ...(canSendFeedback(req.user) && { canSendFeedback: true }),
     ...(Object.keys(settings).length > 0 && { settings }),
+    ...reminders,
   });
 });
 

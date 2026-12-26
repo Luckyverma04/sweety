@@ -11,8 +11,8 @@ const STATES = {
 };
 
 // A phone has one line for the time and the button, so it says it shorter.
-function UsualTime({ slot }) {
-  const time = describeUsualTime(slot).replace('Usually around ', '');
+function UsualTime({ slot, times }) {
+  const time = describeUsualTime(slot, times).replace('Usually around ', '');
   return (
     <p className="text-ink-soft">
       <span className="max-sm:hidden">Usually around</span>
@@ -21,9 +21,9 @@ function UsualTime({ slot }) {
   );
 }
 
-function CardValue({ slot, reading, state }) {
+function CardValue({ slot, reading, state, times }) {
   if (!reading) {
-    if (state === 'upcoming') return <UsualTime slot={slot} />;
+    if (state === 'upcoming') return <UsualTime slot={slot} times={times} />;
     return <p className="text-ink-soft">No reading yet</p>;
   }
   return (
@@ -77,6 +77,8 @@ export default function SlotCard({
   reading,
   state = reading ? 'recorded' : 'missing',
   isLoading,
+  times,
+  canAdd = true,
   onEdit,
   onDelete,
 }) {
@@ -104,13 +106,15 @@ export default function SlotCard({
             <span className="h-9 w-28 animate-pulse rounded-xl bg-quiet" />
           ) : (
             <>
-              <CardValue slot={slot} reading={reading} state={state} />
-              <CardButtons
-                slot={slot}
-                hasReading={Boolean(reading)}
-                onEdit={onEdit}
-                onDelete={onDelete}
-              />
+              <CardValue slot={slot} reading={reading} state={state} times={times} />
+              {(reading || canAdd) && (
+                <CardButtons
+                  slot={slot}
+                  hasReading={Boolean(reading)}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                />
+              )}
             </>
           )}
         </div>

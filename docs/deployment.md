@@ -144,6 +144,8 @@ Environment variables:
 | `EMAIL_VERIFICATION` | `false` at first. `true` needs the 3 Brevo values below: read [the gap that stays](#checks-with-one-address) before you turn it on |
 | `APP_URL` | Empty. Only for one address, see [One address](#one-address-for-the-pages-and-the-api) |
 | `FRONTEND_URL` | With two addresses: the address of the client, see [the live site](#the-live-site-two-addresses). With one address: empty |
+| `API_URL` | Only for [reminder](#reminders) emails. With two addresses: the Render address, such as `https://sweety-4394.onrender.com`. With one address: empty |
+| `REMINDER_SECRET` | Only for [reminders](#reminders): a new long random text of at least 32 characters. Empty switches the address off |
 
 Do not set `PORT`: Render sets it.
 
@@ -231,11 +233,43 @@ Then set `APP_URL` to the address of the static site. The number for `TRUST_PROX
 
 Codes stay safe, because their attempts are counted in the database, and so does the number of emails to one address. So on a public site, keep `EMAIL_VERIFICATION=false` until `TRUST_PROXY` has been checked (checks 7 and 8). The checks do not close this gap for direct calls: turn email codes on only if you accept it, and watch the number of emails in Brevo.
 
+## Reminders
+
+Not tried: none of this was run on Render, with cron-job.org or with a real Brevo account. The facts about those services come from search results and their names for settings can differ.
+
+The server has no timer for reminders, because a free Render server sleeps and the timer would stop. A clock outside calls `POST /api/jobs/reminders`. Without it, people still see their reminders when they open the app, but no email is sent.
+
+1. On Render, set `REMINDER_SECRET`. For emails, also `EMAIL_VERIFICATION=true`, the 3 Brevo values and an address for the link that turns emails off:
+   - With two addresses (Amplify and Render), set `API_URL` to the Render address. The page behind the link is made by the server, and Amplify has no such page. Keep `APP_URL` empty and `FRONTEND_URL` as it is. The server does not start without `API_URL` here.
+   - With one address, `APP_URL` is enough.
+2. At [cron-job.org](https://cron-job.org), make a job:
+
+   | Setting | Value |
+   | --- | --- |
+   | URL | `https://YOUR-SERVICE.onrender.com/api/jobs/reminders`, directly at Render and not through Amplify |
+   | Schedule | Every 30 minutes, at minutes 0 and 30 |
+   | Request method (under Advanced) | `POST` |
+   | Header (under Advanced) | `X-Reminder-Secret` with the value of `REMINDER_SECRET` |
+
+3. Make a second job that is the same, at minutes 2 and 32. cron-job.org waits only 30 seconds, and a sleeping server needs about a minute: the first call may only wake it, and fails. The second one then does the work. Two calls are harmless, because nothing is sent twice. For the same reason, do not let cron-job.org switch a job off after failures.
+4. Check: run the job by hand. A status of 200 with `{"reminders":0,"emails":{"sent":0,"failed":0}}` (or higher numbers) is right. 404 means that the secret or the method is wrong.
+5. One real test, with your own inbox. It needs email codes on, and an account whose address a code has confirmed (a new one, or through "Forgot password?"). Not the owner's account.
+   1. In Settings, turn on "Remind me", keep one slot that has no reading today, set it to the next half hour, turn on "Also send an email" and save.
+   2. Wait for that time and the job that follows it. The email should arrive within a few minutes.
+   3. Open its link. With two addresses it starts with the Render address. Press "Turn off reminder emails": the page says that they are off, and Settings shows the same after a reload.
+   4. To try again on the same day, take another slot: each gets one reminder a day.
+
+One run sends at most 30 emails, so with many people the later calls within 2 hours send the rest. A reminder older than 2 hours is not emailed.
+
+A Render cron job would do the same from about $1 a month. A scheduled GitHub Actions workflow is free, but it can start late, and GitHub stops it after 60 days without activity in a public repository.
+
+Each call wakes Render, and Neon for about 5 minutes. By an estimate, not measured, calls every 30 minutes use about half of Render's 750 free hours and about a third of Neon's free compute.
+
 ## The sleeping server
 
 A free Render server sleeps after 15 minutes without a request. The first visit after that waits about a minute and says so. A save from a page that stayed open while the server fell asleep ends after 10 seconds with "The server took too long to answer": send it again.
 
-Render's paid server does not sleep (from about $7 a month, check the price first). A service that calls the server every few minutes would use up almost all free hours.
+Render's paid server does not sleep (from about $7 a month, check the price first). A service that calls the server every few minutes would use up almost all free hours. The [reminders](#reminders) call it every 30 minutes, so it is awake for part of each half hour.
 
 ## Costs
 

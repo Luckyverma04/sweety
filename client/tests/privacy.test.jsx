@@ -18,6 +18,8 @@ function visit(path, { me = { usage: 'ask' }, facts = FACTS } = {}) {
       return reply(200, { user: ANN, today: '2026-12-25', hour: 10, ...me });
     }
     if (address === '/api/privacy') return reply(200, facts);
+    // The Reminders section of the Settings page asks for its settings, and has its own tests.
+    if (address === '/api/reminders/settings') return new Promise(() => {});
     if (options.method === 'GET') return reply(200, { readings: [] });
     return reply(204);
   });
@@ -48,7 +50,7 @@ test.each([
   expect(await screen.findByText(/You can change this on the Privacy page/)).toBeVisible();
   expect(question()).not.toBeInTheDocument();
   expect(sent(fetch)).toHaveLength(1);
-  expect(JSON.parse(sent(fetch)[0][1].body)).toEqual(share ? { share, version: 2 } : { share });
+  expect(JSON.parse(sent(fetch)[0][1].body)).toEqual(share ? { share, version: 3 } : { share });
 });
 
 test.each([['off'], ['on'], [undefined]])('with usage %s nobody is asked', async (usage) => {
@@ -134,11 +136,11 @@ test('after an old yes, the question says what is new and nothing is pressed', a
   const { user, fetch } = visit('/dashboard', { me: { usage: 'again' } });
 
   const card = await screen.findByRole('region', { name: 'May Sweety count more of what you use?' });
-  expect(card).toHaveTextContent(/New: your path through the pages/);
+  expect(card).toHaveTextContent(/counts more than before: your path through the pages/);
   expect(card).toHaveTextContent(/Nothing is counted until you say yes/);
   await user.click(within(card).getByRole('button', { name: 'Yes' }));
 
-  expect(JSON.parse(sent(fetch)[0][1].body)).toEqual({ share: true, version: 2 });
+  expect(JSON.parse(sent(fetch)[0][1].body)).toEqual({ share: true, version: 3 });
 });
 
 test.each([['again'], ['old']])('the privacy page shows no choice as taken for "%s"', async (usage) => {
@@ -157,7 +159,7 @@ test('the settings page asks by itself, once, and sends the version', async () =
   expect(screen.getAllByRole('button', { name: 'Yes' })).toHaveLength(1);
   await user.click(screen.getByRole('button', { name: 'Yes' }));
 
-  expect(JSON.parse(sent(fetch)[0][1].body)).toEqual({ share: true, version: 2 });
+  expect(JSON.parse(sent(fetch)[0][1].body)).toEqual({ share: true, version: 3 });
 });
 
 test.each([

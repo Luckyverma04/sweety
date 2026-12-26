@@ -50,7 +50,7 @@ test('closes and opens new accounts, and writes both down', async () => {
 
 test('with counting off, nothing is counted and nobody is asked, and a No still deletes', async () => {
   const ben = await logInAs('ben');
-  await ann.put('/api/auth/usage').send({ share: true, version: 2 });
+  await ann.put('/api/auth/usage').send({ share: true, version: 3 });
   await ann.get('/api/reports/daily?date=2026-07-25');
   await flush();
   await set('countUsage', false);
@@ -115,7 +115,7 @@ test('removing the owner removes the settings, so new accounts are open again', 
 });
 
 test('what was noted before counting was switched off is not written', async () => {
-  await ann.put('/api/auth/usage').send({ share: true, version: 2 });
+  await ann.put('/api/auth/usage').send({ share: true, version: 3 });
   await ann.post('/api/events').send({ name: 'page_viewed', detail: 'dashboard' });
 
   await set('countUsage', false);

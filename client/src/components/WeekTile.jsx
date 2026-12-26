@@ -9,10 +9,10 @@ const ARROW = 'w-11 aria-disabled:cursor-default aria-disabled:opacity-40';
 
 // The one date control of the Dashboard: the days of the week, arrows for another week, and a
 // button that opens a field for any date.
-function WeekHead({ monday, date, today, onPick, isPicking, onTogglePicker }) {
+function WeekHead({ monday, date, today, lastDay, onPick, isPicking, onTogglePicker }) {
   const previous = addDays(date, -7);
-  const next = addDays(date, 7) < today ? addDays(date, 7) : today;
-  const isLastWeek = addDays(monday, 6) >= today;
+  const next = addDays(date, 7) < lastDay ? addDays(date, 7) : lastDay;
+  const isLastWeek = addDays(monday, 6) >= lastDay;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-2">
@@ -59,7 +59,7 @@ function WeekHead({ monday, date, today, onPick, isPicking, onTogglePicker }) {
 
 // The week of the selected date: how many readings each day has, and a way to open it. readings is
 // undefined until they have loaded.
-export default function WeekTile({ monday, date, today, readings, onPick, children }) {
+export default function WeekTile({ monday, date, today, lastDay = today, readings, onPick, children }) {
   const [isPicking, setIsPicking] = useState(false);
 
   return (
@@ -68,6 +68,7 @@ export default function WeekTile({ monday, date, today, readings, onPick, childr
         monday={monday}
         date={date}
         today={today}
+        lastDay={lastDay}
         onPick={onPick}
         isPicking={isPicking}
         onTogglePicker={() => setIsPicking(!isPicking)}
@@ -86,7 +87,7 @@ export default function WeekTile({ monday, date, today, readings, onPick, childr
       <div className="grid grid-cols-7 gap-1 text-center lg:flex-1">
         {listDays(monday, addDays(monday, 6)).map((day, index) => {
           const count = readings?.filter((reading) => reading.date === day).length;
-          const isFuture = day > today;
+          const isFuture = day > lastDay;
           return (
             <button
               key={day}

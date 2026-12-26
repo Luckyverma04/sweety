@@ -24,6 +24,31 @@ function Diary({ isCollecting }) {
   );
 }
 
+function Reminders({ sendsEmails }) {
+  return (
+    <Panel title="Reminders, only if you turn them on">
+      <Lines>
+        <li>
+          Your choices: which times of day, whether by email, and your time zone. They are kept until
+          you delete your account.
+        </li>
+        <li>
+          The reminders made for you: the date, the time of day, and whether you read, dismissed or
+          put off each one. They are deleted after 30 days, at the next clean-up.
+        </li>
+        {sendsEmails && (
+          <li>
+            A reminder email names the time of day, such as “After lunch”, and nothing else about
+            you. Anyone who can read your inbox can see it. Each one has a link that turns these
+            emails off.
+          </li>
+        )}
+        <li>The website shows your reminders only to you.</li>
+      </Lines>
+    </Panel>
+  );
+}
+
 function Running({ sendsEmails, isCollecting }) {
   return (
     <Panel title="To keep you logged in and safe">
@@ -42,9 +67,10 @@ function Running({ sendsEmails, isCollecting }) {
         </li>
         {sendsEmails && (
           <li>
-            Codes and notices are emailed by Brevo. An email never holds a reading or your name. Only
-            a keyed hash of a code is stored. An account that is not confirmed is deleted after a day,
-            at the next clean-up: the server cleans up when it starts and then twice a day.
+            Codes, notices and reminders are emailed by Brevo. An email never holds a reading or your
+            name. Only a keyed hash of a code is stored. When a code confirmed your address is kept
+            with your account. An account that is not confirmed is deleted after a day, at the next
+            clean-up: the server cleans up when it starts and then twice a day.
           </li>
         )}
         <li>
@@ -82,8 +108,9 @@ function Statistics({ usageDays, accountDays, sendsEmails, isCountingOn = true }
           For {usageDays} days: which pages you open and in what order, which reports you view and
           save as a file, that you added, changed or deleted a reading or sent a message, that you
           opened the reading form or closed it without saving, that you changed the theme and to
-          which one, that a page had an error and of what kind, and how long the app took to open.
-          Each has the time and the kind of browser, system and device.
+          which one, that you turned reminders on or off, and marked one as read, dismissed it or put
+          it off, that a page had an error and of what kind, and how long the app took to open. Each has the time
+          and the kind of browser, system and device.
         </p>
         <Lines>
           <li>
@@ -155,6 +182,7 @@ export default function PrivacyFacts({ facts }) {
     <>
       <Diary isCollecting={isCollecting} />
       <Running sendsEmails={facts.sendsEmails} isCollecting={isCollecting} />
+      <Reminders sendsEmails={facts.sendsEmails} />
       {isCollecting ? (
         <Statistics
           usageDays={facts.usageDays}

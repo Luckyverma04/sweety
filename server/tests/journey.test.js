@@ -17,7 +17,7 @@ let annId;
 beforeEach(async () => {
   owner = await makeOwner();
   ann = await logInAs('ann');
-  await ann.put('/api/auth/usage').send({ share: true, version: 2 });
+  await ann.put('/api/auth/usage').send({ share: true, version: 3 });
   annId = (await pool.query("SELECT id FROM users WHERE name = 'ann'")).rows[0].id;
   room = await openConsole(owner);
   await flush();
@@ -211,7 +211,7 @@ test('a failed login is counted, and makes no visit', async () => {
 
 test('shows only that person, and nothing but the words that were stored', async () => {
   const ben = await logInAs('ben');
-  await ben.put('/api/auth/usage').send({ share: true, version: 2 });
+  await ben.put('/api/auth/usage').send({ share: true, version: 3 });
   await pool.query('TRUNCATE events');
   await ann.post('/api/readings').send({ date: '2026-06-01', slot: 'after_lunch', value: 137 });
   // Ann cannot write into another person's journey.

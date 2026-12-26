@@ -79,15 +79,28 @@ function readWholeNumber(name, standard, lowest = 0) {
   return value;
 }
 
-// The address that people open, only for a host that passes /api on to the server, such as Amplify.
-// It must be nothing but the address, because it is compared with the Origin header as it is.
-function readAppOrigin() {
-  if (!process.env.APP_URL) return undefined;
-  const url = URL.parse(process.env.APP_URL);
+// APP_URL is the address that people open, only for a host that passes /api on to the server, such
+// as Amplify. It must be nothing but the address, because it is compared with the Origin header as it
+// is. API_URL is where this server answers, for links that lead straight to it.
+function readOrigin(name) {
+  if (!process.env[name]) return undefined;
+  const url = URL.parse(process.env[name]);
   if (!url || !['http:', 'https:'].includes(url.protocol) || url.href !== `${url.origin}/`) {
-    throw new Error('APP_URL must be an address such as https://sweety.example.com, or empty.');
+    throw new Error(`${name} must be an address such as https://sweety.example.com, or empty.`);
   }
   return url.origin;
+}
+
+// The secret of the address that makes reminders. Anyone can try to guess it, so it must be long.
+function readReminderSecret() {
+  const secret = process.env.REMINDER_SECRET;
+  if (secret && !/^[\x21-\x7e]{32,}$/.test(secret)) {
+    throw new Error(
+      'REMINDER_SECRET must have at least 32 characters and no spaces, or be empty to switch the ' +
+        'address off.'
+    );
+  }
+  return secret || undefined;
 }
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
@@ -113,6 +126,26 @@ function readFrontendOrigins() {
 }
 
 const frontendOrigins = readFrontendOrigins();
+const appOrigin = readOrigin('APP_URL');
+const apiOrigin = readOrigin('API_URL');
+const reminderSecret = readReminderSecret();
+
+// With two addresses a reminder email needs the address of this server for its link: the client's
+// host has no such page. Without one the emails would stay off, and with the client's the link would
+// lead nowhere, and nobody would know why.
+const linkOrigin = apiOrigin ?? appOrigin;
+if (
+  isEmailOn &&
+  reminderSecret &&
+  frontendOrigins.length > 0 &&
+  (!linkOrigin || frontendOrigins.includes(linkOrigin))
+) {
+  throw new Error(
+    'Reminder emails with FRONTEND_URL need API_URL set to the address of this server, such as ' +
+      'https://sweety-4394.onrender.com, for the link that turns them off. Neither API_URL nor ' +
+      'APP_URL may be an address of FRONTEND_URL.'
+  );
+}
 
 export const config = {
   isProduction,
@@ -125,7 +158,9 @@ export const config = {
   loginLimit: readWholeNumber('LOGIN_LIMIT', 10),
   registerLimit: readWholeNumber('REGISTER_LIMIT', 20),
   proxyCount: readWholeNumber('TRUST_PROXY', 0),
-  appOrigin: readAppOrigin(),
+  appOrigin,
+  apiOrigin,
+  reminderSecret,
   frontendOrigins,
   // Only an https page can be on another site. http is for localhost, where both are one site.
   isCrossSite: frontendOrigins.some((origin) => origin.startsWith('https:')),
@@ -143,3 +178,7 @@ export const config = {
   resendSeconds: readWholeNumber('OTP_RESEND_COOLDOWN_SECONDS', 60, 1),
   codeAttempts: readWholeNumber('OTP_MAX_ATTEMPTS', 5, 1),
 };
+
+// Where a link to this server leads, for an email: API_URL, or else APP_URL, which passes /api on.
+// The link must not lead to the client's host, which has no such page.
+export const getLinkOrigin = () => config.apiOrigin ?? config.appOrigin;

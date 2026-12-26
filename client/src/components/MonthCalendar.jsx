@@ -50,7 +50,7 @@ export function MonthCalendarShape({ from, to }) {
 }
 
 // The month of the selected date. The dots show at a glance which readings are missing.
-export default function MonthCalendar({ from, to, date, today, readings, onPick }) {
+export default function MonthCalendar({ from, to, date, today, lastDay = today, readings, onPick }) {
   return (
     <section aria-label="Calendar" className={CARD}>
       <div className="mb-3 flex items-center justify-between max-sm:pl-2">
@@ -71,8 +71,8 @@ export default function MonthCalendar({ from, to, date, today, readings, onPick 
             )}
             type="button"
             aria-label="Next month"
-            aria-disabled={to >= today}
-            onClick={() => to < today && onPick(addDays(to, 1))}
+            aria-disabled={to >= lastDay}
+            onClick={() => to < lastDay && onPick(addDays(to, 1))}
           >
             <ChevronRight className="size-5" />
           </button>
@@ -100,7 +100,7 @@ export default function MonthCalendar({ from, to, date, today, readings, onPick 
               style={index === 0 ? { gridColumnStart: getFirstColumn(from) } : undefined}
               aria-label={`${formatDate(day)}, ${recorded.length} of 4 recorded`}
               aria-current={day === date ? 'date' : undefined}
-              disabled={day > today}
+              disabled={day > lastDay}
               onClick={() => onPick(day)}
             >
               <span
@@ -108,7 +108,7 @@ export default function MonthCalendar({ from, to, date, today, readings, onPick 
               >
                 {Number(day.slice(8))}
               </span>
-              {day <= today && <SlotDots recorded={recorded} />}
+              {day <= lastDay && <SlotDots recorded={recorded} />}
             </button>
           );
         })}

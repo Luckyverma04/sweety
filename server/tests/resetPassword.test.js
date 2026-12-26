@@ -288,3 +288,18 @@ test('the owner gets no reset email and keeps the password, with the same answer
   expect((await login(ANN.password)).status).toBe(200);
   expect((await login(NEW_PASSWORD)).status).toBe(401);
 });
+
+test('a password reset confirms the address, and keeps an earlier confirmation', async () => {
+  const confirmed = async () =>
+    (await pool.query('SELECT email_confirmed_at AS at FROM users WHERE email = $1', [ANN.email]))
+      .rows[0].at;
+  await pool.query('UPDATE users SET email_confirmed_at = NULL');
+
+  await reset(await requestCode());
+  const first = await confirmed();
+  expect(first).toBeInstanceOf(Date);
+
+  await pool.query('DELETE FROM email_codes');
+  await reset(await requestCode());
+  expect(await confirmed()).toEqual(first);
+});

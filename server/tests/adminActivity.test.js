@@ -16,7 +16,7 @@ beforeEach(async () => {
   for (const name of ['ann', 'ben', 'cat']) await logInAs(name);
   await flush();
   await pool.query('TRUNCATE events');
-  await pool.query("UPDATE users SET shares_usage = true, usage_version = 2 WHERE name IN ('ann', 'ben')");
+  await pool.query("UPDATE users SET shares_usage = true, usage_version = 3 WHERE name IN ('ann', 'ben')");
   const { rows } = await pool.query('SELECT name, id FROM users');
   ids = Object.fromEntries(rows.map((row) => [row.name, row.id]));
   room = await openConsole(owner);

@@ -17,6 +17,8 @@ function fakeServer(usage, events = () => reply(204)) {
       return reply(200, { user: ANN, today: '2026-12-25', hour: 10, ...(usage && { usage }) });
     }
     if (path === '/api/events') return events();
+    // These tests say nothing about reminders, so their settings never arrive.
+    if (path === '/api/reminders/settings') return new Promise(() => {});
     if (path.startsWith('/api/reports')) {
       const day = '2026-12-25';
       return reply(200, { report: { from: day, to: day, count: 0, readings: [] } });

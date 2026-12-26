@@ -58,13 +58,15 @@ export function toPublicUser({ id, name, email, role }) {
   return role === 'OWNER_ADMIN' ? { ...user, isOwner: true } : user;
 }
 
-export async function addUser({ name, email, passwordHash }) {
+// isEmailConfirmed: a code from an email proved the address.
+export async function addUser({ name, email, passwordHash }, { isEmailConfirmed = false } = {}) {
   try {
     const { rows } = await pool.query(
-      `INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3)
+      `INSERT INTO users (name, email, password_hash, email_confirmed_at)
+       VALUES ($1, $2, $3, CASE WHEN $4 THEN now() END)
        RETURNING id, name, email,
          EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner"`,
-      [name, email, passwordHash]
+      [name, email, passwordHash, isEmailConfirmed]
     );
     const { hasOwner, ...user } = rows[0];
     return { user, hasOwner };
@@ -122,10 +124,12 @@ export async function canResetPassword(email) {
 }
 
 // Every login with the old password ends, on all devices. Nothing when there is no such account.
+// Only called after a code from an email, so the address is confirmed too.
 export async function changePassword(email, password) {
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
   const { rows } = await pool.query(
-    `UPDATE users SET password_hash = $2, password_version = password_version + 1
+    `UPDATE users SET password_hash = $2, password_version = password_version + 1,
+       email_confirmed_at = COALESCE(email_confirmed_at, now())
      WHERE email = $1 AND role = 'USER'
      RETURNING id, EXISTS (SELECT 1 FROM users WHERE role = 'OWNER_ADMIN') AS "hasOwner"`,
     [email, passwordHash]

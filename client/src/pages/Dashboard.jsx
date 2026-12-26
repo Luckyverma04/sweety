@@ -33,12 +33,12 @@ const BOTTOM = 'grid gap-4 lg:grid-cols-[1fr_25rem]';
 
 // The days the page needs: the week, the last 14 days and the month so far, in one request, so that
 // all parts always agree. A date that is wrong goes to the server as it is, which says why.
-function getRange(date, today) {
-  if (!isRealDate(date) || date > today) return { from: date, to: date };
+function getRange(date, lastDay) {
+  if (!isRealDate(date) || date > lastDay) return { from: date, to: date };
   const monday = getMonday(date);
   const from = [monday, addDays(date, 1 - DAYS_SHOWN), `${date.slice(0, 7)}-01`].sort()[0];
   const sunday = addDays(monday, 6);
-  return { from, to: sunday < today ? sunday : today };
+  return { from, to: sunday < lastDay ? sunday : lastDay };
 }
 
 const between = (readings, from, to) =>
@@ -132,9 +132,9 @@ function TrendsShape() {
 
 export default function Dashboard() {
   const { user, hour } = useAuth();
-  const { date, today, showDate } = useSelectedDate();
+  const { date, today, lastDay, showDate } = useSelectedDate();
   const { search } = useLocation();
-  const { from, to } = getRange(date, today);
+  const { from, to } = getRange(date, lastDay);
   const { data, error, isLoading, reload } = useApi(
     `/api/readings?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
   );
@@ -158,6 +158,7 @@ export default function Dashboard() {
           monday={monday}
           date={date}
           today={today}
+          lastDay={lastDay}
           readings={data?.readings}
           onPick={showDate}
         >

@@ -8,7 +8,9 @@ import { fakeFetch, reply } from './fakeFetch.js';
 const ANN = { id: 1, name: 'Ann', email: 'ann@example.com' };
 
 async function visit(profile) {
-  fakeFetch(() => reply(200, { user: ANN, today: '2026-12-25', hour: 10, ...profile }));
+  const me = { user: ANN, today: '2026-12-25', hour: 10, ...profile };
+  // The Reminders section asks for its settings. It has its own tests in reminders.test.jsx.
+  fakeFetch((path) => (path === '/api/reminders/settings' ? new Promise(() => {}) : reply(200, me)));
   render(
     <MemoryRouter initialEntries={['/settings']}>
       <AuthProvider>

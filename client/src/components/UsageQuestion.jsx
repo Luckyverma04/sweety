@@ -9,14 +9,17 @@ const TEXTS = {
     question: 'May Sweety count which pages and features you use?',
     about:
       'The owner of this site sees it with your name: your path through the pages, about how long ' +
-      'each was open and which features you used. What is in your readings is never part of it.',
+      'each was open, which features you used, and that you turned reminders on or off, marked one ' +
+      'as read, dismissed it or put it off. What is in your readings is never part of it.',
   },
+  // For a yes to any earlier list, so it does not say which of these that person has not seen.
   again: {
     question: 'May Sweety count more of what you use?',
     about:
-      'New: your path through the pages, about how long each was open, when you open or close the ' +
-      'reading form and when you change the theme. Nothing is counted until you say yes. No also ' +
-      'deletes what was counted before.',
+      'Sweety counts more than before: your path through the pages, about how long each was open, ' +
+      'when you open or close the reading form, when you change the theme, and when you turn ' +
+      'reminders on or off, mark one as read, dismiss it or put it off. Nothing is counted until ' +
+      'you say yes. No also deletes what was counted before.',
   },
 };
 

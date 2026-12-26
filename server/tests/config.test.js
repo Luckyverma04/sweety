@@ -184,6 +184,50 @@ test.each([
   await expect(loadWithAppUrl(address)).rejects.toThrow('APP_URL must be an address');
 });
 
+test.each([
+  ['', '', undefined],
+  ['', 'https://sweety.example.com', 'https://sweety.example.com'],
+  ['https://api.example.org/', '', 'https://api.example.org'],
+  ['https://api.example.org', 'https://sweety.example.com', 'https://api.example.org'],
+])('a link to the server with API_URL %j and APP_URL %j leads to %s', async (api, app, origin) => {
+  vi.stubEnv('API_URL', api);
+  const { getLinkOrigin } = await loadWithAppUrl(app);
+
+  expect(getLinkOrigin()).toBe(origin);
+});
+
+test('does not start with a path in API_URL', async () => {
+  vi.stubEnv('API_URL', 'https://api.example.org/api');
+
+  await expect(loadWithAppUrl('')).rejects.toThrow('API_URL must be an address');
+});
+
+test('does not start with reminder emails on two addresses and no address of its own for the link', async () => {
+  vi.stubEnv('FRONTEND_URL', 'https://app.example.com');
+  vi.stubEnv('REMINDER_SECRET', 'a'.repeat(32));
+
+  const email = {
+    EMAIL_VERIFICATION: 'true',
+    BREVO_API_KEY: 'key',
+    BREVO_SENDER_EMAIL: 'sweety@example.com',
+    BREVO_SENDER_NAME: 'Sweety',
+  };
+
+  await expect(loadWithEmail(email)).rejects.toThrow('need API_URL');
+  // APP_URL left at the client's address, without API_URL.
+  vi.resetModules();
+  vi.stubEnv('APP_URL', 'https://app.example.com');
+  await expect(loadWithEmail(email)).rejects.toThrow('need API_URL');
+  // API_URL set to the client's address.
+  vi.resetModules();
+  vi.stubEnv('APP_URL', '');
+  vi.stubEnv('API_URL', 'https://app.example.com');
+  await expect(loadWithEmail(email)).rejects.toThrow('need API_URL');
+  vi.resetModules();
+  vi.stubEnv('API_URL', 'https://api.example.org');
+  await expect(loadWithEmail(email)).resolves.toBeDefined();
+});
+
 // With 0, no code would ever work, or two clicks would send two emails of which one code works.
 test.each(['OTP_EXPIRY_MINUTES', 'OTP_MAX_ATTEMPTS', 'OTP_RESEND_COOLDOWN_SECONDS'])(
   'does not start with 0 as %s',
@@ -195,3 +239,24 @@ test.each(['OTP_EXPIRY_MINUTES', 'OTP_MAX_ATTEMPTS', 'OTP_RESEND_COOLDOWN_SECOND
     await expect(loadWithEmail({ [name]: '1' })).resolves.toBeDefined();
   }
 );
+
+function loadWithReminderSecret(secret) {
+  vi.stubEnv('REMINDER_SECRET', secret);
+  return loadConfig('postgresql://user:password@localhost:5432/app_test');
+}
+
+test.each(['short', 'a'.repeat(31), `${'a'.repeat(32)} b`])(
+  'does not start with %j as REMINDER_SECRET',
+  async (secret) => {
+    await expect(loadWithReminderSecret(secret)).rejects.toThrow('at least 32 characters');
+  }
+);
+
+test.each([
+  ['', undefined],
+  ['a'.repeat(32), 'a'.repeat(32)],
+])('reads REMINDER_SECRET %j', async (secret, expected) => {
+  const { config } = await loadWithReminderSecret(secret);
+
+  expect(config.reminderSecret).toBe(expected);
+});

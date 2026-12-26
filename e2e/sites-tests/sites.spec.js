@@ -216,6 +216,32 @@ test('register, stay logged in, keep a diary, read reports and log out', async (
   await expectLoginPage(page);
 });
 
+// Changing the settings is a PUT to the other site, and the page asks again later, also there.
+test('the bell works on the other site, also when the page asks again later', async ({
+  openBrowser,
+}) => {
+  const page = await openBrowser();
+  await page.clock.install();
+  await createAccount(page, 'Bea');
+
+  await page.goto('/settings#reminders');
+  await page.getByRole('checkbox', { name: 'Remind me' }).check();
+  await button(page, 'Save reminders').click();
+  await expect(page.getByText('Your reminders were saved.')).toBeVisible();
+
+  await button(page, /^Reminders/).click();
+  const dialog = page.getByRole('dialog', { name: 'Reminders' });
+  // Loaded, with whatever is due at the time of the day.
+  await expect(dialog.getByRole('list').or(dialog.getByText('No reminders yet.'))).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+
+  const asked = page.waitForResponse(`${API_URL}/api/auth/me`);
+  await page.clock.fastForward('05:01');
+  const answer = await asked;
+  expect(answer.status()).toBe(200);
+  expect(await answer.json()).toHaveProperty('unreadReminders');
+});
+
 test('a password reset ends the login on the other device', async ({ openBrowser }) => {
   const laptop = await openBrowser();
   const account = await createAccount(laptop, 'Ria');

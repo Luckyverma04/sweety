@@ -10,7 +10,7 @@ import { logInAs } from './helpers.js';
 import { logInOwner, makeOwner } from './ownerHelpers.js';
 
 const me = async (agent) => (await agent.get('/api/auth/me')).body;
-const choose = (agent, share) => agent.put('/api/auth/usage').send({ share, version: 2 });
+const choose = (agent, share) => agent.put('/api/auth/usage').send({ share, version: 3 });
 const privacy = async () => (await request(app).get('/api/privacy')).body;
 
 afterEach(() => {
@@ -137,7 +137,7 @@ test('an old yes is asked again, and nothing of usage is stored until then', asy
 test('the database itself refuses usage after an old yes, whatever the request says', async () => {
   await setUpOldYes();
   const { rows } = await pool.query("SELECT id FROM users WHERE name = 'ann'");
-  const who = { id: rows[0].id, role: 'USER', hasOwner: true, sharesUsage: true, usageVersion: 2 };
+  const who = { id: rows[0].id, role: 'USER', hasOwner: true, sharesUsage: true, usageVersion: 3 };
 
   record({ get: () => '' }, 'reading_added', { who });
   await flush();
@@ -145,7 +145,7 @@ test('the database itself refuses usage after an old yes, whatever the request s
   expect(await usageRows()).toBe(0);
 });
 
-test.each([undefined, 1, '2', 3])(
+test.each([undefined, 1, 2, '3', 4])(
   'a yes that names version %o counts only as the old yes',
   async (version) => {
     const ann = await logInAs('ann');
