@@ -1,24 +1,93 @@
 # Sweety
 
-Sweety is a blood glucose diary for people with diabetes. You record up to 4 readings a day and see daily, month-to-date and monthly reports. It is a take-home assignment, built with React, Express and PostgreSQL.
+Sweety is a blood glucose diary for people with diabetes. You record up to 4 readings a day and see daily, month-to-date and monthly reports. The site's owner has a Control Center that shows how the app is used, step by step, with consent and privacy built in. It is a take-home assignment, built with React, Express and PostgreSQL.
 
-![The Dashboard with the week, the four readings of today and a chart of 14 days](docs/screenshots/dashboard.png)
+**Live: <https://sweety.amplify.app>**
 
-## What you can do
+- **Create your own account to try it.** The live server emails you a 6-digit code to confirm the address.
+- **What the owner of the site sees:** your name, a shortened email address (the whole one only on request, which is logged), when you joined and were last active, your logins with the browser, system and kind of device, other security entries such as a failed login or a new password, and any message you send. Which pages and features you use is counted only after you say yes. The Control Center never shows your readings; only someone with access to the database itself could read them. The [Privacy page](https://sweety.amplify.app/privacy) has the details.
 
-- Register, log in and log out.
-- With emails turned on: confirm a new account with a 6-digit code, and reset a forgotten password. See [Email codes](#email-codes-optional).
-- Add, view, edit and delete readings in 4 slots: Morning (fasting), After breakfast, After lunch and After dinner.
-- See on the Dashboard which of today's readings are missing and when the next one is usually taken, the week, the last 14 days, the month so far and the recent readings.
+![The Dashboard: the week, the four readings of today, and the start of a chart of 14 days](docs/screenshots/dashboard.webp)
+
+## Contents
+
+- [The brief and where it is](#the-brief-and-where-it-is)
+- [Features](#features)
+- [The owner's Control Center](#the-owners-control-center)
+- [How it works](#how-it-works)
+- [Quick start](#quick-start)
+- [Environment variables](#environment-variables)
+- [Tests](#tests)
+- [API](#api)
+- [Security](#security)
+- [Notes](#notes): decisions and known limits
+- [Performance](#performance)
+- [Deploying](#deploying)
+- [AI tools used](#ai-tools-used) and [credits](#credits)
+
+## The brief and where it is
+
+The requirements of Kenpath, as written in [PLAN.md](PLAN.md#the-brief-from-kenpath).
+
+| Requirement | Where it is |
+| --- | --- |
+| Register with name, email and password, then log in | The Create your account and Log in pages |
+| Passwords are hashed with bcrypt | [server/src/services/users.js](server/src/services/users.js) |
+| A user sees only their own readings | Every readings and reports query filters by the logged-in user |
+| Add, view, edit and delete readings with a date, a slot and a value in mg/dl | Dashboard and Readings pages |
+| The 4 slots: Morning (fasting), After breakfast, After lunch, After dinner | One card for each |
+| A clear message when a validation rule fails | Beside the field, with the exact words of [CLAUDE.md](CLAUDE.md) |
+| Highest, lowest, average (1 decimal) and number of readings | Reports page |
+| Daily lists each reading with its slot; Month-to-date from the 1st; Monthly the whole previous month | The 3 reports |
+| A friendly empty state without readings | Each report |
+| Public GitHub repo with regular commits | This repository |
+| README with install, database setup, running server, client and tests, and Notes | [Quick start](#quick-start), [Tests](#tests), [Notes](#notes) |
+| `.env.example` with every variable and no real secrets | [server/.env.example](server/.env.example), [client/.env.example](client/.env.example) |
+| Seed script with a demo user and sample readings | `npm run db:seed`, in [step 3](#3-start-the-server) |
+| Screenshots, or a recording | This page. A [script for a recording](docs/demo-script.md) is in `docs` |
+
+## Features
+
+- Register, log in and log out. With emails turned on: confirm a new account with a 6-digit code, and reset a forgotten password. See [Email codes](#email-codes-optional).
+- Add, view, edit and delete readings in 4 slots.
+- See on the Dashboard which of today's readings are missing, when the next one is usually taken, the week, the last 14 days, the month so far and the recent readings.
 - Pick a day in a month calendar that shows how full each day is.
 - See the highest, lowest and average value and the number of readings, for a day, for the month so far and for the month before. The month reports show each day from lowest to highest, a summary by slot and a chart for each slot.
 - Save a report as a CSV file, or print it.
-- Turn on reminders in Settings: each slot at a time of your choice, in your own time zone, in the app and by email. A bell in the header holds them. See [Reminders](#reminders).
-- Use it on a phone or with the keyboard, in a light or a dark theme. The sun sets and the moon rises when you change it.
+- Turn on reminders, with a bell in the header. See [Reminders](#reminders).
+- Use it on a phone or with the keyboard, in a light or a dark theme.
 
-It gives no medical advice and never calls a reading high or low.
+It gives no medical advice and never calls a reading high or low. All pictures below show invented data on a local server.
 
-## Reminders
+### Log in and sign up
+
+The pages before the login fit into one screen at usual window sizes.
+
+| Log in | Create your account |
+| --- | --- |
+| ![The Log in page with email, password and a link to create an account](docs/screenshots/login.webp) | ![The Create your account page with name, email and password](docs/screenshots/register.webp) |
+
+### Dashboard, light and dark
+
+The sun sets and the moon rises when you change the theme.
+
+| Light | Dark |
+| --- | --- |
+| ![The Dashboard in the light theme, two of four readings recorded](docs/screenshots/dashboard.webp) | ![The same Dashboard in the dark theme, with a moon over the hills](docs/screenshots/dashboard-dark.webp) |
+
+### Readings
+
+| Readings and the month calendar | A rule that fails |
+| --- | --- |
+| ![The Readings page with four slot cards and a calendar with a dot for each recorded reading](docs/screenshots/readings.webp) | ![The dialog to add a reading refuses 95.5 and asks for a whole number](docs/screenshots/reading-dialog.webp) |
+
+### Reports
+
+| Daily | Monthly |
+| --- | --- |
+| ![The Daily report with average, highest, lowest, count and each slot](docs/screenshots/report-daily.webp) | ![The Monthly report with its four numbers, the chart of each day and the summary by time of day](docs/screenshots/report-monthly.webp) |
+
+### Reminders
 
 Off until a person turns them on. Each slot has its own switch and a time in steps of 30 minutes. The suggested times are 07:00, 09:30, 14:00 and 21:00: they are suggestions, not medical advice.
 
@@ -28,13 +97,99 @@ Off until a person turns them on. Each slot has its own switch and a time in ste
 - An email says only "You asked for a reminder: After lunch", with a link that turns the emails off without a login. It is sent at most 2 hours late, only to an address that a code from an email has confirmed, and only with `EMAIL_VERIFICATION=true` and `API_URL` or `APP_URL` set. A person gets at most 4 in 24 hours, and all people together at most 150. An email that fails is not sent again.
 - The server has no timer for this. A clock outside calls it: see [docs/deployment.md](docs/deployment.md#reminders). The owner and disabled accounts get none.
 
+The Settings page holds your profile, the theme, the reminders and a link to the Privacy page. With an owner, it also holds feedback and your choice about counting. You can delete your account there.
+
+| Settings | The bell |
+| --- | --- |
+| ![The Reminders section of Settings: four times of day, their times and the time zone](docs/screenshots/settings-reminders.webp) | ![The list behind the bell with one new reminder that can be opened, put off, marked read or dismissed](docs/screenshots/bell.webp) |
+
+### On a phone
+
+<img src="docs/screenshots/phone.webp" alt="The Dashboard on a phone, with the menu at the bottom" width="250"> <img src="docs/screenshots/phone-login.webp" alt="The Log in page on a phone, in one screen" width="250">
+
 ## The owner's Control Center
 
-A server can have one owner. The owner has pages at `/owner` to run the site: an overview, users and what each did, open sessions, feedback, website and feature use, emails, health, performance, security with an audit log, settings and privacy.
+A server can have one owner. The owner has pages at `/owner` to run the site and to follow how the app is used. Without an owner, the app works as before: nothing is asked and nothing extra is stored.
 
-It never shows a glucose value, a reading's date or slot, or anything else about health. Without an owner, the app works as before: nothing is asked and nothing extra is stored.
+It never shows a glucose value, a reading's date or slot, or anything else about health.
 
-**Make the owner.** In `server`, with the database set up, run `npm run owner` yourself in a terminal. It asks for the database, `JWT_SECRET`, an email address, a password and an authenticator app (such as Google Authenticator), and shows 8 recovery codes once. Log in on the website as usual, open the account menu, choose the Control Center, and give the password again and a code from the phone. A change asks for a new code after 10 minutes. The same command changes the phone or password, moves the owner or removes it.
+![The Overview of the Control Center with numbers of users, a chart of active people per day and what needs a look](docs/screenshots/owner-overview.webp)
+
+### All its pages
+
+| Page | What it shows | What the owner can do |
+| --- | --- | --- |
+| Overview | Number of users, new this week, active today, in 7 and 30 days, active people per day (active: only people who said yes), what needs a look, how the server runs | Choose the period |
+| Users | Name, shortened email, when they joined, when last active, whether they share usage, active or disabled | Search, filter, sort, open a person |
+| A person | The same facts, open sessions, their activity and their journey | Show the whole email address, end all sessions, disable or enable the account |
+| Activity | The newest entries of everyone | Filter by kind, period and device |
+| Sessions | Who is logged in: device, start, last seen | End one session |
+| Feedback | What people wrote, with digits replaced by `#` | Mark as done, open again |
+| Website | Only of people who said yes: page views, visits, usual length of a visit, pages, common ways between pages, devices, systems, browsers | Choose the period |
+| Features | How many people used readings, reports, CSV and feedback, how often, and how many come back week by week. Only people who said yes | Choose the period |
+| Emails | Emails sent and failed, the daily limit of Brevo, refused codes. No address | Choose the period |
+| Health | Server up since, memory, database answer time and size, last clean-up | Look |
+| Performance | For each API route: requests, speed, refused and failed. Server errors and how long the app took to open | Choose the period |
+| Security | Failed logins, refused codes, limits reached, and the audit log | Choose the period, read the log |
+| Settings | Switches for new accounts, usage counting, feedback and CSV; how long data is kept | Change them, show one message to all users |
+| Privacy | Rows, size and age of what is held, and how many said yes or no | Delete old data now |
+
+| Users | Website use |
+| --- | --- |
+| ![The Users page with invented names, shortened email addresses, join dates and whether each shares usage](docs/screenshots/owner-users.webp) | ![The Website page with page views, visits, pages and the most common ways between pages](docs/screenshots/owner-usage.webp) |
+| **Features** | **Feedback** |
+| ![The Features page with who used what and a table of who comes back](docs/screenshots/owner-features.webp) | ![Feedback messages with topic, name and a button to mark each as done](docs/screenshots/owner-feedback.webp) |
+| **Security** | **Audit log** |
+| ![The Security page with failed logins, refused codes and limits reached](docs/screenshots/owner-security.webp) | ![The audit log: console opened, activity of a person opened, sessions ended, a setting changed](docs/screenshots/owner-audit.webp) |
+| **Settings** | |
+| ![Switches for new accounts, usage counting, feedback and CSV, and a message to all users](docs/screenshots/owner-settings.webp) | |
+
+### Following one person's journey
+
+Sweety asks each user once whether it may count which pages and features they use. It is a part of the page, not a box over it, so nobody must answer to go on. A yes gives the owner the path of that person through the app. A No deletes at once what was counted. The answer can be changed on the Settings or Privacy page.
+
+![The question on the Dashboard: May Sweety count which pages and features you use, with Yes and No](docs/screenshots/consent-question.webp)
+
+**Activity** is the timeline of one person, by day and visit.
+
+![The activity of an invented person: visits with their length and device, and each entry with its time](docs/screenshots/owner-timeline.webp)
+
+**Journey** adds it up over up to 92 days: the visits, the pages in their order, an estimated time on each, the ways from page to page, and which features were opened and finished.
+
+| Summary | One visit, step by step |
+| --- | --- |
+| ![The Journey tab: visits, days, time, pages opened, and which features were opened and finished](docs/screenshots/owner-journey-summary.webp) | ![One visit opened: logged in, Dashboard, Readings, reading form, reading added, daily report, monthly report](docs/screenshots/owner-journey-visit.webp) |
+
+Each step says where it comes from. **Confirmed** is what the server did itself. **Reported by the browser** is what a page told it, which can get lost. **Estimated** times are worked out from when entries arrived: a visit ends after 30 quiet minutes, and the time on a page lasts until the next page or log out. **Not observed** does not mean that it did not happen.
+
+| What the owner sees | When it is counted | What the owner never sees with it |
+| --- | --- | --- |
+| Account made, email confirmed, login, failed login, log out, refused code, new password, limit reached, account deleted | Kept without asking, for security, when the server has an owner | Passwords, codes, the internet address |
+| List of logins: browser, system, kind of device, start, last use | Kept without asking, until each login expires after 7 days | A device fingerprint |
+| Pages opened and their order, estimated time on each | Only after a yes | Which day of the diary was looked at |
+| Reports viewed (which of the 3) and saved as a file | Only after a yes | The numbers in the report |
+| A reading added, changed or deleted | Only after a yes | The value, the slot and the date of the reading |
+| Reading form opened, or closed without saving | Only after a yes | What was typed |
+| Theme changed, reminders turned on or off, read, dismissed or put off | Only after a yes | Which slot the reminder was for |
+| Page errors (the kind only), how long the app took to open | Only after a yes | The text of the error |
+| A feedback message, with the sender's name | When the person sends it | Digits: they are replaced by `#` before storing. Numbers written as words stay |
+
+- The time of the entry "a reading was added" tells roughly when a person measured, if they enter readings at once. The Privacy page says so to users.
+- If Sweety starts to count more, people who said yes before are asked again, and nothing is counted until they say yes.
+- The owner's own use is never counted. While the owner has switched counting off, no usage is stored.
+- Usage entries are deleted after 90 days (the owner can choose 30, 90 or 180), security entries and feedback after 365 (or 180), at the next clean-up.
+- Opening one person's activity or journey is written into the audit log, once an hour for each person. So are opening the Control Center, showing an email address, ending sessions, disabling and enabling, marking feedback, changing a setting, deleting old data, and making or changing the owner. Looking at the other pages is not logged, also not the Activity page, which shows the newest entries of everyone with their names. A line of the log cannot be changed or removed through the app for a year.
+- The owner can end logins and disable an account, but cannot open a diary, log in as a user or set a user's password.
+- A user can delete their account on the Settings or Privacy page.
+
+### How the owner is made and protected
+
+- **One owner at most.** The database enforces it. No page of the website can make one.
+- **Make the owner.** In `server`, with the database set up, run `npm run owner` yourself in a terminal. It asks for the database, `JWT_SECRET`, an email address, a password of at least 15 characters and an authenticator app (such as Google Authenticator), and shows 8 recovery codes once. The same command changes the phone or password, moves the owner or removes it.
+- **Open the Control Center.** Log in on the website as usual, open the account menu, choose Control Center, and give the password again and a code from the phone. A recovery code works once in place of the phone.
+- **It closes by itself** after 15 minutes without use, and after 4 hours at the latest. A change needs a code from the last 10 minutes. After 5 wrong tries it locks for 15 minutes.
+- **Others get 404** from every owner address of the API, see the Not found page at `/owner`, and do not download the console's code.
+- **After a new `JWT_SECRET`** the phone's key can no longer be read: run `npm run owner` and choose a new phone.
 
 **Look at it with invented data.** The demo needs a database of its own, by default the one in `DATABASE_URL` with `_demo` added. Create it once, with `psql` as in the quick start:
 
@@ -46,45 +201,72 @@ With Docker: `docker compose exec postgres psql -U sweety -c "CREATE DATABASE sw
 
 Stop `npm run dev` in `server`, because the demo starts its own API on port 4000. Then run `npm run demo:owner` in `server` and `npm run dev` in `client`. It empties the demo database and prints an invented owner with a password and recovery codes. To get in: log in on the website with that email and password, open the account menu, choose Control Center, give the password again, click "Use a recovery code" and type one of the printed codes.
 
-**What users see.** Once there is an owner, each user is asked once whether Sweety may count which pages and features they use. Nothing is counted until they say yes, a No deletes what was counted, and they can change the answer on the Settings or Privacy page. Security entries, such as logins, are kept without asking, and the Privacy page says so. Users delete their account on either page.
-
-**After a new `JWT_SECRET`** the phone's key can no longer be read: run `npm run owner` and choose a new phone.
-
-## Screenshots
-
-| Log in | A message beside the field |
-| --- | --- |
-| ![The Login page](docs/screenshots/login.png) | ![The dialog to add a reading, refusing 95.5](docs/screenshots/reading-dialog.png) |
-| **Readings** | **Monthly report** |
-| ![The Readings page with four slot cards and the month calendar](docs/screenshots/readings.png) | ![The Monthly report with its numbers, the chart of each day and the summary by slot](docs/screenshots/report-monthly.png) |
-| **Dark theme** | **Phone** |
-| ![The Dashboard in the dark theme](docs/screenshots/dashboard-dark.png) | <img src="docs/screenshots/dashboard-phone.png" alt="The Dashboard on a phone" width="260"> |
-
-A [script for a 2 to 3 minute demonstration](docs/demo-script.md) is in `docs`.
-
 ## How it works
 
 ```mermaid
 flowchart TB
-  browser["Browser: the React app"]
-  web["Web server on the same address<br>(Vite on your computer)"]
+  browser["Browser: React app<br>diary, reports, Control Center"]
+  clock["A clock outside<br>(reminders only)"]
+  web["Pages and scripts<br>(Vite on your computer, Amplify live)"]
   subgraph express["Express API"]
     direction TB
-    every["Every request: security headers, no caching,<br>refuse changes from other websites, read the body and cookie"]
+    every["Every request: security headers, no caching,<br>refuse changes from other websites"]
     auth["/api/auth<br>limit on failed logins and registrations"]
-    data["/api/readings and /api/reports<br>requireAuth: who is logged in?"]
+    data["/api/readings, /api/reports, /api/reminders,<br>/api/events, /api/feedback<br>requireAuth: who is logged in?"]
+    admin["/api/admin<br>only the owner, password and phone code"]
+    jobs["/api/jobs/reminders<br>secret header"]
     services["Services: rules and SQL"]
     every --> auth --> services
     every --> data --> services
+    every --> admin --> services
+    jobs --> services
   end
   db[("PostgreSQL")]
-  browser -- "pages and scripts" --> web
-  browser -- "/api requests, with the login cookie" --> web
-  web -- "passes /api on" --> every
+  brevo["Brevo<br>emails, optional"]
+  web --> browser
+  browser -- "/api requests with the login cookie" --> every
+  clock --> jobs
   services --> db
+  services --> brevo
 ```
 
+On your computer, Vite passes `/api` on, so the pages and the API have one address. On the live site they have two: see [Deploying](#deploying).
+
 **The login cookie.** After a correct password, the server sets a cookie that holds a signed token (a JWT). The browser keeps it, scripts on the page cannot read it, and the browser sends it with every request to `/api`. `requireAuth` checks the signature, and that the user still exists and has not logged out.
+
+### Stack
+
+| What | With | Why |
+| --- | --- | --- |
+| Client | React, Vite, React Router | Small and well known. Vite also passes `/api` to the server, so no CORS is needed |
+| Styles | Tailwind CSS | The styles are beside the markup, with one list of colours for both themes |
+| Dialogs and menus | Radix UI | The focus, Escape, arrow keys and screen reader roles are easy to get wrong by hand |
+| Charts, icons, font | Recharts, Lucide, Atkinson Hyperlegible Next | The font was made for people with low vision. It is bundled with the app |
+| Server | Node.js, Express, bcrypt, jsonwebtoken, cookie-parser, dotenv, Helmet, express-rate-limit | A small API with well known parts |
+| Database | PostgreSQL with `pg` and plain SQL, no ORM | Small tables and short queries |
+| Emails | Brevo, with Node's own `fetch` | One request, so no package is needed |
+| Tests | Vitest, Supertest, Testing Library, jsdom, Playwright, axe | Server, client and whole app in a real browser |
+
+The code is JavaScript with ES modules.
+
+```text
+amplify.jsonc          how AWS Amplify Gen 3 builds the client
+amplify.yml            how classic Amplify Hosting builds the client
+customHttp.yml         the headers of the client on classic Amplify Hosting
+server/db              tables, setup, the owner command and invented data
+server/src             routes, services, middleware and helpers
+server/tests           API, rules, dates and demo data
+client/src             pages, components, hooks and the logged-in user
+client/tests           parts of the client, with a faked network
+e2e/tests              the whole app in a browser
+e2e/email-tests        the same, with emails on
+e2e/owner-tests        the Control Center
+e2e/sites-tests        client and API on two different sites
+art                    the Blender scripts that make the scene pictures
+docs                   deployment, API, security limits, performance, pictures
+```
+
+[PLAN.md](PLAN.md) has the build plan. [CLAUDE.md](CLAUDE.md) has the project rules and every error message.
 
 ## What you need
 
@@ -148,11 +330,11 @@ You can keep `your_password` as it is, because `server/.env.example` has the sam
 
 #### With a hosted database such as Neon
 
-Do this in place of the two ways above. This was not tested with Neon.
+Do this in place of the two ways above. The live site uses Neon, but these steps for your own computer were not tried with it.
 
 1. Create two databases there, for example `sweety` and `sweety_test`.
 2. In step 3, put the connection string of the first one after `DATABASE_URL=`, and of the second one after `TEST_DATABASE_URL=`. The names must differ, because the tests empty the second one.
-3. Also set `ALLOW_DEMO_SEED=true` in `server/.env` before `npm run db:seed`. Without it, `db:seed` refuses a database on another computer: the password of the demo user is public, so it must be a choice to add that user there.
+3. Also set `ALLOW_DEMO_SEED=true` in `server/.env` before `npm run db:seed`. Without it, `db:seed` refuses a database on another computer: the password of the demo user is in the public code, so it must be a choice to add that user there.
 
 `npm run db:setup` creates the tables, as with a local database. The tests talk to the database very often, so over the internet they are slower and can time out. The browser tests add the demo user to the test database, so they need `ALLOW_DEMO_SEED=true` too.
 
@@ -180,7 +362,7 @@ npm run dev
 ```
 
 - `db:setup` creates the tables and prints `Tables are ready.`
-- `db:seed` creates the demo user and prints the number of readings.
+- `db:seed` adds an invented user with readings to your own database, and prints how many readings and the email and password to log in with.
 - `dev` starts the server and prints no message of its own. Leave it running. To check it, open http://localhost:4000/api/health, which shows `{"ok":true}`.
 
 ### 4. Start the client
@@ -197,13 +379,9 @@ Open the address it prints, normally http://localhost:5173.
 
 ### 5. Log in
 
-| Email | Password |
-| --- | --- |
-| `demo@example.com` | `demo-password` |
+Log in with the email and password that `npm run db:seed` printed in your terminal. That user has readings for all of last month and for this month up to today. Two slots are empty today, so you can add a reading. You can also make a new account with "Create an account".
 
-The demo user has readings for all of last month and for this month up to today. Two slots are empty today, so you can add a reading.
-
-To get fresh demo data, run `npm run db:seed` in `server` again and log in again. It replaces only the demo user.
+To get fresh data, run `npm run db:seed` in `server` again and log in again. It replaces only that user.
 
 ### Email codes (optional)
 
@@ -215,9 +393,9 @@ Without this step, the app works as the brief says: register, then log in. No em
 npm run dev:fake-email
 ```
 
-No email leaves your computer. Register in the app, then open http://localhost:4025 to see the newest email with its code. For an address that starts with `down-`, the server acts as if Brevo could not be reached. The demo user logs in without a code.
+No email leaves your computer. Register in the app, then open http://localhost:4025 to see the newest email with its code. For an address that starts with `down-`, the server acts as if Brevo could not be reached. The seeded user logs in without a code.
 
-**Send real emails** with [Brevo](https://www.brevo.com). Sending through a real Brevo account was not tried yet.
+**Send real emails** with [Brevo](https://www.brevo.com). The automated tests never send through a real Brevo account.
 
 1. Create an account. In its settings, add the address that sends the emails, and verify it.
 2. Create an API key (not an SMTP key). Brevo shows it only once.
@@ -283,6 +461,14 @@ The server reads them from `server/.env`. The client has only `VITE_API_URL`, wh
 | `REMINDER_SECRET` | none | At least 32 characters. Lets a clock outside call `POST /api/jobs/reminders`. Empty: that address does not exist. A secret |
 
 ## Tests
+
+| Where | What | Tests |
+| --- | --- | --- |
+| `server` | API, rules, dates, emails, the owner and the invented data | 883 in 55 files |
+| `client` | Parts of the client, with a faked network | 243 in 30 files |
+| `e2e` | The whole app in Chromium, with accessibility checks by axe | 128 in four runs: 90, 12, 10 and 16 |
+
+All passed on 26 December 2026, on the development machine.
 
 PostgreSQL must be running and `server/.env` filled in.
 
@@ -357,45 +543,7 @@ GitHub Actions runs all these tests, lint and build for pull requests and for `m
 
 `/me`, the readings and the reports need a login. The slots are `morning_fasting`, `after_breakfast`, `after_lunch` and `after_dinner`.
 
-More addresses, for the Privacy page, the usage choice, account deletion, events and feedback:
-
-| Method and path | Purpose |
-| --- | --- |
-| `GET /api/privacy` | What the Privacy page needs, for everyone |
-| `PUT /api/auth/usage` | Say yes or no with `share`. A yes also names the `version` of the list of counted things, and counts only for the current one |
-| `DELETE /api/auth/account` | Delete your account and diary, with `password` |
-| `POST /api/events` | A page tells one thing from a fixed list, only after a yes |
-| `POST /api/feedback` | Send `topic` and `message` to the owner |
-
-Reminders, with a login (they do not exist for the owner):
-
-| Method and path | Purpose |
-| --- | --- |
-| `GET /api/reminders/settings` | `settings` (`isOn`, `byEmail`, `timeZone`, `slots`), `defaultTimeZone` and `emailState`: `off`, `unconfirmed` or `confirmed` |
-| `PUT /api/reminders/settings` | Save all of `settings`. `slots` holds `isOn` and `time` for each slot |
-| `GET /api/reminders?page=1` | `reminders`, 20 a page, with `hasMore` and `unread`. Each has `id`, `date`, `slot`, `dueAt`, `time`, `snoozedTime`, `state` (`unread`, `read`, `dismissed`, `snoozed` or `recorded`) and `snoozedUntil` |
-| `POST /api/reminders/read-all` | Mark all as read |
-| `POST /api/reminders/:id/read` | Mark one as read |
-| `POST /api/reminders/:id/dismiss` | Dismiss one |
-| `POST /api/reminders/:id/snooze` | Ask again in 1 hour, in the app only |
-
-While reminders are on, `GET /api/auth/me` also holds `unreadReminders` and `reminderSlots`. After a move west it can hold `lastDay`, a day after today that has a reading and can be looked at.
-
-Without a login: `POST /api/jobs/reminders` with the header `X-Reminder-Secret` makes and sends what is due and answers with counts, and `/api/reminders/unsubscribe?token=...` is the link of an email (`GET` shows a button, `POST` turns the emails off).
-
-The owner's addresses are under `/api/admin`, listed in [server/src/routes/admin.js](server/src/routes/admin.js). Anyone else gets 404 there. One of them, `GET /api/admin/users/:id/journey?from=2026-09-01&to=2026-09-30`, gives the visits of one person: the pages in order, an estimated time on each, and what was opened and finished. It covers at most 92 days, 30 without dates, and gives 20 visits at a time (`before` is the id of the oldest one shown). `source` says whether the server saw something itself (`confirmed`) or a page reported it (`browser`). `null` means not observed.
-
-With email codes, `register` answers 202 with `resendInSeconds` in place of the user, and so does `login` for an account that still waits for its code.
-
-A report has `from`, `to`, `highest`, `lowest`, `average`, `count` and `readings`. Without readings, `highest`, `lowest` and `average` are `null`.
-
-Every error has the same shape. `field` is `null` when no field is to blame.
-
-```json
-{ "error": { "field": "value", "message": "Value must be between 40 and 600 mg/dl." } }
-```
-
-The statuses are 400, 401, 403, 404, 409, 413, 415, 429, 500, 502 and 503.
+The addresses for reminders, privacy, account deletion, events, feedback and the owner, and the shape of the answers and errors, are in [docs/api.md](docs/api.md).
 
 ## Security
 
@@ -411,29 +559,9 @@ The statuses are 400, 401, 403, 404, 409, 413, 415, 429, 500, 502 and 503.
 - **Other websites cannot change anything.** The server refuses such requests, except from the exact addresses in `FRONTEND_URL`, which alone get CORS headers. Two addresses take no cookie and have no such check: the one of the clock, which needs `REMINDER_SECRET`, and the one that turns reminder emails off, which needs a token signed by the server. It sends security headers with Helmet, and tells the browser not to keep any answer.
 - **SQL** always uses parameters. The database also checks the value range, the slot names and one reading per slot.
 - **No other site.** The running app loads its fonts and icons from itself. It sends nothing elsewhere, except the emails to Brevo if you turn them on. Brevo then sees the addresses and the codes.
-
 - **The owner** needs the password and a code from a phone. The console's pages are not in the code that other users download, and every change is written to a log.
 
-Its limits:
-
-- The audit log stops the app and mistakes from changing it, not someone with the database password. Whoever runs the database can read everything in it, also the diaries.
-- The owner sees the time of the entry "a reading was added", which tells roughly when a person measured, if they share usage and enter readings at once.
-- A feedback message keeps numbers that are written as words.
-- The time on a page is estimated from when the next page was opened, so it also counts time away from the screen. A page can fail to report something, so "not observed" does not mean "did not happen".
-- The owner sees when a person was last active only while a login of theirs is open, so at most for 7 days.
-- Old data is deleted when the server starts and then twice a day, so a server that sleeps keeps it until it wakes.
-- Numbers for the console wait up to 10 seconds in memory, and are lost if the server is killed. A server that sleeps records no uptime and deletes nothing until it wakes.
-- The authenticator was tested with codes made by the tests, not with a real phone.
-
-- A login made by an older version of Sweety has no id, so a log out cannot cancel a copy of it. It ends after at most 7 days.
-- The login limit counts in the memory of one server. A restart clears it, people behind one address share it, and someone with many addresses can try more often.
-- Behind a proxy or a hosting service, `TRUST_PROXY` must be the number of proxies. With a wrong number, all visitors share one limit, or can escape it.
-- In production the server refuses a short or example `JWT_SECRET`. It cannot tell if a long one is easy to guess.
-- The demo password is public. `db:seed` cannot recognise a real database behind a tunnel on `localhost`.
-- Without email codes, registration says when an email is already used, so it shows who has an account. With them, the pages and answers are the same for every address.
-- The limits count for each internet address. Someone with many addresses, or with patience, can still use up the emails of a day (Brevo's free plan sends 300), and then nobody gets a code until the next day.
-- With email codes, a stranger who knows an address can use up its 5 emails or 5 attempts, so its owner waits up to an hour for a new code. A stranger who registers the address while its owner waits for the code makes that code useless for the owner, who then registers again. The stranger gets nothing either way.
-- Helmet's security headers cover the API's answers. [customHttp.yml](customHttp.yml) sets those of the client's files on classic Amplify Hosting, and another host must set them itself. Amplify Gen 3 cannot: there the Content-Security-Policy is written into the page, when `VITE_API_URL` is set.
+The main limits: the login limit counts in the memory of one server; whoever runs the database can read everything in it, also the diaries; and `TRUST_PROXY` must match the number of proxies. All of them are in [docs/security.md](docs/security.md).
 
 ## Notes
 
@@ -458,10 +586,10 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 
 ### Known limits
 
-- With the client and the API on two addresses, Safari before 26.2 cannot log in. See [Deploying](#deploying).
+- With the client and the API on two addresses, Safari before 26.2 cannot keep the login; the app says so, and one address solves it ([docs/deployment.md](docs/deployment.md)).
 - One browser holds one login. A log in or log out in one window reloads the others, and an open form there is lost.
 - `db:setup` adds missing tables and columns, and keeps all data. It is no full migration tool.
-- The demo user has no real inbox, so its password cannot be reset by email.
+- The seeded demo user has no real inbox, so its password cannot be reset by email.
 - Brevo's free plan has a daily limit of emails. Later ones can arrive after their code has expired.
 - If one user sends several edits at the same instant, one can fail with "Something went wrong. Please try again." Nothing wrong is saved.
 - After 10 seconds without an answer, the client shows a message. A save may have arrived all the same. You can try again: the same slot cannot be filled twice. Only the first request of a visit waits longer, for a hosted server that is waking up.
@@ -469,95 +597,27 @@ The brief left some choices open. These are the main ones. [PLAN.md](PLAN.md#dec
 - The API has pages only for the list of reminders.
 - The bell shows a new reminder when the page is opened or shown again, and at most 5 minutes later while it stays in view. There are no notifications from the browser or the phone.
 - A reminder email is lost if Brevo does not answer, or if the server stops at the moment of sending. The daily limit of 150 is counted over the last 24 hours, and the emails of a deleted account no longer count.
-- Reminder emails were never sent through a real Brevo account. It is not known if Brevo keeps the `List-Unsubscribe` headers that the server gives it.
+- Sending through a real Brevo account is not part of any test, and reminder emails were not tried with one. It is not known if Brevo keeps the `List-Unsubscribe` headers that the server gives it.
 - The API listens on all network addresses of the computer, not only on `localhost`.
 - It was not tested in Firefox or Safari, on macOS or Windows, on a real phone, or with a screen reader.
 
-## Stack
-
-| What | With | Why |
-| --- | --- | --- |
-| Client | React, Vite, React Router | Small and well known. Vite also passes `/api` to the server, so no CORS is needed |
-| Styles | Tailwind CSS | The styles are beside the markup, with one list of colours for both themes |
-| Dialogs and menus | Radix UI | The focus, Escape, arrow keys and screen reader roles are easy to get wrong by hand |
-| Charts, icons, font | Recharts, Lucide, Atkinson Hyperlegible Next | The font was made for people with low vision. It is bundled with the app |
-| Server | Node.js, Express, bcrypt, jsonwebtoken, cookie-parser, dotenv, Helmet, express-rate-limit | A small API with well known parts |
-| Database | PostgreSQL with `pg` and plain SQL, no ORM | Small tables and short queries |
-| Emails | Brevo, with Node's own `fetch` | One request, so no package is needed |
-| Tests | Vitest, Supertest, Testing Library, jsdom, Playwright, axe | Server, client and whole app in a real browser |
-
-The code is JavaScript with ES modules.
-
-```text
-amplify.jsonc          how AWS Amplify Gen 3 builds the client
-amplify.yml            how classic Amplify Hosting builds the client
-customHttp.yml         the headers of the client on classic Amplify Hosting
-server/db              tables, setup and demo data
-server/src             routes, services, middleware and helpers
-server/tests           API, rules, dates and demo data
-client/src             pages, components, hooks and the logged-in user
-client/tests           parts of the client, with a faked network
-e2e/tests              the whole app in a browser
-e2e/email-tests        the same, with emails on
-e2e/owner-tests        the Control Center
-```
-
-[PLAN.md](PLAN.md) has the build plan. [CLAUDE.md](CLAUDE.md) has the project rules and every error message.
-
 ## Performance
 
-Measured on 25 December 2026: the commit before this work (`7b62558`) against this one, in turns, on one machine with 4 cores, Node 22 and PostgreSQL 16. **These are lab numbers on one machine.** Nothing was measured on a hosted service or a real phone, and they will differ there.
-
-**What got better**
-
-| What | Before | After |
-| --- | --- | --- |
-| `/me` when the database is far away, simulated* | 66 ms | 34 ms |
-| `/me` after 11 seconds without a request, simulated* | 295 ms | 36 ms |
-| The same on a local database | 12 ms | 4 ms |
-| Phone: click on Monthly, time the page is blocked | 310 ms | 90 ms |
-| Phone: click on Month-to-date, time until ready | 544 ms | 346 ms |
-| Phone: click on Month-to-date, time blocked | 298 ms | 78 ms |
-| Lighthouse phone score, Month-to-date and Monthly | 85 and 84 | 89 and 89 |
-| Lighthouse, time blocked on Month-to-date and Monthly | 441 and 453 ms | 301 and 307 ms |
-| A database that does not answer | no answer after 14 s | an error message after 8 s |
-| A sleeping server, faked: 60 s to wake, behind a 30 s limit | an error after 10 s | a message after 4 s, Login after 60 s |
-
-**What did not change**
-
-| What | Before | After |
-| --- | --- | --- |
-| Readings and reports from the API, local | 2.3 to 2.8 ms | 2.5 to 2.9 ms |
-| Add, edit and delete a reading, local | 2.0 to 3.4 ms | 2.0 to 3.7 ms |
-| Log in (bcrypt, slow on purpose) | 75 ms | 75 ms |
-| Readings and saves, database far away* | 66 to 131 ms | 66 to 131 ms |
-| First `/me` after a server start, database far away* | 358 ms | 320 ms |
-| 40 requests at once, database far away* | 263 ms | 265 ms |
-| Lighthouse phone score: Login, Register, Forgot password, Daily | 99 | 99 |
-| Lighthouse phone score: Readings | 98 | 98 |
-| Lighthouse phone score: Dashboard | 92 | 90 |
-| Phone: largest part of each page is shown after | 2.0 to 2.9 s (Daily 2.0 s) | 2.0 to 2.9 s (Daily 2.1 s) |
-| Desktop score, every page | 100 | 100 |
-| Script downloaded, per page | 131 to 254 KB | 131 to 255 KB |
-| Layout jumps on a phone (CLS) | 0.000 | 0.000 |
-
-The Dashboard did not get faster: its chart is near the top, so it is drawn at once as before. Opening it was blocked 420 ms before and 494 ms after in one test, but two tests with 15 turns each found no difference (371 and 360 ms, 363 and 385 ms). The new design came after these numbers. Since then, the Dashboard asks for its chart one frame later, so that a phone does not load it ahead of the greeting.
-
-\* A **simulation**, not Neon: 2.9 million readings, 30 ms added to every round trip, with TLS and a password. If Render and Neon are in the same region, the real delay should be much smaller, and so should the gain.
+Lab measurements on one machine, before and after a round of speed work: for example, `/me` on a local database went from 12 ms to 4 ms, and the time a phone is blocked after a click on Monthly from 310 ms to 90 ms. Nothing was measured on a hosted service or a real phone. The method and all numbers, also those that did not change, are in [docs/performance.md](docs/performance.md).
 
 ## Deploying
 
 The client is on AWS **Amplify Gen 3** (`https://sweety.amplify.app`), the API on Render (`https://sweety-4394.onrender.com`), with Neon and Brevo. The steps, the checks and the way back are in [docs/deployment.md](docs/deployment.md).
 
-The two are different sites, so the client is built with `VITE_API_URL` and the server has `FRONTEND_URL`. The login cookie is then `SameSite=None; Secure; Partitioned`, which **Safari before 26.2 does not keep**. For those browsers, host the client so that `/api` is on the same address (classic Amplify Hosting or a Render Static Site): the same document says how, with no change of code.
+The two are different sites, so the client is built with `VITE_API_URL` and the server has `FRONTEND_URL`. The login cookie is then `SameSite=None; Secure; Partitioned`. The same document says how to host both behind one address, with no change of code.
 
-**Not yet checked on the live services:** this setup was tested here only, in Chromium, on two invented sites. `TRUST_PROXY` must be measured again at the Render address.
+**Not covered by tests:** the browser tests of this setup use two invented sites on one machine, in Chromium, not the live services. After a change of hosting, run the checks in the deployment document, also the two for `TRUST_PROXY`.
 
 ## AI tools used
 
 Claude Code, by Anthropic, was used to plan, write, test and review the code, in small steps with pull requests. Lucky Verma set the rules in `CLAUDE.md`, approved the plan and made the product decisions.
 
-Claude Code also did the final security review, the redesign, and the client and browser tests. Code from shadcn/ui was rewritten for this app. The pictures are drawn for it, in SVG and CSS. 21st.dev was used for ideas.
+Claude Code also did the final security review, the redesign, and the client and browser tests. Code from shadcn/ui was rewritten for this app. The pictures are made for it: scenes rendered by code in Blender ([art](art/README.md)), and drawings in SVG and CSS. 21st.dev was used for ideas.
 
 ## Credits
 

@@ -9,7 +9,7 @@ export function isOnThisComputer(databaseUrl) {
   return THIS_COMPUTER.includes(host) || host.startsWith('/');
 }
 
-// The password of the demo user is in the README, so on a real site anyone could log in.
+// The password of the demo user is in the code, which is public, so on a real site anyone could log in.
 export function checkDemoSeed({ isProduction, databaseUrl, isDemoSeedAllowed }) {
   if (isDemoSeedAllowed) return;
   if (isProduction || !isOnThisComputer(databaseUrl)) {

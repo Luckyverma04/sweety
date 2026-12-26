@@ -2,12 +2,12 @@
 
 A recording of about 2 and a half minutes.
 
-**Before you record:** run `npm run db:seed` in `server`, so today has 2 empty slots. Start the server and the client, open http://localhost:5173 in a window about 1280 pixels wide, and set the theme to Light.
+**Before you record:** run `npm run db:seed` in `server`, so today has 2 empty slots, and keep the email and password that it prints. Start the server and the client, open http://localhost:5173 in a window about 1280 pixels wide, and set the theme to Light.
 
 | Time | What to show | What to say |
 | --- | --- | --- |
 | 0:00 | The Login page | "This is Sweety, a blood glucose diary. A patient records up to four readings a day. It is built with React, Express and PostgreSQL." |
-| 0:10 | Press the eye button, then log in as `demo@example.com` | "Passwords are stored as bcrypt hashes. The login is a cookie that scripts on the page cannot read." |
+| 0:10 | Press the eye button, then log in with the login that `db:seed` printed | "Passwords are stored as bcrypt hashes. The login is a cookie that scripts on the page cannot read." |
 | 0:20 | The Dashboard: the sun over the hills, the week, the 4 cards, the chart | "The Dashboard shows today. Two of four moments are recorded, and the week is beside them. Below are the last 14 days." |
 | 0:35 | Press "Add After lunch", type `95.5`, save | "The server checks every value. A decimal is refused, with a message beside the field, and my text stays." |
 | 0:50 | Change it to `130` and save | "Now it is saved, and its moment on the arc fills." |
